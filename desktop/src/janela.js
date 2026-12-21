@@ -4,7 +4,7 @@ import { app, BrowserWindow, ipcMain, Menu, Notification, shell } from "electron
 import { caminhoDoRecurso, caminhoEmSrc } from "./caminhos.js";
 import { ENDERECO_SITE } from "./config.js";
 import { abrirEntrarPeloLink } from "./entrar-link.js";
-import { deveMostrarErro, enderecoDaPaginaDeErro } from "./logica/carregamento.js";
+import { deveMostrarErro, enderecoDaPaginaDeErro, erroHttpDoSite } from "./logica/carregamento.js";
 import { acaoAoFecharJanela } from "./logica/janela.js";
 import { ehDoSite } from "./logica/link-sala.js";
 import { TEXTOS } from "./textos.js";
@@ -41,7 +41,9 @@ export function criarJanelaPrincipal() {
 }
 
 // A ponte do site (preload.cjs) informa a sala e o microfone. Só vale o que vem do frame principal
-// da janela principal; uma navegação nova (recarregar, outro endereço) volta a "fora de sala".
+// da janela principal. Uma navegação que de fato aconteceu no frame principal (recarregar, outro
+// endereço) volta a "fora de sala"; did-start-navigation não serve, porque dispara também quando o
+// will-navigate cancela (ex.: arrastar um link para a janela) e a pessoa continua na sala.
 export function acompanharSala(janela, estadoSala) {
   const daJanela = (evento) => evento.senderFrame === janela.webContents.mainFrame;
   ipcMain.on("telao:sala", (evento, naSala) => {
@@ -50,9 +52,8 @@ export function acompanharSala(janela, estadoSala) {
   ipcMain.on("telao:microfone", (evento, ligado) => {
     if (daJanela(evento)) estadoSala.informarMicrofone(ligado);
   });
-  janela.webContents.on("did-start-navigation", (detalhes) => {
-    if (detalhes.isMainFrame && !detalhes.isSameDocument) estadoSala.reiniciar();
-  });
+  // did-navigate é só do frame principal e não dispara na mesma página (did-navigate-in-page).
+  janela.webContents.on("did-navigate", () => estadoSala.reiniciar());
 }
 
 // FR-014 e FR-015: numa sala, com bandeja, fechar a janela só a esconde (a pessoa continua na
@@ -82,8 +83,7 @@ function estaNaPaginaDeErro(janela) {
 
 // FR-005: sem internet ou com o site fora do ar, a página local de erro com "Tentar de novo".
 function mostrarErroSemInternet(janela) {
-  janela.webContents.on("did-fail-load", (_evento, codigo, _descricao, _url, framePrincipal) => {
-    if (!deveMostrarErro({ codigo, framePrincipal })) return;
+  const mostrarErro = () =>
     janela.loadFile(caminhoEmSrc("erro", "erro.html"), {
       search: enderecoDaPaginaDeErro({
         enderecoSite: ENDERECO_SITE,
@@ -91,6 +91,12 @@ function mostrarErroSemInternet(janela) {
         botao: TEXTOS.tentarDeNovo,
       }),
     });
+  janela.webContents.on("did-fail-load", (_evento, codigo, _descricao, _url, framePrincipal) => {
+    if (deveMostrarErro({ codigo, framePrincipal })) mostrarErro();
+  });
+  // Site fora do ar atrás do proxy: a resposta 5xx não é falha de carregamento.
+  janela.webContents.on("did-navigate", (_evento, url, codigoHttp) => {
+    if (erroHttpDoSite({ url, codigoHttp, enderecoSite: ENDERECO_SITE })) mostrarErro();
   });
 }
 

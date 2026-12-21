@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   podeCompartilharSom,
   respostaDaCaptura,
+  respostaDoSeletorDoSistema,
   usarSeletorDoSistema,
 } from "../../../desktop/src/logica/captura.js";
 
@@ -88,4 +89,19 @@ test("o seletor do sistema é usado só no Linux com Wayland", () => {
   assert.equal(usarSeletorDoSistema({ plataforma: "linux", tipoSessao: "x11" }), false);
   assert.equal(usarSeletorDoSistema({ plataforma: "linux", tipoSessao: undefined }), false);
   assert.equal(usarSeletorDoSistema({ plataforma: "win32", tipoSessao: "wayland" }), false);
+});
+
+test("o seletor do sistema compartilha a fonte única que o portal devolveu", () => {
+  const tela = { id: "screen:1:0" };
+  assert.deepEqual(respostaDoSeletorDoSistema([tela]), { usar: "fonte", fonte: tela });
+});
+
+test("seletor do sistema sem fonte não compartilha nada", () => {
+  assert.deepEqual(respostaDoSeletorDoSistema([]), { usar: "cancelar" });
+});
+
+test("várias fontes sem o portal (XWayland) abrem o seletor do Telão", () => {
+  assert.deepEqual(respostaDoSeletorDoSistema([{ id: "screen:0:0" }, { id: "screen:1:0" }]), {
+    usar: "seletorDoTelao",
+  });
 });

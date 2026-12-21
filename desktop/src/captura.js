@@ -5,7 +5,12 @@ import { BrowserWindow, desktopCapturer, dialog, ipcMain, session } from "electr
 import os from "node:os";
 import { caminhoEmSrc } from "./caminhos.js";
 import { ENDERECO_SITE, SOM_DO_COMPUTADOR_WINDOWS } from "./config.js";
-import { podeCompartilharSom, respostaDaCaptura, usarSeletorDoSistema } from "./logica/captura.js";
+import {
+  podeCompartilharSom,
+  respostaDaCaptura,
+  respostaDoSeletorDoSistema,
+  usarSeletorDoSistema,
+} from "./logica/captura.js";
 import { agruparFontes } from "./logica/fontes.js";
 import { ehDoSite } from "./logica/link-sala.js";
 import { TEXTOS } from "./textos.js";
@@ -30,7 +35,7 @@ export function configurarCaptura(janelaPrincipal, preferencias) {
       });
       callback(
         sistema
-          ? await capturarPeloSeletorDoSistema(janelaPrincipal, preferencias)
+          ? await capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencias)
           : await capturarPeloSeletorDoTelao(janelaPrincipal, pedido),
       );
     } catch {
@@ -44,7 +49,7 @@ export function configurarCaptura(janelaPrincipal, preferencias) {
 }
 
 // Wayland (FR-009): aviso único na primeira vez e o seletor do próprio sistema, só com a imagem.
-async function capturarPeloSeletorDoSistema(janelaPrincipal, preferencias) {
+async function capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencias) {
   if (preferencias.avisoPendente("wayland")) {
     await dialog.showMessageBox(janelaPrincipal, {
       type: "info",
@@ -56,8 +61,14 @@ async function capturarPeloSeletorDoSistema(janelaPrincipal, preferencias) {
     preferencias.marcarAviso("wayland");
   }
   // Só "screen": o portal do PipeWire oferece telas e janelas no mesmo seletor e devolve uma fonte.
-  const [fonte] = await desktopCapturer.getSources({ types: ["screen"] });
-  return fonte ? { video: fonte } : null;
+  const resposta = respostaDoSeletorDoSistema(
+    await desktopCapturer.getSources({ types: ["screen"] }),
+  );
+  if (resposta.usar === "fonte") return { video: resposta.fonte };
+  // Várias telas sem o portal (XWayland): a pessoa escolhe no seletor do Telão.
+  if (resposta.usar === "seletorDoTelao")
+    return capturarPeloSeletorDoTelao(janelaPrincipal, pedido);
+  return null;
 }
 
 async function capturarPeloSeletorDoTelao(janelaPrincipal, pedido) {

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   deveMostrarErro,
   enderecoDaPaginaDeErro,
+  erroHttpDoSite,
 } from "../../../desktop/src/logica/carregamento.js";
 
 test("erro de rede no frame principal mostra a página de erro", () => {
@@ -31,4 +32,30 @@ test("a página de erro recebe site, texto e botão codificados na query", () =>
   );
   assert.equal(parametros.get("botao"), "Tentar de novo");
   assert.ok(!busca.includes(" "));
+});
+
+const SITE = "https://share.sergiocesarjr.com.br";
+
+test("resposta 5xx do site mostra a página de erro", () => {
+  for (const codigoHttp of [500, 502, 503, 504]) {
+    assert.equal(erroHttpDoSite({ url: `${SITE}/`, codigoHttp, enderecoSite: SITE }), true);
+  }
+  assert.equal(
+    erroHttpDoSite({ url: `${SITE}/sala/abc`, codigoHttp: 502, enderecoSite: SITE }),
+    true,
+  );
+});
+
+test("respostas normais, 4xx e páginas fora do site não mostram a página de erro", () => {
+  for (const codigoHttp of [200, 304, 404, -1, undefined]) {
+    assert.equal(erroHttpDoSite({ url: `${SITE}/`, codigoHttp, enderecoSite: SITE }), false);
+  }
+  assert.equal(
+    erroHttpDoSite({ url: "https://exemplo.com/", codigoHttp: 502, enderecoSite: SITE }),
+    false,
+  );
+  assert.equal(
+    erroHttpDoSite({ url: "file:///app/erro.html", codigoHttp: 500, enderecoSite: SITE }),
+    false,
+  );
 });

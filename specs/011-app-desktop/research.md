@@ -299,3 +299,8 @@ Registrados durante o `/speckit-implement`. O que depende dos sistemas reais est
 - **Janela escondida na bandeja**: `backgroundThrottling: false` na janela principal, para a sala
   não ser freada enquanto a janela está escondida (FR-014).
 - **Preferências**: `carregarPreferencias()` também expõe `atual()`, usado por `avisosDoAtalho`.
+- **Revisão de código**: o estado da sala volta a "fora" só no `did-navigate` (o
+  `did-start-navigation` dispara também em navegação que o `will-navigate` cancela); resposta 5xx
+  do site mostra a página de erro (`erroHttpDoSite`), porque não gera `did-fail-load`; no caminho
+  do seletor do sistema, mais de uma fonte (XWayland, sem portal) abre o seletor do Telão
+  (`respostaDoSeletorDoSistema`).

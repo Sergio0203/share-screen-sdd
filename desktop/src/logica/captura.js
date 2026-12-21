@@ -23,3 +23,12 @@ export function respostaDaCaptura({ plataforma, somPermitido, escolha }) {
 export function usarSeletorDoSistema({ plataforma, tipoSessao }) {
   return plataforma === "linux" && tipoSessao === "wayland";
 }
+
+// O que fazer com o que o seletor do sistema devolveu. Pelo portal (PipeWire) vem uma fonte só, a
+// escolhida. Mais de uma quer dizer que o app roda no XWayland e recebeu as telas do X11 sem
+// perguntar: aí quem escolhe é o seletor do Telão, nunca "a primeira".
+export function respostaDoSeletorDoSistema(fontes) {
+  if (fontes.length === 0) return { usar: "cancelar" };
+  if (fontes.length === 1) return { usar: "fonte", fonte: fontes[0] };
+  return { usar: "seletorDoTelao" };
+}
