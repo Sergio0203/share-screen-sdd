@@ -10,6 +10,7 @@ export function carregarPreferencias() {
   let preferencias = lerPreferencias(lerTexto(caminho));
 
   return {
+    atual: () => preferencias,
     avisoPendente: (qual) => avisoPendente(preferencias, qual),
     marcarAviso(qual) {
       preferencias = marcarAviso(preferencias, qual);

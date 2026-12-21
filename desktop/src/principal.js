@@ -1,7 +1,9 @@
 // Ponto de entrada do app desktop (specs/011-app-desktop/plan.md).
 import { app } from "electron";
+import { configurarAtalho } from "./atalho.js";
 import { configurarCaptura } from "./captura.js";
-import { criarJanelaPrincipal } from "./janela.js";
+import { acompanharSala, criarJanelaPrincipal } from "./janela.js";
+import { criarEstadoSala } from "./logica/estado-sala.js";
 import { carregarPreferencias } from "./preferencias.js";
 import { verificarVersaoNova } from "./versao.js";
 
@@ -30,6 +32,9 @@ if (!app.requestSingleInstanceLock()) {
     const preferencias = carregarPreferencias();
     janelaPrincipal = criarJanelaPrincipal();
     configurarCaptura(janelaPrincipal, preferencias);
+    const estadoSala = criarEstadoSala();
+    acompanharSala(janelaPrincipal, estadoSala);
+    configurarAtalho(janelaPrincipal, estadoSala, preferencias);
     verificarVersaoNova(janelaPrincipal);
   });
 

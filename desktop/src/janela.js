@@ -1,6 +1,6 @@
 // Janela principal: abre o site implantado, mostra o erro sem internet, manda links externos
 // para o navegador e tem o menu "Telão" (research §3, §9; contracts/ui-desktop.md).
-import { app, BrowserWindow, Menu, shell } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, shell } from "electron";
 import { caminhoDoRecurso, caminhoEmSrc } from "./caminhos.js";
 import { ENDERECO_SITE } from "./config.js";
 import { abrirEntrarPeloLink } from "./entrar-link.js";
@@ -35,6 +35,21 @@ export function criarJanelaPrincipal() {
   Menu.setApplicationMenu(criarMenu(janela));
   janela.loadURL(ENDERECO_SITE);
   return janela;
+}
+
+// A ponte do site (preload.cjs) informa a sala e o microfone. Só vale o que vem do frame principal
+// da janela principal; uma navegação nova (recarregar, outro endereço) volta a "fora de sala".
+export function acompanharSala(janela, estadoSala) {
+  const daJanela = (evento) => evento.senderFrame === janela.webContents.mainFrame;
+  ipcMain.on("telao:sala", (evento, naSala) => {
+    if (daJanela(evento)) estadoSala.informarSala(naSala);
+  });
+  ipcMain.on("telao:microfone", (evento, ligado) => {
+    if (daJanela(evento)) estadoSala.informarMicrofone(ligado);
+  });
+  janela.webContents.on("did-start-navigation", (detalhes) => {
+    if (detalhes.isMainFrame && !detalhes.isSameDocument) estadoSala.reiniciar();
+  });
 }
 
 function estaNaPaginaDeErro(janela) {
