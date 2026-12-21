@@ -405,6 +405,30 @@ test("vozes e câmeras de todos são assinadas; a tela só de quem está em dest
   assert.deepEqual([telaB.isDesired, somB.isDesired, telaC.isDesired], [false, false, true]);
 });
 
+test("fechar a transmissão para de receber a imagem e o som dela, e a voz e a câmera continuam", async () => {
+  const { midia, sala } = await conectada();
+  const [voz, camera, tela, som] = [
+    "microphone",
+    "camera",
+    "screen_share",
+    "screen_share_audio",
+  ].map((fonte) => sala().publicarRemota("b", fonte));
+  midia.atualizarParticipantes([pessoa("a", { assistindo: "b" }), pessoa("b")], "a");
+  midia.atualizarParticipantes([pessoa("a"), pessoa("b")], "a");
+  assert.deepEqual(
+    [tela.pedidos, som.pedidos],
+    [
+      [true, false],
+      [true, false],
+    ],
+  );
+  assert.deepEqual([voz.pedidos, camera.pedidos], [[true], [true]]);
+
+  // "b" para e transmite de novo: a nova não é recebida sem um clique.
+  assert.equal(sala().publicarRemota("b", "screen_share").isDesired, false);
+  assert.equal(sala().publicarRemota("b", "screen_share_audio").isDesired, false);
+});
+
 test("a câmera recebida vira um <video> reaproveitado e a tela é avisada", async () => {
   const { midia, sala, chegadas } = await conectada();
   sala().publicarRemota("b", "camera");

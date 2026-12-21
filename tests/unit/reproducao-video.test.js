@@ -27,6 +27,7 @@ class ElementoFalso {
       },
     };
     this.style = {};
+    this.dataset = {};
     this.textoProprio = undefined;
   }
   // Como no navegador: sem texto próprio, o texto é o dos filhos (ex.: ícone + <span>).
@@ -69,6 +70,12 @@ class ElementoFalso {
       filho.pai = this;
       this.filhos.push(filho);
     }
+  }
+  insertBefore(filho, referencia) {
+    filho.pai?.filhos.splice(filho.pai.filhos.indexOf(filho), 1);
+    filho.pai = this;
+    const indice = referencia === null ? this.filhos.length : this.filhos.indexOf(referencia);
+    this.filhos.splice(indice, 0, filho);
   }
   prepend(...filhos) {
     const resto = this.filhos;

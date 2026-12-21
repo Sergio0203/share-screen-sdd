@@ -29,10 +29,19 @@ const INSERCOES_COLADAS = new Set(["insertFromPaste", "insertFromDrop"]);
 // não o fecham); fecha quando o recado some da lista ou com Esc. Os recados dos outros deslizam até
 // cada posição e somem com fade. Ver specs/008-recado-segue-cursor/contracts/ui.md e research.md
 // §2–§5.
-// `aoEscolher(id)` é chamado quando a pessoa clica numa miniatura. `aoEscreverRecado(dados)` devolve
+// T13: a transmissão dos outros só abre com um clique e pode ser fechada; sem nada em destaque, a
+// área mostra um aviso e um botão por transmissão. Ver specs/013-controle-do-espectador/contracts/ui.md.
+// `aoEscolher(id)` é chamado quando a pessoa clica numa miniatura e `aoFechar()`, quando ela fecha a
+// transmissão em destaque. `aoEscreverRecado(dados)` devolve
 // false se não foi possível enviar; `aoApagarRecado()` avisa o Esc; `aoMoverRecado({ x, y })` leva a
 // posição do cursor de quem escreve.
-export function criarAreaTela({ aoEscolher, aoEscreverRecado, aoApagarRecado, aoMoverRecado }) {
+export function criarAreaTela({
+  aoEscolher,
+  aoFechar,
+  aoEscreverRecado,
+  aoApagarRecado,
+  aoMoverRecado,
+}) {
   const elemento = criarElemento("section", { id: "area-tela", hidden: true });
   const aviso = criarElemento("p", { className: "aviso-compartilhando" }, [
     criarIcone("monitor"),
@@ -42,10 +51,16 @@ export function criarAreaTela({ aoEscolher, aoEscreverRecado, aoApagarRecado, ao
   const destaque = criarElemento("div", { className: "destaque" });
   const legenda = criarElemento("p", { className: "legenda-tela" });
   // T09: só ícone; o nome fica no `aria-label`, que também é a dica.
-  const botaoTelaCheia = criarElemento("button", { className: "controle botao-tela-cheia" }, [
+  const botaoTelaCheia = criarElemento("button", { className: "controle" }, [
     criarIcone("tela-cheia"),
   ]);
   botaoTelaCheia.setAttribute("aria-label", TEXTOS.telaCheia);
+  const botaoFechar = criarElemento("button", { className: "controle" }, [criarIcone("fechar")]);
+  botaoFechar.setAttribute("aria-label", TEXTOS.fecharTransmissao);
+  // Dentro do contêiner que vai para a tela cheia, para os controles existirem também nela.
+  const controles = criarElemento("div", { className: "controles-tela" }, [botaoFechar]);
+  if (document.fullscreenEnabled) controles.append(botaoTelaCheia);
+  const convite = criarElemento("p", { className: "aviso-transmissao" });
   const miniaturas = criarElemento("div", { className: "miniaturas" });
   // Camada sobre a área real da imagem: os recados ficam num grupo próprio para que redesenhá-los
   // não tire o campo (com o foco) do lugar.
@@ -60,6 +75,8 @@ export function criarAreaTela({ aoEscolher, aoEscreverRecado, aoApagarRecado, ao
   let videoAtual = null;
   let ultimoPonteiro = null;
   let recadosAtuais = [];
+  // O que as miniaturas mostram agora: só são refeitas quando isso muda, para não perderem o foco.
+  let miniaturasAtuais = null;
   // Id → elemento desenhado: reaproveitar o elemento mantém as transições de movimento e de fade.
   const elementosRecados = new Map();
   let idVoce = null;
@@ -76,6 +93,17 @@ export function criarAreaTela({ aoEscolher, aoEscreverRecado, aoApagarRecado, ao
     if (document.fullscreenElement === null && campo !== null) fecharCampo("apagar");
     desenharRecados();
   });
+
+  // O foco acompanha a ação: vai para o controle que a desfaz (T13 FR-016).
+  botaoFechar.addEventListener("click", () => {
+    const fechada = idEmDestaque;
+    aoFechar();
+    [...miniaturas.children].find((botao) => botao.dataset.id === fechada)?.focus();
+  });
+  function abrir(id) {
+    aoEscolher(id);
+    (botaoFechar.hidden ? botaoTelaCheia : botaoFechar).focus();
+  }
 
   destaque.addEventListener("pointermove", (evento) => {
     ultimoPonteiro = { x: evento.clientX, y: evento.clientY };
@@ -114,14 +142,21 @@ export function criarAreaTela({ aoEscolher, aoEscreverRecado, aoApagarRecado, ao
       legenda.textContent = rotulo(item);
       const conteudo = conteudoDoDestaque(item, opcoes);
       if (conteudo.tagName === "VIDEO") videoMostrado = conteudo;
+      // Na própria tela não há o que fechar nem som a ajustar (T13 FR-005).
+      botaoFechar.hidden = item.propria;
       const filhos = [conteudo, camada, legenda];
       if (temPonteiroFino && videoMostrado) filhos.push(dica);
-      if (document.fullscreenEnabled) filhos.push(botaoTelaCheia);
+      filhos.push(controles);
       substituirFilhosSeMudou(destaque, filhos);
       partes.push(destaque);
     }
     if (outros.length > 0) {
-      miniaturas.replaceChildren(...outros.map((outro) => criarMiniatura(outro, aoEscolher)));
+      const semDestaque = !item;
+      if (semDestaque) {
+        convite.textContent = TEXTOS.transmitindoAgora(outros.map(({ nome }) => nome));
+        partes.push(convite);
+      }
+      mostrarMiniaturas(outros, semDestaque);
       partes.push(miniaturas);
     }
 
@@ -132,6 +167,14 @@ export function criarAreaTela({ aoEscolher, aoEscreverRecado, aoApagarRecado, ao
     // pausado pelo navegador e ficaria congelado na última imagem.
     retomarVideos(videoMostrado);
     desenharRecados();
+  }
+
+  function mostrarMiniaturas(outros, comoConvite) {
+    const novas = JSON.stringify([comoConvite, outros]);
+    if (novas === miniaturasAtuais) return;
+    miniaturasAtuais = novas;
+    const criar = comoConvite ? criarBotaoConvite : criarMiniatura;
+    miniaturas.replaceChildren(...outros.map((outro) => criar(outro, abrir)));
   }
 
   // A resolução recebida pode mudar (T06) e as dimensões só chegam depois dos metadados.
@@ -458,12 +501,13 @@ function semTransicao(elemento, mudar) {
   elemento.style.transition = "";
 }
 
-// Trocar os filhos tira e recoloca cada elemento na página, o que tira o foco do campo de recado:
-// só troca quando algo mudou de fato.
+// Tirar e recolocar um elemento na página tira o foco do campo de recado e dos controles e solta um
+// volume sendo arrastado: só mexe nos filhos que de fato saem, entram ou mudam de lugar.
 function substituirFilhosSeMudou(pai, filhos) {
-  const atuais = [...pai.children];
-  const iguais = atuais.length === filhos.length && atuais.every((filho, i) => filho === filhos[i]);
-  if (!iguais) pai.replaceChildren(...filhos);
+  for (const atual of [...pai.children]) if (!filhos.includes(atual)) atual.remove();
+  filhos.forEach((filho, indice) => {
+    if (pai.children[indice] !== filho) pai.insertBefore(filho, pai.children[indice] ?? null);
+  });
 }
 
 function rotulo({ nome, som, propria }) {
@@ -489,7 +533,20 @@ function criarMiniatura(item, aoEscolher) {
     [criarIcone("monitor"), criarElemento("span", { textContent: rotulo(item) })],
   );
   botao.setAttribute("aria-label", TEXTOS.verTelaDe(item.nome));
+  botao.dataset.id = item.id;
   botao.addEventListener("click", () => aoEscolher(item.id));
+  return botao;
+}
+
+// Sem nada em destaque, o botão diz o que faz: é o único jeito de assistir (T13 FR-002).
+function criarBotaoConvite({ id, nome, som }, aoEscolher) {
+  const texto = TEXTOS.verTelaDe(nome) + (som ? "" : TEXTOS.marcaSemSom);
+  const botao = criarElemento("button", { className: "miniatura principal", title: texto }, [
+    criarIcone("monitor"),
+    criarElemento("span", { textContent: texto }),
+  ]);
+  botao.dataset.id = id;
+  botao.addEventListener("click", () => aoEscolher(id));
   return botao;
 }
 

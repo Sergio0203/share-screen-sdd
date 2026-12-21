@@ -390,9 +390,15 @@ function mostrarTelaSala(idSala, nome) {
   ]);
   const lista = criarElemento("ul", { id: "lista-participantes" });
   const areaVideos = criarElemento("section", { id: "area-videos", hidden: true });
+  const anuncioTransmissoes = criarElemento("p", { className: "so-leitor-de-tela" });
+  anuncioTransmissoes.setAttribute("role", "status");
   const areaTela = criarAreaTela({
     aoEscolher(id) {
       escolha = id;
+      atualizarTela();
+    },
+    aoFechar() {
+      escolha = null;
       atualizarTela();
     },
     // Recados (T07, contracts/websocket.md): o texto inteiro vai a cada alteração do campo.
@@ -415,9 +421,10 @@ function mostrarTelaSala(idSala, nome) {
   let ultimaLista = [];
   let idProprio = null;
   let avisoSemVoz = null;
-  // Compartilhamento que a pessoa escolheu ver em destaque (null = o mais recente) e o último
-  // `assistindo` enviado ao servidor.
+  // Transmissão que a pessoa escolheu ver (null = nenhuma de outra pessoa, T13 FR-001), a que está em
+  // destaque agora (a escolhida ou a própria) e o último `assistindo` enviado ao servidor.
   let escolha = null;
+  let idEmDestaque = null;
   let assistindoEnviado = null;
   let compartilhando = false;
   let ultimosRecados = [];
@@ -442,24 +449,40 @@ function mostrarTelaSala(idSala, nome) {
   // Calcula o destaque, mostra a área da tela e avisa o servidor quando o destaque muda: a lista
   // volta com o próprio `assistindo`, e a mídia passa a receber só aquela tela (T10 research §6).
   function atualizarTela() {
-    // A escolha vale enquanto aquele compartilhamento existir; depois, volta ao mais recente.
+    // A escolha vale enquanto aquela transmissão existir; se a pessoa começar outra, é novo clique.
     const escolhaAindaCompartilha = ultimaLista.some((p) => p.id === escolha && p.tela);
     if (!escolhaAindaCompartilha) escolha = null;
     // Só o compartilhamento em destaque é recebido por esta pessoa, então só o som dele toca (FR-019).
     const estado = escolherDestaque(ultimaLista, idProprio, escolha);
+    idEmDestaque = estado.destaque?.id ?? null;
+    // O som da que foi fechada para aqui, sem esperar a volta do servidor (T13 research §2).
+    midia.atualizarSons();
     const ativa = midia.qualidadeAtiva();
     const qualidade = ativa && descreverQualidadeAtiva(ativa.qualidade, ativa);
     areaTela.atualizar(
       { ...estado, compartilhando, qualidade },
       { telaDe: midia.telaDe, idsComFalha: pessoasSemMidia },
     );
-    const assistindo = estado.destaque?.id ?? null;
-    if (idProprio !== null && assistindo !== assistindoEnviado) {
-      assistindoEnviado = assistindo;
-      sala.enviar({ tipo: "assistindo", id: assistindo });
+    anunciarTransmissoes(estado);
+    if (idProprio !== null && idEmDestaque !== assistindoEnviado) {
+      assistindoEnviado = idEmDestaque;
+      sala.enviar({ tipo: "assistindo", id: idEmDestaque });
     }
     // O destaque pode ter mudado: os recados desenhados são os do compartilhamento em destaque.
     areaTela.mostrarRecados(ultimosRecados, idProprio);
+  }
+
+  // Leitor de tela: a região fica sempre na página e só o texto muda; criada junto com o texto, ela
+  // nem sempre é lida (T13 research §9).
+  function anunciarTransmissoes({ destaque, miniaturas }) {
+    const haConvite = destaque === null && miniaturas.length > 0;
+    const texto = haConvite ? TEXTOS.transmitindoAgora(miniaturas.map(({ nome }) => nome)) : "";
+    if (anuncioTransmissoes.textContent !== texto) anuncioTransmissoes.textContent = texto;
+  }
+
+  // Som que esta pessoa quer para cada voz e transmissão: a que não está em destaque nunca toca.
+  function somDe(identidade, tipo) {
+    return { volume: 1, mudo: tipo === "transmissao" && identidade !== idEmDestaque };
   }
 
   // Pedido de ação que a pessoa precisa notar: fica com texto visível, mesmo na barra (research §4).
@@ -470,6 +493,7 @@ function mostrarTelaSala(idSala, nome) {
     pedirPermissao: () => sala.enviar({ tipo: "pedir-midia" }),
     somExtraDaTela: () => somDoDesktop.iniciar(),
     aoPararTela: () => somDoDesktop.parar(),
+    somDe,
     aoMudarEstadoMidia: mostrarEstadoMidia,
     aoMudarSomBloqueado: (bloqueado) => (botaoSom.hidden = !bloqueado),
     aoFalharRecepcao(id) {
@@ -598,7 +622,7 @@ function mostrarTelaSala(idSala, nome) {
     tituloLista,
     lista,
   ]);
-  mostrarNaSala(topo, palco, lateral, barraControles);
+  mostrarNaSala(topo, palco, lateral, barraControles, anuncioTransmissoes);
   telaSala.classList.add("sala");
 
   // Itens da lista por id: só quem entra ou sai é animado (T09 research §5).
