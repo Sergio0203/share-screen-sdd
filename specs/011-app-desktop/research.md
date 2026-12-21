@@ -62,8 +62,8 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
      site) e agrupa em "Telas" e "Janelas" (função pura `agruparFontes`, §10);
   3. abre o seletor: uma janela modal local (`desktop/src/seletor/seletor.html`), com preload
      próprio, que recebe os grupos e devolve `{ id, comSom }` ou `null` (Cancelar / fechar);
-  4. responde ao pedido: `callback({ video: fonte, audio: "loopback" })` no Windows com "Compartilhar
-     o som do computador" marcado; `callback({ video: fonte })` sem som; `callback({})` ao cancelar
+  4. responde ao pedido: `callback({ video: fonte, audio: <valor registrado no T012> })` no Windows,
+     se `somPermitido` e com "Compartilhar o som do computador" marcado; `callback({ video: fonte })` sem som; `callback({})` ao cancelar
      (o site recebe `NotAllowedError`, tratado como cancelamento pela T05, sem mensagem).
 - **Sem tratador não há compartilhamento**: no Electron, sem `setDisplayMediaRequestHandler`, todo
   `getDisplayMedia` é recusado (não existe o seletor genérico do Chrome); como o site trata

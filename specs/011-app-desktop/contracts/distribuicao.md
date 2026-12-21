@@ -7,7 +7,8 @@ Research: [§11](../research.md#11-versão-nova-do-app-fr-020) e
 
 - Fonte única: campo `version` de `desktop/package.json` (semver `X.Y.Z`, sem pré-versão). Começa
   em `1.0.0`.
-- O `desktop/package.json` também tem `description` em pt-BR, `author` (`name`, `email`),
+- O `desktop/package.json` também tem `description` em pt-BR, `author` (`name`, `email` — sempre o
+  e-mail noreply do GitHub, `Sergio0203@users.noreply.github.com`, nunca um e-mail pessoal),
   `homepage` (o repositório) e `build.executableName: "telao"`, exigidos pelo electron-builder para
   o `.deb`.
 - Tag de release: `desktop-vX.Y.Z`. O workflow falha se a tag não bater com o `package.json`.

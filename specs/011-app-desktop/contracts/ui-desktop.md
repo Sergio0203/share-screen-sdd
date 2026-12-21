@@ -22,7 +22,8 @@ site na query (`erro.html?site=<endereço codificado>`) e os textos também na q
 
 - Texto [`erroAbrirSite`]: `Não foi possível abrir o Telão. Verifique sua internet e tente de novo.`
 - Botão [`tentarDeNovo`]: `Tentar de novo` — o script da própria página faz
-  `location.href = site` (só se `site` começar com `https://` ou `http://localhost`).
+  `location.href = site` (só se `site` começar com `https://`, ou, em desenvolvimento,
+  `http://localhost` ou `http://127.0.0.1`).
 
 ## Seletor (FR-006 a FR-008)
 
@@ -50,7 +51,7 @@ em `avisoWaylandMostrado`); substitui o aviso de som, porque no Wayland o seleto
 - [`avisoWayland`] `No seu sistema, a escolha da tela é feita pela janela do próprio Linux, e o som
   do computador não vai junto com a tela.` — botão [`entendi`] `Entendi`.
 
-## Entrar pelo link (FR-004)
+## Entrar pelo link… (FR-004)
 
 Janela local `desktop/src/entrar-link/entrar-link.html`:
 
