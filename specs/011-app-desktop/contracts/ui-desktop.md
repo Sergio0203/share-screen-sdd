@@ -96,5 +96,16 @@ Título sempre [`nomeApp`].
   resultado do registro [`avisoAtalhoWayland`]: `No seu sistema, o atalho Ctrl+Shift+M pode não
   funcionar com o Telão em segundo plano. O microfone continua funcionando pelo botão da sala.` —
   botão [`ok`] `OK`.
-- Versão nova (FR-020) [`versaoNova`]: `Há uma versão nova do Telão.` — botões [`baixar`] `Baixar`
-  e [`agoraNao`] `Agora não`.
+- Versão nova no `.deb` e em desenvolvimento (FR-020) [`versaoNova`]: `Há uma versão nova do
+  Telão.` — botões [`baixar`] `Baixar` e [`agoraNao`] `Agora não`.
+- Atualização baixada no Windows e no AppImage (FR-020), só fora de sala [`atualizacaoPronta`]:
+  `Há uma versão nova do Telão pronta para instalar.` com o detalhe [`atualizacaoDetalhe`]
+  `Ela será instalada quando você sair do Telão.` — botões [`reiniciarAgora`] `Reiniciar agora` e
+  [`depois`] `Depois`.
+
+## Site: botão "Baixar o app" (FR-022)
+
+- Na tela inicial, abaixo do nome e de "Criar sala": link com ícone `baixar` e o texto
+  [`baixarApp` em `public/js/textos.js`] `Baixar o app`, estilo secundário (sem fundo, texto
+  suave). Abre `https://github.com/Sergio0203/share-screen-sdd/releases/latest` numa aba nova,
+  `rel="noopener"`. Só em computador com Windows ou Linux (`deveMostrarBaixarApp`).

@@ -345,3 +345,23 @@ T032 desktop/src/seletor/
   tela.
 - A versão do Electron fica fixada; atualizar o Electron é uma mudança própria, com o T012 e o
   roteiro do quickstart de novo.
+
+---
+
+## Phase 9: Atualização automática e botão "Baixar o app" (FR-020, FR-022; 2026-12-21)
+
+**Goal**: o app se atualiza sozinho no Windows e no AppImage sem interromper quem está numa sala;
+o site oferece o app a quem está num computador com Windows ou Linux (research §16).
+
+**Independent Test**: roteiro manual "Atualização" e "Botão no site"; `npm test` cobre as regras.
+
+- [ ] T068 [P] Testes em `tests/unit/desktop/atualizacao.test.js`: `modoDeAtualizacao` (Windows empacotado → `automatica`; AppImage → `automatica`; `.deb` → `aviso`; não empacotado → `aviso`; Linux sem AppImage nem tipo → `aviso`) e `deveAvisarAtualizacao` (fora de sala e versão nova → sim; numa sala → não; versão já perguntada → não; sem versão baixada → não)
+- [ ] T069 [P] Testes em `tests/unit/baixar-app.test.js` para `deveMostrarBaixarApp`: Windows (Chrome, Edge, Firefox) e Linux (Chrome, Firefox) → sim; Android (traz "Linux"), iPhone, iPad, macOS, ChromeOS, `userAgentData.mobile` e dentro do app → não
+- [ ] T070 [P] `desktop/src/logica/atualizacao.js` e `public/js/baixar-app.js`
+- [ ] T071 `desktop/src/atualizacao.js` (`configurarAtualizacao(janela, estadoSala)` com `electron-updater`) e `desktop/src/principal.js` (atualização automática ou aviso, um só); `desktop/src/textos.js`: `atualizacaoPronta`, `atualizacaoDetalhe`, `reiniciarAgora`, `depois`
+- [ ] T072 `desktop/package.json`: `electron-updater` 6.8.11 em `dependencies`, `build.publish` (github), `version` 1.1.0; lockfile
+- [ ] T073 Site: `public/js/app.js` (link "Baixar o app" na tela inicial), `public/js/textos.js` (`baixarApp`), `public/js/icones.js` (`baixar`) e `public/estilos.css` (`.baixar-app`)
+- [ ] T074 `.github/workflows/desktop.yml`: enviar `latest*.yml` e `*.blockmap`; conferir `app-update.yml` e que cada arquivo citado nos `.yml` existe com o mesmo nome; `publicar` cria rascunho e só depois marca como latest
+- [ ] T075 Roteiro manual (atualização 1.1.0 → 1.1.1 dentro e fora de uma sala, Windows e AppImage; `.deb`; do 1.0.0; botão no site), `desktop/NOTAS-DA-VERSAO.md`, `README.md`
+- [ ] T076 `npm test` e `npm run format:check`
+- [ ] T077 **Pendente (manual)**: roteiro "Atualização" e "Botão no site"

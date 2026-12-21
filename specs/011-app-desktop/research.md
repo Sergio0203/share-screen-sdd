@@ -240,8 +240,10 @@ automatizado: ficam no roteiro manual de [quickstart.md](quickstart.md).
   (semver sem pré-versões). Se mais nova, caixa de mensagem com "Baixar" (abre o `html_url` da
   release no navegador padrão) e "Agora não". Qualquer falha (sem internet, limite, resposta
   estranha) → silêncio (FR-020).
-- **Alternatives considered**: `electron-updater` (atualização sozinha: descartada no clarify, e
-  sem assinatura o Windows avisaria de novo); arquivo de versão servido pelo próprio site (mais
+- **Atualização (2026-12-21)**: no Windows e no `.AppImage` este aviso foi substituído pela
+  atualização automática (§16); ele continua no `.deb` e no app de desenvolvimento.
+- **Alternatives considered**: `electron-updater` (descartado no clarify da época; adotado depois,
+  §16); arquivo de versão servido pelo próprio site (mais
   uma rota no servidor para algo que o GitHub já dá).
 
 ## 12. Instaladores e releases (FR-018, FR-019)
@@ -254,9 +256,11 @@ automatizado: ficam no roteiro manual de [quickstart.md](quickstart.md).
      `npx electron-builder --publish never` em `desktop/`; envia os arquivos como artefatos;
   2. job `publicar` (ubuntu): faz `checkout` (o `gh` e as notas precisam do repositório), baixa
      os artefatos (um padrão de arquivo por linha no `path` do upload: o upload-artifact não
-     expande `{}`) e cria a release com
-     `gh release create <tag> --title "Telão <versão>" --notes-file desktop/NOTAS-DA-VERSAO.md`
-     anexando os três arquivos (permissão `contents: write`, `GITHUB_TOKEN`).
+     expande `{}`) e cria a release como **rascunho** com
+     `gh release create <tag> --draft --title "Telão <versão>" --notes-file desktop/NOTAS-DA-VERSAO.md`,
+     anexando os três instaladores e os metadados da atualização (§16). Só depois de todos os
+     arquivos enviados, `gh release edit <tag> --draft=false --latest` a torna pública e "latest"
+     (permissão `contents: write`, `GITHUB_TOKEN`).
 - **Nomes dos arquivos** (sistema no nome, edge case da spec): `Telao-<versão>-Windows-instalador.exe`,
   `Telao-<versão>-Linux.AppImage`, `Telao-<versão>-Linux-Debian-Ubuntu.deb`.
 - **Instalador Windows**: NSIS assistido em pt-BR, com atalhos na área de trabalho e no menu
@@ -427,3 +431,70 @@ mais novo.
   - **Ativação síncrona**: o `start`/`startSystemAudio` do módulo é síncrono no processo principal.
     Se a ativação do WASAPI demorar, a janela trava até ela terminar. Verificar no Windows 10 22H2
     (roteiro).
+
+## 16. Atualização automática e botão "Baixar o app" (FR-020, FR-022; 2026-12-21)
+
+Pedido do Sergio: o app se atualiza sozinho, e o site oferece o app.
+
+- **Decision: `electron-updater` 6.8.11** (dependência de execução de `desktop/`, versão fixa;
+  publicada em 20/10/2026, a `latest` do npm). Conferido no código do pacote
+  (`out/main.js`, `out/providers/GitHubProvider.js`, `out/NsisUpdater.js`, `out/DebUpdater.js`,
+  `out/AppUpdater.js`):
+  - **Formatos**: no Windows usa o `NsisUpdater` (o nosso instalador NSIS); no Linux, o
+    `AppImageUpdater` quando o app roda como AppImage (variável `APPIMAGE`), e o `DebUpdater`
+    quando `resources/package-type` diz `deb`. O `DebUpdater` instala com `dpkg -i` por `pkexec`
+    ou `sudo`, ou seja, pede a senha do sistema e depende de qual dos dois existe. É frágil para o
+    nosso público. **No `.deb` fica o aviso com "Baixar"** (§11).
+  - **Tag `desktop-vX.Y.Z`**: o provider `github` (o padrão para `github.com`, sem
+    `allowPrerelease`) lê `https://github.com/<dono>/<repo>/releases/latest` com
+    `Accept: application/json` (sem a API, sem limite de pedidos) e usa a `tag_name` como vier;
+    baixa de `/releases/download/<tag>/<arquivo>`. A versão comparada vem do `latest.yml`, não da
+    tag. Então a nossa tag funciona sem o provider `generic`.
+  - **Sem assinatura no Windows**: o `NsisUpdater.verifySignature` só confere a assinatura se o
+    `app-update.yml` tiver `publisherName`; sem certificado ele não tem, e a verificação é pulada.
+    A instalação roda o instalador com `/S --updated`. O SmartScreen não aparece na atualização,
+    porque o arquivo não vem de um navegador.
+  - **Segurança**: só HTTPS (`github.com`). O `sha512` do `latest.yml` é conferido depois do
+    download, e um arquivo diferente é descartado. `allowDowngrade` fica `false` (o padrão, que só
+    muda se o app definir `channel`, e ele não define): versão menor ou igual não é instalada.
+    **Sem assinatura, a confiança depende da conta do GitHub do projeto**: quem controlar a conta
+    (ou o `GITHUB_TOKEN` do workflow) publica uma versão que todos instalam. É o mesmo risco do
+    download manual, agora sem a pessoa no meio. Mitigações: 2FA na conta, releases só pelo
+    workflow, e assinatura de código no futuro (`publisherName`).
+- **Comportamento** (`desktop/src/atualizacao.js`, regras em `logica/atualizacao.js`):
+  - `modoDeAtualizacao`: `automatica` no Windows empacotado e no `.AppImage`; `aviso` no `.deb`,
+    em outros pacotes e fora do pacote (desenvolvimento). Um modo por vez: no `automatica` o aviso
+    antigo de "Baixar" não roda, e vice-versa (um aviso só por formato).
+  - Procura ao abrir e a cada 4 horas (`checkForUpdates`); baixa sozinho (`autoDownload`) e
+    instala ao sair (`autoInstallOnAppQuit`).
+  - No `update-downloaded`, `deveAvisarAtualizacao` decide: fora de sala e ainda sem pergunta
+    para essa versão → caixa "Há uma versão nova do Telão pronta para instalar." com "Reiniciar
+    agora" (`quitAndInstall(true, true)`: silencioso e reabre) e "Depois". Numa sala: espera; a
+    pergunta aparece quando o estado da sala muda para "fora". Uma pergunta por versão por
+    abertura.
+  - Erros (`error`, rejeição do `checkForUpdates`) só vão para o log.
+- **Metadados na release**: com `publish: [{ provider: "github", owner, repo }]` no
+  `package.json`, o `electron-builder` grava o `resources/app-update.yml` no app e, em
+  `dist/`, o `latest.yml` (Windows) e o `latest-linux.yml` (AppImage), mais os `.blockmap`
+  (download diferencial). O `--publish never` continua: quem publica é o job `publicar`. O
+  workflow confere que cada arquivo citado nos `.yml` (`url`/`path`) existe com o mesmo nome e
+  é enviado junto, e falha se faltar algum `.yml`, `.blockmap` ou o `app-update.yml`.
+- **Do 1.0.0 para o 1.1.0**: o 1.0.0 não tem o atualizador, mas consulta a API
+  `releases/latest` (§11). A `desktop-v1.1.0` é maior que `1.0.0`, então ele mostra uma vez o
+  aviso "Baixar". A pessoa instala o 1.1.0 por cima, e daí em diante vale a atualização
+  automática (Windows e AppImage) ou o aviso (`.deb`).
+- **Botão no site** (`public/js/baixar-app.js`): `deveMostrarBaixarApp({ userAgent,
+  userAgentData, noApp })`. Mostra só com `Windows NT` ou `Linux`/`X11` no user agent e sem
+  sinais de celular (`Android`, que também traz "Linux", `iPhone`/`iPad`/`Mobile`,
+  `userAgentData.mobile`). Esconde no ChromeOS (`CrOS`: o app não instala lá), no macOS e
+  dentro do app (`window.telaoDesktop` existe). O link vai para
+  `https://github.com/Sergio0203/share-screen-sdd/releases/latest` (o GitHub redireciona para a
+  release mais nova, cuja página já explica qual arquivo baixar e o SmartScreen, FR-019), com
+  `target="_blank"` e `rel="noopener"`. Ícone `baixar` (Lucide "download").
+- **Ordem segura de publicação**: (1) a release `desktop-v1.1.0` publicada pelo workflow (rascunho
+  → latest só com todos os arquivos); (2) só então o site com o botão no ar. Antes de existir
+  release, `releases/latest` não leva a um instalador.
+- **Alternatives considered**: provider `generic` em `releases/latest/download/` (funcionaria,
+  mas o `github` já aceita a tag e baixa da tag exata); `update-electron-app`/`update.electronjs.org`
+  (só Windows e macOS, e exige assinatura no macOS); atualizar o `.deb` pelo `DebUpdater` (senha do
+  sistema a cada versão); manter só o aviso (contraria o pedido).

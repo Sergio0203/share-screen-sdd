@@ -5,8 +5,8 @@ Research: [§11](../research.md#11-versão-nova-do-app-fr-020) e
 
 ## Versão do app
 
-- Fonte única: campo `version` de `desktop/package.json` (semver `X.Y.Z`, sem pré-versão). Começa
-  em `1.0.0`.
+- Fonte única: campo `version` de `desktop/package.json` (semver `X.Y.Z`, sem pré-versão). Começou
+  em `1.0.0`; `1.1.0` traz a atualização automática (research §16).
 - O `desktop/package.json` também tem `description` em pt-BR, `author` (`name`, `email` — sempre o
   e-mail noreply do GitHub, `Sergio0203@users.noreply.github.com`, nunca um e-mail pessoal),
   `homepage` (o repositório) e `build.executableName: "telao"`, exigidos pelo electron-builder para
@@ -43,7 +43,18 @@ Página de downloads = página da release no GitHub, com o texto de `desktop/NOT
 "como o Discord" a partir do Windows 10 versão 2004 (antes, só a imagem), Linux sem som do computador, Wayland com o seletor do sistema
 e atalho que pode não funcionar em segundo plano, permissão de execução do `.AppImage`.
 
-## Verificação de versão nova (no app)
+## Atualização automática (Windows e AppImage, research §16)
+
+- `electron-updater` com `publish: [{ provider: "github", owner: "Sergio0203", repo:
+  "share-screen-sdd" }]` em `build` (gera `resources/app-update.yml`); `--publish never` no build.
+- Arquivos da release, além dos instaladores: `latest.yml`, `latest-linux.yml` e os `.blockmap`
+  gerados. Cada `url`/`path` citado num `.yml` MUST ser o nome exato de um arquivo enviado; o job
+  `construir` falha se faltar `.yml`, `.blockmap` citado ou `app-update.yml`.
+- Publicação: `gh release create <tag> --draft …` com todos os arquivos, depois
+  `gh release edit <tag> --draft=false --latest`. A release só vira "latest" completa.
+- Ordem segura: release publicada antes de o site com o botão "Baixar o app" ir ao ar.
+
+## Verificação de versão nova (no app; `.deb` e desenvolvimento)
 
 - `GET https://api.github.com/repos/Sergio0203/share-screen-sdd/releases/latest`, cabeçalho
   `Accept: application/vnd.github+json`, sem token, tempo limite de 5 s, uma vez por abertura.
