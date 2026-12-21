@@ -916,7 +916,11 @@ div.destaque video {
   text-overflow: ellipsis;
 }
 
-/* Controles sobre a imagem (T13): fechar e tela cheia. */
+div.destaque:focus {
+  outline: none;
+}
+
+/* Controles sobre a imagem (T13): som, fechar e tela cheia. */
 .controles-tela {
   position: absolute;
   top: 0.6rem;

@@ -129,8 +129,8 @@ Tipos de som: "transmissao", "voz"
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T024 [P] Atualizar o `README.md`: ninguém assiste sem clicar em "Ver a tela de X"; como fechar; volume e silêncio da transmissão e de cada voz, lembrados por nome; no iPhone, só silenciar
-- [ ] T025 Rodar `npm test` e `npm run format:check`; com LiveKit local e três perfis, fazer o quickstart §2 inteiro e anotar o resultado no `roteiro-teste-manual.md`
+- [X] T024 [P] Atualizar o `README.md`: ninguém assiste sem clicar em "Ver a tela de X"; como fechar; volume e silêncio da transmissão e de cada voz, lembrados por nome; no iPhone, só silenciar
+- [X] T025 Rodar `npm test` e `npm run format:check`; com LiveKit local e três perfis, fazer o quickstart §2 inteiro e anotar o resultado no `roteiro-teste-manual.md`
 - [ ] T026 Executar o resto de `roteiro-teste-manual.md` em aparelhos reais; os itens **[decide]** antes de publicar
 
 ---

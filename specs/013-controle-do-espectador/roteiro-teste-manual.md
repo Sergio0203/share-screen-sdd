@@ -41,3 +41,35 @@ observação. Os itens **[decide]** vêm antes de publicar.
 |---|---|---|
 | Abrir o app 1.2.0 já instalado e repetir abrir, volume, silenciar, fechar e tela cheia. | Tudo aparece e funciona. | — |
 | Transmitir pelo app e pedir um recado de quem está assistindo. | O recado aparece sobre a tela real, como antes. | T12 |
+
+## 4. O que já foi visto no navegador (2026-12-21)
+
+Feito com o LiveKit local (`v1.13.11`, `--dev`) e o Chromium do Playwright sem janela, com um script que clicava, arrastava
+e lia o estado da página. Ana, Bruno e Carla eram três perfis separados. **Não foi uma transmissão de verdade**: a
+tela era uma imagem gerada com um tom contínuo e o microfone, o de teste do navegador. Ninguém ouviu o som; o que se
+conferiu foi o volume e o silêncio de cada `<audio>` e os bytes recebidos.
+
+| Situação | Visto |
+|---|---|
+| Ana transmite | ✅ Aviso e botão para os dois; nada abre; só a voz toca |
+| Abrir | ✅ Imagem e som em 0,1 s e 0,5 s, com imagem em movimento |
+| Volume da transmissão: arrastar, setas, zero, desfazer | ✅ Só ela muda, só para Bruno; volta ao volume de antes; grava só ao soltar |
+| Fechar | ✅ Imagem e som somem na hora; só a voz continua chegando, medido 3 s depois; Carla continua assistindo |
+| Fechada: alguém liga câmera e microfone, Ana para e transmite de novo | ✅ Nada abre |
+| Duas transmissões: trocar e fechar | ✅ Os dois sons nunca tocam juntos; a outra não abre no lugar |
+| Quem transmite abre a de Ana e fecha | ✅ Volta à própria, sem som nem fechar |
+| Recarregar | ✅ Nada abre; volume da transmissão lembrado |
+| Arrastar a voz de Ana enquanto Carla entra, liga o microfone e sai | ✅ Arraste, foco e painel mantidos; sem sobras na lista |
+| Recado: escrever, arrastar o volume, silenciar, continuar; Esc; fechar com o campo aberto | ✅ |
+| Tela cheia: mouse, 3 s, mouse em cima, Tab, Enter em fechar | ✅ Depois de corrigir o foco, que se perdia ao entrar em tela cheia |
+| Toque simulado em tela cheia, em cima de "Fechar" | ✅ O primeiro só mostra os controles; o segundo fecha |
+| 320 px, com e sem volume, painel de voz aberto | ✅ Sem rolagem lateral; a dica do `/` cobre parte de um nome longo, sem relação com a T13 |
+| iPhone **simulado** (volume que volta sozinho a 1) | ✅ Sem controle de volume; silenciar a transmissão funciona |
+| LiveKit reiniciado | ✅ Aberta volta no mesmo volume desde o primeiro instante; fechada continua fechada e muda |
+| "Ativar som" visível e mexer no volume | ✅ O botão some; o bloqueio foi forçado pelo script, não pelo navegador |
+
+**Achado, anterior à T13**: apertar Esc no recado e abrir outro logo em seguida (o script fez isso em milissegundos)
+fecha o campo novo sozinho. Acontece igual na versão sem a T13; com meio segundo de intervalo, não. Tarefa própria.
+
+**Falta** (T026): notar o aviso; jogo e tela parada de verdade; ouvir os sons; Firefox, Safari e Edge; leitor de tela;
+iPhone, iPad e Android reais; app desktop; e o caso da Ana no Firefox.

@@ -62,7 +62,8 @@ export function criarAreaTela({
     criarElemento("span", { textContent: TEXTOS.vocEstaCompartilhando }),
   ]);
   const textoQualidade = criarElemento("p", { className: "qualidade-ativa" });
-  const destaque = criarElemento("div", { className: "destaque" });
+  // Recebe o foco (só por código) em tela cheia, quando o botão que o tinha some.
+  const destaque = criarElemento("div", { className: "destaque", tabIndex: -1 });
   const legenda = criarElemento("p", { className: "legenda-tela" });
   // T09: só ícone; o nome fica no `aria-label`, que também é a dica.
   const botaoTelaCheia = criarElemento("button", { className: "controle" }, [
@@ -110,7 +111,11 @@ export function criarAreaTela({
   // pelo navegador.
   botaoTelaCheia.addEventListener("click", () => destaque.requestFullscreen().catch(() => {}));
   document.addEventListener("fullscreenchange", () => {
-    botaoTelaCheia.hidden = document.fullscreenElement === destaque;
+    const emTelaCheia = document.fullscreenElement === destaque;
+    // Sem isto, o Tab recomeçaria fora da imagem, longe dos controles (T13 FR-016).
+    if (emTelaCheia && document.activeElement === botaoTelaCheia) destaque.focus();
+    botaoTelaCheia.hidden = emTelaCheia;
+    if (!emTelaCheia && document.activeElement === destaque) botaoTelaCheia.focus();
     // Em tela cheia, o Esc pode sair da tela cheia sem chegar à página: vale como Esc (research §7).
     if (document.fullscreenElement === null && campo !== null) fecharCampo("apagar");
     if (document.fullscreenElement === null) esconderControles();
