@@ -874,6 +874,85 @@ div.destaque video {
   gap: 0.4rem;
 }
 
+/* Silenciar + volume (T13), sobre a transmissão e na lista de participantes. */
+.controle-de-som {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.controle-de-som .controle {
+  flex: none;
+}
+
+.volume {
+  --preenchido: 100%;
+  appearance: none;
+  width: 7rem;
+  min-width: 3rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0.6rem;
+  background: none;
+  cursor: pointer;
+}
+
+.volume:focus {
+  box-shadow: none;
+}
+
+.volume:focus-visible {
+  outline: 2px solid var(--foco);
+}
+
+.volume::-webkit-slider-runnable-track {
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: linear-gradient(
+    to right,
+    var(--vermelho) var(--preenchido),
+    rgb(255 255 255 / 35%) var(--preenchido)
+  );
+}
+
+.volume::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.35rem;
+  border-radius: 50%;
+  background: var(--branco);
+}
+
+.volume::-moz-range-track {
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 35%);
+}
+
+.volume::-moz-range-progress {
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: var(--vermelho);
+}
+
+.volume::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--branco);
+}
+
+/* Fundo próprio: a imagem por baixo pode ser clara. */
+.controles-tela .volume {
+  padding: 0 0.6rem;
+  background: rgb(0 0 0 / 60%);
+}
+
 .controles-tela .controle {
   width: 2.5rem;
   height: 2.5rem;
@@ -889,6 +968,10 @@ div.destaque video {
 @media (pointer: coarse) {
   .controles-tela .controle {
     width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .volume {
     height: 2.75rem;
   }
 }

@@ -7,6 +7,7 @@ import { mostrarQuadros } from "./area-videos.js";
 import { escolherDestaque } from "./destaque.js";
 import { criarAreaTela } from "./area-tela.js";
 import { criarMidia } from "./midia.js";
+import { criarVolumes, mudancaDeVolumePermitida } from "./volumes.js";
 import { Room } from "./livekit-client.js";
 import { QUALIDADES, descreverQualidadeAtiva, qualidadePorId } from "./qualidades.js";
 import { classificarErroCaptura, classificarErroCompartilhamento } from "./midia-regras.js";
@@ -28,6 +29,9 @@ const ponteDesktop = criarPonteDesktop();
 const somDoDesktop = criarSomDoDesktop(ponteDesktop);
 const CHAVE_NOME = "nomeExibicao";
 const CHAVE_QUALIDADE = "qualidadeCompartilhamento";
+const CHAVE_VOLUMES = "volumes";
+// Uma verificação por página: no iPhone, só dá para silenciar (T13 research §4).
+const volumeAjustavel = mudancaDeVolumePermitida();
 
 const telaInicio = document.getElementById("tela-inicio");
 const telaSala = document.getElementById("tela-sala");
@@ -401,6 +405,9 @@ function mostrarTelaSala(idSala, nome) {
       escolha = null;
       atualizarTela();
     },
+    aoExperimentarVolume: (volume) => mudarSomDaTransmissao("experimentar", volume),
+    aoMudarVolume: (volume) => mudarSomDaTransmissao("mudarVolume", volume),
+    aoAlternarMudo: () => mudarSomDaTransmissao("alternarMudo"),
     // Recados (T07, contracts/websocket.md): o texto inteiro vai a cada alteração do campo.
     aoEscreverRecado: (dados) => enviarRecado({ acao: "escrever", ...dados }),
     aoApagarRecado: () => enviarRecado({ acao: "apagar" }),
@@ -428,6 +435,16 @@ function mostrarTelaSala(idSala, nome) {
   let assistindoEnviado = null;
   let compartilhando = false;
   let ultimosRecados = [];
+  const volumes = criarVolumes({
+    ler: () => lerArmazenado(CHAVE_VOLUMES),
+    salvar: (texto) => salvarArmazenado(CHAVE_VOLUMES, texto),
+  });
+  // Até a verificação responder, só o botão de silenciar aparece.
+  let ajustavel = false;
+  volumeAjustavel.then((permitida) => {
+    ajustavel = permitida;
+    atualizarTela();
+  });
 
   // Avisa de quem não dá para ouvir; só importa enquanto essa pessoa está com o microfone ligado.
   function atualizarAvisoSemVoz() {
@@ -461,7 +478,11 @@ function mostrarTelaSala(idSala, nome) {
     const qualidade = ativa && descreverQualidadeAtiva(ativa.qualidade, ativa);
     areaTela.atualizar(
       { ...estado, compartilhando, qualidade },
-      { telaDe: midia.telaDe, idsComFalha: pessoasSemMidia },
+      {
+        telaDe: midia.telaDe,
+        idsComFalha: pessoasSemMidia,
+        som: { ...volumes.de("transmissao", estado.destaque?.nome), ajustavel },
+      },
     );
     anunciarTransmissoes(estado);
     if (idProprio !== null && idEmDestaque !== assistindoEnviado) {
@@ -482,7 +503,26 @@ function mostrarTelaSala(idSala, nome) {
 
   // Som que esta pessoa quer para cada voz e transmissão: a que não está em destaque nunca toca.
   function somDe(identidade, tipo) {
-    return { volume: 1, mudo: tipo === "transmissao" && identidade !== idEmDestaque };
+    if (tipo === "voz") return { volume: 1, mudo: false };
+    const pessoa = ultimaLista.find(({ id }) => id === identidade);
+    if (!pessoa || identidade !== idEmDestaque) return { volume: 1, mudo: true };
+    const { volume, mudo } = volumes.de("transmissao", pessoa.nome);
+    return { volume: volume / 100, mudo };
+  }
+
+  // `acao`: função de volumes.js. Só muda o que esta pessoa ouve; ninguém é avisado.
+  function mudarSom(acao, tipo, nome, volume) {
+    volumes[acao](tipo, nome, volume);
+    midia.atualizarSons();
+    // Mexer no som é um clique na página: aproveita para liberar o som bloqueado (T13 FR-014).
+    if (acao !== "experimentar" && !botaoSom.hidden) midia.ativarSom();
+  }
+
+  function mudarSomDaTransmissao(acao, volume) {
+    const pessoa = ultimaLista.find(({ id }) => id === idEmDestaque);
+    if (!pessoa) return;
+    mudarSom(acao, "transmissao", pessoa.nome, volume);
+    atualizarTela();
   }
 
   // Pedido de ação que a pessoa precisa notar: fica com texto visível, mesmo na barra (research §4).

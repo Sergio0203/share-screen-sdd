@@ -26,7 +26,7 @@ class ElementoFalso {
         return ligar;
       },
     };
-    this.style = {};
+    this.style = { setProperty() {} };
     this.dataset = {};
     this.textoProprio = undefined;
   }

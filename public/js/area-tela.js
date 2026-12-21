@@ -1,5 +1,6 @@
 import { TEXTOS } from "./textos.js";
 import { criarIcone } from "./icones.js";
+import { criarControleDeSom } from "./controle-de-som.js";
 import { retomarVideos } from "./video.js";
 import { acaoDaTecla, ehCampoDeTexto } from "./atalho-recado.js";
 import { INTERVALO_POSICAO_MS, devoEnviarPosicao } from "./movimento-recado.js";
@@ -20,6 +21,12 @@ const PRAZO_CAMPO_VAZIO_MS = 8000;
 const INSERCOES_DIGITADAS = new Set(["insertText", "insertReplacementText"]);
 const INSERCOES_COLADAS = new Set(["insertFromPaste", "insertFromDrop"]);
 
+const ROTULOS_DO_SOM = {
+  silenciar: TEXTOS.silenciarTransmissao,
+  ouvir: TEXTOS.ouvirTransmissao,
+  volume: TEXTOS.volumeTransmissao,
+};
+
 // Área da tela compartilhada, acima das câmeras: o compartilhamento em destaque (com tela cheia),
 // as miniaturas dos demais e, para quem está compartilhando, o aviso "Você está compartilhando sua
 // tela". Ver specs/005-compartilhar-tela/contracts/ui.md e research.md §7.
@@ -32,12 +39,16 @@ const INSERCOES_COLADAS = new Set(["insertFromPaste", "insertFromDrop"]);
 // T13: a transmissão dos outros só abre com um clique e pode ser fechada; sem nada em destaque, a
 // área mostra um aviso e um botão por transmissão. Ver specs/013-controle-do-espectador/contracts/ui.md.
 // `aoEscolher(id)` é chamado quando a pessoa clica numa miniatura e `aoFechar()`, quando ela fecha a
-// transmissão em destaque. `aoEscreverRecado(dados)` devolve
+// transmissão em destaque. `aoExperimentarVolume`, `aoMudarVolume` e `aoAlternarMudo` são os de
+// controle-de-som.js, sempre sobre a transmissão em destaque. `aoEscreverRecado(dados)` devolve
 // false se não foi possível enviar; `aoApagarRecado()` avisa o Esc; `aoMoverRecado({ x, y })` leva a
 // posição do cursor de quem escreve.
 export function criarAreaTela({
   aoEscolher,
   aoFechar,
+  aoExperimentarVolume,
+  aoMudarVolume,
+  aoAlternarMudo,
   aoEscreverRecado,
   aoApagarRecado,
   aoMoverRecado,
@@ -57,8 +68,16 @@ export function criarAreaTela({
   botaoTelaCheia.setAttribute("aria-label", TEXTOS.telaCheia);
   const botaoFechar = criarElemento("button", { className: "controle" }, [criarIcone("fechar")]);
   botaoFechar.setAttribute("aria-label", TEXTOS.fecharTransmissao);
+  const som = criarControleDeSom({
+    aoExperimentar: aoExperimentarVolume,
+    aoMudar: aoMudarVolume,
+    aoAlternarMudo,
+  });
   // Dentro do contêiner que vai para a tela cheia, para os controles existirem também nela.
-  const controles = criarElemento("div", { className: "controles-tela" }, [botaoFechar]);
+  const controles = criarElemento("div", { className: "controles-tela" }, [
+    som.elemento,
+    botaoFechar,
+  ]);
   if (document.fullscreenEnabled) controles.append(botaoTelaCheia);
   const convite = criarElemento("p", { className: "aviso-transmissao" });
   const miniaturas = criarElemento("div", { className: "miniaturas" });
@@ -111,8 +130,10 @@ export function criarAreaTela({
   });
   destaque.addEventListener("pointerleave", () => (ultimoPonteiro = null));
   // Com o campo aberto, clicar na imagem não tira o foco dele (T08 FR-007). É no `mousedown` que o
-  // navegador move o foco; o `click` (botão "Tela cheia") continua funcionando.
+  // navegador move o foco; o `click` (botão "Tela cheia") continua funcionando. O volume é exceção:
+  // cancelar o `mousedown` impediria arrastá-lo, e a próxima letra volta ao campo (T13 research §8).
   destaque.addEventListener("mousedown", (evento) => {
+    if (evento.target.matches("input[type=range]")) return;
     if (campo !== null && !campo.caixa.contains(evento.target)) evento.preventDefault();
   });
   document.addEventListener("keydown", aoApertarTecla);
@@ -121,7 +142,8 @@ export function criarAreaTela({
 
   // `estado`: resultado de escolherDestaque + se a própria pessoa está compartilhando e, nesse caso,
   // o texto da qualidade ativa (T06).
-  // `telaDe(id)` devolve o <video> recebido; `idsComFalha`: pessoas cuja conexão falhou.
+  // `telaDe(id)` devolve o <video> recebido; `idsComFalha`: pessoas cuja conexão falhou;
+  // `som`: { volume, mudo, ajustavel } da transmissão em destaque.
   function atualizar({ destaque: item, miniaturas: outros, compartilhando, qualidade }, opcoes) {
     // O destaque mudou ou acabou: sair da tela cheia em vez de mostrar outra tela nela (FR-008).
     if (item?.id !== idEmDestaque && document.fullscreenElement === destaque) {
@@ -144,6 +166,8 @@ export function criarAreaTela({
       if (conteudo.tagName === "VIDEO") videoMostrado = conteudo;
       // Na própria tela não há o que fechar nem som a ajustar (T13 FR-005).
       botaoFechar.hidden = item.propria;
+      som.elemento.hidden = item.propria || !item.som;
+      if (!som.elemento.hidden) som.atualizar({ ...opcoes.som, rotulos: ROTULOS_DO_SOM });
       const filhos = [conteudo, camada, legenda];
       if (temPonteiroFino && videoMostrado) filhos.push(dica);
       filhos.push(controles);
