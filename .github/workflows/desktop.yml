@@ -39,16 +39,75 @@ jobs:
 
       - run: npm ci
 
+      # O .node do loopback-capture importa VCRUNTIME140.dll (CRT dinâmico do Visual C++), que o
+      # Electron não traz e um Windows limpo pode não ter (research §15). A cópia x64 vem dos
+      # redistribuíveis do Visual Studio do próprio runner e vai ao lado do .node, onde o Windows a
+      # procura ao carregar o módulo. Precisa estar lá antes do build, para entrar no instalador.
+      - name: Levar o vcruntime140.dll para junto do módulo de som
+        if: runner.os == 'Windows'
+        run: |
+          vs="$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products '*' -property installationPath)"
+          dll="$(find "$(cygpath "$vs")/VC/Redist/MSVC" -ipath '*/x64/Microsoft.VC*.CRT/vcruntime140.dll' -not -ipath '*onecore*' | sort -V | tail -1)"
+          if [ -z "$dll" ]; then
+            echo "vcruntime140.dll x64 não encontrado nos redistribuíveis do Visual Studio."
+            exit 1
+          fi
+          echo "Copiando $dll"
+          cp "$dll" node_modules/loopback-capture/prebuilds/win32-x64/
+
       - run: npm run dist
 
       # Som do Windows por processo (research §15): os binários prontos do loopback-capture e do
-      # koffi precisam estar fora do app.asar, senão o som falha só na máquina de quem instala.
+      # koffi, e o vcruntime140.dll, precisam estar fora do app.asar, senão o som falha só na
+      # máquina de quem instala.
       - name: Conferir os módulos nativos do som no pacote do Windows
         if: runner.os == 'Windows'
         run: |
           base=dist/win-unpacked/resources/app.asar.unpacked/node_modules
           test -f "$base/loopback-capture/prebuilds/win32-x64/loopback_capture_addon.node"
+          test -f "$base/loopback-capture/prebuilds/win32-x64/vcruntime140.dll"
           find "$base/@koromix" -name "*.node" | grep -q .
+
+      # Carrega os dois módulos com o próprio Electron empacotado, em modo Node. O runner já tem o
+      # VCRUNTIME140 no sistema, então isto não prova a cópia acima: isso fica para o Windows
+      # Sandbox do roteiro manual.
+      - name: Carregar os módulos nativos do som no telao.exe
+        if: runner.os == 'Windows'
+        working-directory: desktop/dist/win-unpacked
+        env:
+          ELECTRON_RUN_AS_NODE: "1"
+        run: |
+          ./telao.exe -e '
+            const path = require("node:path");
+            const base = path.join(process.cwd(), "resources", "app.asar", "node_modules");
+            const { LoopbackCapture } = require(path.join(base, "loopback-capture"));
+            new LoopbackCapture();
+            const koffi = require(path.join(base, "koffi"));
+            const user32 = koffi.load("user32.dll");
+            const pidDe = user32.func(
+              "uint32_t __stdcall GetWindowThreadProcessId(uintptr_t hWnd, _Out_ uint32_t *lpdwProcessId)",
+            );
+            if (typeof pidDe !== "function") throw new Error("koffi sem a função");
+            console.log("Módulos nativos do som carregados no Electron", process.versions.electron);
+          '
+
+      # No Linux não há som do computador: os módulos do Windows não podem ir no .deb e no .AppImage.
+      - name: Conferir que o pacote do Linux não leva os módulos do som
+        if: runner.os == 'Linux'
+        run: |
+          test ! -d dist/linux-unpacked/resources/app.asar.unpacked/node_modules/loopback-capture
+          node -e '
+            const asar = require("@electron/asar");
+            const sobras = asar
+              .listPackage("dist/linux-unpacked/resources/app.asar")
+              .filter((caminho) =>
+                /node_modules[\\/](loopback-capture|koffi|@koromix|bindings|file-uri-to-path)([\\/]|$)/.test(caminho),
+              );
+            if (sobras.length > 0) {
+              console.error("Módulos do som do Windows no pacote do Linux:", sobras);
+              process.exit(1);
+            }
+          '
 
       - uses: actions/upload-artifact@v4
         with:

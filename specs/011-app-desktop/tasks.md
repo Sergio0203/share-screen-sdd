@@ -241,14 +241,15 @@ suporte); `npm test` cobre as regras puras.
 ### Implementation
 
 - [X] T057 [P] [US2] `desktop/src/logica/som-windows.js` (`regraDoSomWindows`, `hwndDaFonte`, `alvoDoSom`); `desktop/src/config.js` passa a montar `SOM_DO_COMPUTADOR_WINDOWS` com `regraDoSomWindows(process.env.TELAO_SOM_WINDOWS)`
-- [X] T058 [P] [US2] `public/js/som-desktop.js` (`pcm16ParaCanais`, `criarSomDoDesktop(ponte, { criarContexto })`) e `public/js/som-desktop-processador.js` (AudioWorkletProcessor `telao-som`: fila de até ~0,25 s, silêncio quando vazia)
+- [X] T058 [P] [US2] `public/js/som-desktop.js` (`pcm16ParaCanais`, `criarSomDoDesktop(ponte, { criarContexto })`) e `public/js/som-desktop-processador.js` (AudioWorkletProcessor `telao-som`; fila em `public/js/fila-de-som.js`: junta ~40 ms, teto ~120 ms, silêncio quando vazia)
 - [X] T059 [US2] `public/js/ponte-desktop.js` (`somDaTela`, `pararSomDaTela`), `public/js/midia.js` (opções `somExtraDaTela` e `aoPararTela`) e `public/js/app.js` (liga `criarSomDoDesktop(ponteDesktop)` em `criarMidia`)
-- [X] T060 [US2] `desktop/package.json`: `optionalDependencies` exatas `loopback-capture` 5.0.0 e `koffi` 3.5.1; `build.asarUnpack: ["**/*.node"]` e `build.npmRebuild: false`; atualizar `package-lock.json`
+- [X] T060 [US2] `desktop/package.json`: `optionalDependencies` exatas `loopback-capture` 5.0.0 e `koffi` 3.4.1; `build.asarUnpack: ["**/*.node"]` e `build.npmRebuild: false`; atualizar `package-lock.json`
 - [X] T061 [US2] `desktop/src/som-windows.js`: `pidDaJanela(hwnd)` (koffi + `GetWindowThreadProcessId`), `prepararSom(fonteId)` (guarda o alvo pendente), canais `telao:som-iniciar`/`telao:som-parar` (só do frame principal da janela principal), envio de `telao:som-pcm`, parada em `did-navigate`, `closed` e `will-quit`; falhas → notificação `somNaoCaptado` (FR-007a). Módulos nativos carregados com `import()` só no Windows
 - [X] T062 [US2] `desktop/src/captura.js`: no modo `processo`, responder só com o vídeo e preparar o som; no modo `loopback`, `audio: "loopback"` como antes. `desktop/src/preload.cjs`: `somDaTela`/`pararSomDaTela`. `desktop/src/janela.js`: `autoplayPolicy: "no-user-gesture-required"`. `desktop/src/textos.js`: `somNaoCaptado`
 - [X] T063 [US2] `.github/workflows/desktop.yml`: passo no Windows que confere os `.node` do `loopback-capture` e do `koffi` em `dist/win-unpacked/resources/app.asar.unpacked`
 - [X] T064 [US2] `specs/011-app-desktop/roteiro-teste-manual.md` (som da janela, da tela, Windows sem suporte, plano B, falha), `desktop/NOTAS-DA-VERSAO.md`, `README.md`
 - [X] T065 Rodar `npm test` e `npm run format:check`
+- [X] T067 [US2] Revisão do som (research §15, "Revisão do som"): descartar o som pendente a cada pedido (`criarSomPendente`); `vcruntime140.dll` junto do `.node` no pacote do Windows; `somFalhou` (FR-007a); fila de ~40/120 ms (`public/js/fila-de-som.js`); ponte de som só no Windows; módulos do Windows fora do pacote do Linux; `koffi` 3.4.1; carga dos módulos no `telao.exe` pelo CI; roteiro com Windows Sandbox, site no ar e travamento ao iniciar
 - [ ] T066 **Pendente (manual)**:: roteiro §1.2 e §2 no Windows 10 22H2 e no Windows 11
 
 ---

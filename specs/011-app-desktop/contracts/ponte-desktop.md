@@ -10,7 +10,8 @@ Research: [§8](../research.md#8-ponte-entre-o-site-e-o-app).
 
 Exposto pelo preload `desktop/src/preload.cjs` com `contextBridge.exposeInMainWorld`, só para
 páginas do endereço do site (o preload confere `location.origin`). Objeto congelado, sem acesso a
-nada do Electron além destas cinco funções:
+nada do Electron além destas funções (as três últimas só no Windows; nos demais sistemas não existem e
+`ponte-desktop.js` responde "sem som"):
 
 | Função | Direção | Efeito |
 |---|---|---|
@@ -19,6 +20,7 @@ nada do Electron além destas cinco funções:
 | `aoPedirAlternarMicrofone(funcao: () => void)` | app → site | registra a função chamada quando o app pede para alternar o microfone (atalho ou menu da bandeja); uma chamada nova substitui a anterior |
 | `somDaTela(aoReceber: (pcm: ArrayBuffer) => void) → Promise<boolean>` | site ↔ app | depois do `getDisplayMedia`, pede o som que o seletor deixou pendente (Windows, research §15); `true` = a captura começou e cada pedaço de PCM (16 bits, estéreo, 48 kHz, intercalado) chega em `aoReceber`; `false` = não há som (nada pendente, Linux ou falha, FR-007a). Uma chamada nova substitui a função anterior |
 | `pararSomDaTela()` | site → app | o compartilhamento parou: o app para a captura do som |
+| `somFalhou()` | site → app | a faixa de som não pôde ser montada depois de a captura começar: o app para a captura e mostra `somNaoCaptado` (FR-007a) |
 
 Canais IPC (internos ao app, entre preload e processo principal):
 
@@ -30,6 +32,7 @@ Canais IPC (internos ao app, entre preload e processo principal):
 | `telao:som-iniciar` | `ipcRenderer.invoke` | nenhum → `boolean` |
 | `telao:som-pcm` | `webContents.send` (principal → página) | `Uint8Array` com o PCM |
 | `telao:som-parar` | `ipcRenderer.send` | nenhum |
+| `telao:som-falhou` | `ipcRenderer.send` | nenhum |
 
 Regras:
 
@@ -44,7 +47,7 @@ Regras:
 ```js
 export function criarPonteDesktop(ponte = globalThis.telaoDesktop)
 // → { entrouNaSala(), saiuDaSala(), microfoneMudou(ligado), aoPedirAlternarMicrofone(funcao),
-//     somDaTela(aoReceber) → Promise<boolean>, pararSomDaTela() }
+//     somDaTela(aoReceber) → Promise<boolean>, pararSomDaTela(), somFalhou() }
 ```
 
 - Sem `ponte` (navegador), todas as funções existem e não fazem nada; `somDaTela` resolve `false`.

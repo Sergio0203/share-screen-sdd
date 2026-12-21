@@ -339,7 +339,7 @@ mais novo.
     cobre tudo.
 - **PID dono da janela**: o id do `desktopCapturer` é `window:<HWND>:<n>`. O HWND sai por função
   pura (`hwndDaFonte`), e o PID vem de `GetWindowThreadProcessId` (user32), chamada pelo
-  **`koffi` 3.5.1** (FFI, MIT, mantido, com binários prontos por plataforma em pacotes opcionais
+  **`koffi` 3.4.1** (FFI, MIT, mantido, com binários prontos por plataforma em pacotes opcionais
   `@koromix/koffi-<plataforma>`). Assim fica uma chamada de sistema em JavaScript, sem compilar
   nada. Alternativas: PowerShell (1 a 2 s por chamada, lento demais para o seletor) e addon próprio
   (o mesmo custo de antes).
@@ -354,7 +354,7 @@ mais novo.
      a ponte responde `false` e nada muda;
   3. no site, `public/js/som-desktop.js` monta a faixa: `AudioContext` a 48 kHz →
      `AudioWorkletNode` (`public/js/som-desktop-processador.js`, uma fila curta que solta silêncio
-     quando falta dado e descarta o excesso acima de ~0,25 s) → `MediaStreamAudioDestinationNode`.
+     quando falta dado; ver "Revisão" abaixo) → `MediaStreamAudioDestinationNode`.
      A faixa resultante é uma `MediaStreamTrack` de áudio comum, publicada como o som da tela
      (`FONTES.somTela`) pelo mesmo caminho de sempre. Nada toca localmente (o nó não liga em
      `ctx.destination`), então quem compartilha não ouve o som duas vezes;
@@ -391,3 +391,39 @@ mais novo.
   addon próprio; uma janela escondida que tocasse o PCM e fosse entregue como `WebFrameMain` em
   `audio` (o som tocaria no computador de quem compartilha, e esse áudio entraria na própria
   captura da tela).
+- **Revisão do som (2026-12-21)**:
+  - **Pendente descartado a cada pedido**: o tratador do `setDisplayMediaRequestHandler` começa
+    descartando o som pendente (`criarSomPendente`, em `logica/som-windows.js`). Sem isso, um pedido que falhasse depois do
+    seletor (ex.: `NotReadableError`) deixava o alvo guardado, e o compartilhamento seguinte levava
+    o som mesmo com a caixa desmarcada.
+  - **`vcruntime140.dll`**: o `.node` win32-x64 do `loopback-capture` 5.0.0 importa
+    `VCRUNTIME140.dll`. Das outras importações, as `api-ms-win-crt-*` são do CRT universal, que vem
+    no Windows 10 e 11, e as demais (`KERNEL32`, `ole32`, `combase`, `mmdevapi`, `avrt`…) são do
+    sistema. Nenhuma outra DLL da pasta de redistribuíveis é necessária: não há `VCRUNTIME140_1`
+    nem `MSVCP140` (conferido na tabela de importação com `objdump -p`). O Electron não traz o
+    CRT, e um Windows limpo pode não ter. O job do Windows copia o `vcruntime140.dll` x64 dos
+    redistribuíveis do Visual Studio do runner (`VC/Redist/MSVC/<versão>/x64/Microsoft.VC*.CRT`,
+    achado pelo `vswhere`) para a pasta do `.node` antes do build. Ele é desempacotado junto
+    (`asarUnpack`) e o workflow falha se não estiver no pacote. O Node carrega o `.node` com
+    `LOAD_WITH_ALTERED_SEARCH_PATH` (libuv), então o Windows procura as dependências na pasta do
+    próprio `.node`. O arquivo é redistribuível pela licença do Visual Studio. O `koffi` não precisa
+    disso: o `.node` dele importa só `KERNEL32` e `ADVAPI32`.
+  - **`koffi` 3.4.1** (06/12/2026) em vez da 3.5.1 (17/12/2026, com 4 dias na revisão e sem
+    proveniência no npm). A 3.4.1 é Node-API 8 (o Electron 45 aceita) e tem o mesmo formato de
+    protótipo com `_Out_`, conferido.
+  - **Falha no site (FR-007a)**: se o `addModule`/`resume` falhar depois de a captura começar, o site
+    chama `somFalhou` na ponte (`telao:som-falhou`, só do frame principal da janela principal), e o
+    app para a captura e mostra `somNaoCaptado`.
+  - **Ponte**: `somDaTela`, `pararSomDaTela` e `somFalhou` só são expostos no Windows. Nos outros
+    sistemas, `ponte-desktop.js` responde "sem som".
+  - **Fila do AudioWorklet** (`public/js/fila-de-som.js`): junta ~40 ms (1920 quadros) antes de
+    tocar e de novo depois de cada falta, e o teto é ~120 ms (5760 quadros).
+  - **Linux**: `linux.files` no `electron-builder` tira do `.deb` e do `.AppImage` o
+    `loopback-capture`, o `koffi`, o `@koromix` e as dependências deles (`bindings`,
+    `file-uri-to-path`). O workflow confere a lista do `app.asar`.
+  - **CI**: além de conferir os arquivos, o job do Windows carrega os dois módulos no `telao.exe`
+    empacotado com `ELECTRON_RUN_AS_NODE=1`. O runner já tem o CRT no sistema, então a cópia do
+    `vcruntime140.dll` só é provada no Windows Sandbox do roteiro manual.
+  - **Ativação síncrona**: o `start`/`startSystemAudio` do módulo é síncrono no processo principal.
+    Se a ativação do WASAPI demorar, a janela trava até ela terminar. Verificar no Windows 10 22H2
+    (roteiro).
