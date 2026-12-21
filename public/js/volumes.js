@@ -76,6 +76,17 @@ function ehParValido(par) {
   );
 }
 
+// Som de um <audio>, como a mídia o espera (volume de 0 a 1). `pessoa` é a da lista, se já chegou, e
+// `idAberta`, a transmissão em destaque: as outras ficam mudas, mesmo que o som delas ainda chegue.
+export function somPara({ tipo, pessoa, idAberta, volumes }) {
+  if (tipo === "transmissao" && (!pessoa || pessoa.id !== idAberta)) {
+    return { volume: 1, mudo: true };
+  }
+  if (!pessoa) return { volume: 1, mudo: false };
+  const { volume, mudo } = volumes.de(tipo, pessoa.nome);
+  return { volume: volume / 100, mudo };
+}
+
 // O iPhone não deixa a página mudar o volume: o valor parece aceito e volta sozinho logo depois, por
 // isso a espera (research §4). Silenciar funciona em todos.
 export async function mudancaDeVolumePermitida({

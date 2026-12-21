@@ -657,6 +657,7 @@ main.sala:has(#area-tela[hidden]) .sala-palco {
 
 #lista-participantes li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 0.75rem;
@@ -669,6 +670,57 @@ main.sala:has(#area-tela[hidden]) .sala-palco {
 
 #lista-participantes li.voce .nome-participante {
   font-weight: 600;
+}
+
+/* O controle de som (T13) fica fora dos dados: botão no fim da linha, painel na linha de baixo. */
+.dados-participante {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.dados-participante > :not(.nome-participante) {
+  flex: none;
+}
+
+.botao-som-voz {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -0.35rem 0;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--texto-suave);
+}
+
+.botao-som-voz:hover:not(:disabled),
+.botao-som-voz[aria-expanded="true"] {
+  background: var(--superficie-hover);
+}
+
+.botao-som-voz.silenciado {
+  color: var(--vermelho-claro);
+}
+
+.painel-som {
+  flex: 0 0 100%;
+}
+
+.painel-som .controle {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* A lista corta o que sai dela, então a dica apareceria pela metade. */
+.painel-som .controle::after {
+  display: none;
+}
+
+.painel-som .volume {
+  flex: 1;
 }
 
 .nome-participante {

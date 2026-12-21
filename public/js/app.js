@@ -7,7 +7,8 @@ import { mostrarQuadros } from "./area-videos.js";
 import { escolherDestaque } from "./destaque.js";
 import { criarAreaTela } from "./area-tela.js";
 import { criarMidia } from "./midia.js";
-import { criarVolumes, mudancaDeVolumePermitida } from "./volumes.js";
+import { criarControleDeSom, trocarIcone } from "./controle-de-som.js";
+import { criarVolumes, mudancaDeVolumePermitida, somPara } from "./volumes.js";
 import { Room } from "./livekit-client.js";
 import { QUALIDADES, descreverQualidadeAtiva, qualidadePorId } from "./qualidades.js";
 import { classificarErroCaptura, classificarErroCompartilhamento } from "./midia-regras.js";
@@ -444,6 +445,7 @@ function mostrarTelaSala(idSala, nome) {
   volumeAjustavel.then((permitida) => {
     ajustavel = permitida;
     atualizarTela();
+    atualizarSonsDasVozes();
   });
 
   // Avisa de quem não dá para ouvir; só importa enquanto essa pessoa está com o microfone ligado.
@@ -501,13 +503,10 @@ function mostrarTelaSala(idSala, nome) {
     if (anuncioTransmissoes.textContent !== texto) anuncioTransmissoes.textContent = texto;
   }
 
-  // Som que esta pessoa quer para cada voz e transmissão: a que não está em destaque nunca toca.
+  // Som que esta pessoa quer para cada voz e transmissão.
   function somDe(identidade, tipo) {
-    if (tipo === "voz") return { volume: 1, mudo: false };
     const pessoa = ultimaLista.find(({ id }) => id === identidade);
-    if (!pessoa || identidade !== idEmDestaque) return { volume: 1, mudo: true };
-    const { volume, mudo } = volumes.de("transmissao", pessoa.nome);
-    return { volume: volume / 100, mudo };
+    return somPara({ tipo, pessoa, idAberta: idEmDestaque, volumes });
   }
 
   // `acao`: função de volumes.js. Só muda o que esta pessoa ouve; ninguém é avisado.
@@ -665,21 +664,79 @@ function mostrarTelaSala(idSala, nome) {
   mostrarNaSala(topo, palco, lateral, barraControles, anuncioTransmissoes);
   telaSala.classList.add("sala");
 
-  // Itens da lista por id: só quem entra ou sai é animado (T09 research §5).
+  // Itens da lista por id: { li, dados, som }. Só quem entra ou sai é animado (T09 research §5), e só
+  // `dados` é refeito a cada lista: o controle de som fica, com o foco e o arraste (T13 FR-010).
   const itensLista = new Map();
+
+  function criarItem(id, ehVoce) {
+    const dados = criarElemento("div", { className: "dados-participante" });
+    const li = criarElemento("li", {}, [dados]);
+    const som = ehVoce ? null : criarSomDaVoz(id);
+    if (som) li.append(som.botao, som.painel);
+    animarEntrada(li);
+    return { li, dados, som };
+  }
+
+  // Botão no fim da linha que abre silenciar e volume da voz numa segunda linha (T13 US3).
+  function criarSomDaVoz(id) {
+    // O último nome recebido: soltar o volume de quem acabou de sair ainda o grava.
+    let nomeAtual = "";
+    const mudar = (acao, volume) => {
+      mudarSom(acao, "voz", nomeAtual, volume);
+      atualizarSonsDasVozes();
+    };
+    const controle = criarControleDeSom({
+      aoExperimentar: (volume) => mudar("experimentar", volume),
+      aoMudar: (volume) => mudar("mudarVolume", volume),
+      aoAlternarMudo: () => mudar("alternarMudo"),
+    });
+    const painel = criarElemento(
+      "div",
+      { id: `som-${id}`, className: "painel-som", hidden: true },
+      [controle.elemento],
+    );
+    const botao = criarElemento("button", { className: "botao-som-voz" });
+    botao.setAttribute("aria-controls", painel.id);
+    botao.setAttribute("aria-expanded", "false");
+    botao.addEventListener("click", () => {
+      painel.hidden = !painel.hidden;
+      botao.setAttribute("aria-expanded", String(!painel.hidden));
+    });
+    function atualizar(nome) {
+      nomeAtual = nome;
+      const { volume, mudo } = volumes.de("voz", nome);
+      const rotulo = mudo ? TEXTOS.somDaVozSilenciado(nome) : TEXTOS.somDaVoz(nome);
+      trocarIcone(botao, mudo ? "som-desligado" : "som");
+      botao.classList.toggle("silenciado", mudo);
+      botao.setAttribute("aria-label", rotulo);
+      botao.title = rotulo;
+      controle.atualizar({
+        volume,
+        mudo,
+        ajustavel,
+        rotulos: {
+          silenciar: TEXTOS.silenciarVoz(nome),
+          ouvir: TEXTOS.ouvirVoz(nome),
+          volume: TEXTOS.volumeDaVoz(nome),
+        },
+      });
+    }
+    return { botao, painel, atualizar };
+  }
+
+  function atualizarSonsDasVozes() {
+    for (const { id, nome } of ultimaLista) itensLista.get(id)?.som?.atualizar(nome);
+  }
+
   function mostrarLista(participantes, idVoce) {
     const desejados = rotularParticipantes(participantes, idVoce).map((item, indice) => {
-      let li = itensLista.get(item.id);
-      if (!li) {
-        li = criarElemento("li");
-        itensLista.set(item.id, li);
-        animarEntrada(li);
-      }
+      if (!itensLista.has(item.id)) itensLista.set(item.id, criarItem(item.id, item.ehVoce));
+      const { li, dados } = itensLista.get(item.id);
       li.classList.toggle("voce", item.ehVoce);
       const marcas = [];
       if (item.ehAnfitriao) marcas.push(criarMarca("coroa", "marca-anfitriao"));
       if (participantes[indice].tela) marcas.push(criarMarca("monitor", "marca-tela"));
-      li.replaceChildren(
+      dados.replaceChildren(
         criarIndicador(
           item.microfoneLigado ? "microfone" : "microfone-desligado",
           item.microfoneLigado,
@@ -695,7 +752,7 @@ function mostrarTelaSala(idSala, nome) {
       return li;
     });
     const presentes = new Set(participantes.map(({ id }) => id));
-    for (const [id, li] of itensLista) {
+    for (const [id, { li }] of itensLista) {
       if (presentes.has(id)) continue;
       itensLista.delete(id);
       removerComAnimacao(li);
@@ -711,6 +768,7 @@ function mostrarTelaSala(idSala, nome) {
       // Antes da mídia: ela pode pedir para redesenhar a tela (aoChegarVideo) com a lista nova.
       ultimaLista = participantes;
       idProprio = idVoce;
+      atualizarSonsDasVozes();
       midia.atualizarParticipantes(participantes, idVoce);
       atualizarAvisoSemVoz();
       atualizarVideos();

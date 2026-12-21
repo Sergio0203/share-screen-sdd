@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { criarVolumes, mudancaDeVolumePermitida } from "../../public/js/volumes.js";
+import { criarVolumes, mudancaDeVolumePermitida, somPara } from "../../public/js/volumes.js";
 
 function novosVolumes(gravado) {
   const gravacoes = [];
@@ -108,4 +108,57 @@ test("iPhone, que só desfaz o volume depois: não pode ajustar", async () => {
     },
   });
   assert.equal(permitida, false);
+});
+
+// ---------- Som aplicado a cada <audio> ----------
+
+const ana = { id: "a", nome: "Ana" };
+
+function volumesDaAna() {
+  const { volumes } = novosVolumes();
+  volumes.mudarVolume("transmissao", "Ana", 30);
+  volumes.mudarVolume("voz", "Ana", 80);
+  return volumes;
+}
+
+test("a voz e a transmissão aberta usam cada uma o seu volume, de 0 a 1", () => {
+  const volumes = volumesDaAna();
+  assert.deepEqual(somPara({ tipo: "voz", pessoa: ana, idAberta: null, volumes }), {
+    volume: 0.8,
+    mudo: false,
+  });
+  assert.deepEqual(somPara({ tipo: "transmissao", pessoa: ana, idAberta: "a", volumes }), {
+    volume: 0.3,
+    mudo: false,
+  });
+});
+
+test("silenciar a transmissão não silencia a voz da mesma pessoa, e vice-versa", () => {
+  const volumes = volumesDaAna();
+  volumes.alternarMudo("transmissao", "Ana");
+  assert.equal(somPara({ tipo: "transmissao", pessoa: ana, idAberta: "a", volumes }).mudo, true);
+  assert.equal(somPara({ tipo: "voz", pessoa: ana, idAberta: "a", volumes }).mudo, false);
+  volumes.alternarMudo("transmissao", "Ana");
+  volumes.alternarMudo("voz", "Ana");
+  assert.equal(somPara({ tipo: "transmissao", pessoa: ana, idAberta: "a", volumes }).mudo, false);
+  assert.equal(somPara({ tipo: "voz", pessoa: ana, idAberta: "a", volumes }).mudo, true);
+});
+
+test("transmissão que não é a aberta nunca toca", () => {
+  const volumes = volumesDaAna();
+  for (const idAberta of [null, "b"])
+    assert.deepEqual(somPara({ tipo: "transmissao", pessoa: ana, idAberta, volumes }), {
+      volume: 1,
+      mudo: true,
+    });
+});
+
+test("pessoa que ainda não está na lista: a voz toca, a transmissão não", () => {
+  const { volumes } = novosVolumes();
+  const pessoa = undefined;
+  assert.deepEqual(somPara({ tipo: "voz", pessoa, idAberta: null, volumes }), {
+    volume: 1,
+    mudo: false,
+  });
+  assert.equal(somPara({ tipo: "transmissao", pessoa, idAberta: undefined, volumes }).mudo, true);
 });

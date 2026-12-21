@@ -106,9 +106,9 @@ Tipos de som: "transmissao", "voz"
 
 **Independent Test**: quickstart §2, passo 6; arrastar enquanto outra pessoa liga e desliga o microfone.
 
-- [ ] T019 [US3] Em `tests/unit/volumes.test.js`, testar `somPara({ tipo, pessoa, idAberta, volumes })`, a tabela "Som aplicado" do data-model inteira, com pessoa ausente da lista e volume convertido para 0–1; extrair essa função pura de `app.js` para `public/js/volumes.js` e usá-la em `somDe`, incluindo `voz`
-- [ ] T020 [US3] Em `public/js/app.js`, `mostrarLista`: refazer só os dados da pessoa, num elemento próprio dentro do `li`; criar uma vez por item, exceto o próprio, o botão de som (`aria-expanded`, `aria-controls`) e o painel com `criarControleDeSom`; atualizar rótulos e ícone a cada lista e a cada mudança, sem recriar nem recolher (FR-009, FR-010; depende de T019)
-- [ ] T021 [US3] Em `public/estilos.css`, botão no fim da linha, `som-desligado` em `--vermelho-claro`, painel na segunda linha do item, nome longo com reticências em 20 rem e em 320 px
+- [X] T019 [US3] Em `tests/unit/volumes.test.js`, testar `somPara({ tipo, pessoa, idAberta, volumes })`, a tabela "Som aplicado" do data-model inteira, com pessoa ausente da lista e volume convertido para 0–1; extrair essa função pura de `app.js` para `public/js/volumes.js` e usá-la em `somDe`, incluindo `voz`
+- [X] T020 [US3] Em `public/js/app.js`, `mostrarLista`: refazer só os dados da pessoa, num elemento próprio dentro do `li`; criar uma vez por item, exceto o próprio, o botão de som (`aria-expanded`, `aria-controls`) e o painel com `criarControleDeSom`; atualizar rótulos e ícone a cada lista e a cada mudança, sem recriar nem recolher (FR-009, FR-010; depende de T019)
+- [X] T021 [US3] Em `public/estilos.css`, botão no fim da linha, `som-desligado` em `--vermelho-claro`, painel na segunda linha do item, nome longo com reticências em 20 rem e em 320 px
 
 **Checkpoint**: US3 completa; a lista se comporta como antes para quem não abre o painel.
 
