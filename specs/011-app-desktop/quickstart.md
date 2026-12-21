@@ -77,11 +77,12 @@ Marque cada item em Windows (W), Linux X11 (X) e Linux Wayland (L).
 2. Escolher uma janela → o amigo vê em até 5 s; fechar a janela compartilhada → o
    compartilhamento para.
 3. Cancelar o seletor e fechá-lo no X → nada é compartilhado, sem mensagem.
-4. **W, som** (Windows 10 e Windows 11): onde o som é permitido (resultado da verificação do eco,
-   research §4), com um vídeo tocando e o amigo falando, compartilhar a tela com "Compartilhar o
-   som do computador" marcado → o amigo ouve o vídeo **e não ouve a própria voz de volta**; quem
-   compartilha não ouve eco (SC-005). Desmarcado → só imagem. Onde não é permitido → a caixa não
-   aparece, o aviso `avisoWindowsSemSom` aparece e vai só a imagem.
+4. **W, som** (Windows 10 2004+ e Windows 11, research §15): com um vídeo tocando, outro programa
+   tocando música e o amigo falando, compartilhar a **janela** do vídeo com "Compartilhar o som do
+   computador" marcado → o amigo ouve só o vídeo, sem a música e sem a própria voz; compartilhar a
+   **tela inteira** → ouve o vídeo e a música, sem a própria voz (SC-005). Desmarcado → só imagem.
+   Windows anterior (ou `TELAO_SOM_WINDOWS=nenhum`) → sem a caixa, com `avisoWindowsSemSom`.
+   Detalhes em [roteiro-teste-manual.md](roteiro-teste-manual.md) §1.2.
 5. X: o seletor mostra o aviso de que o som não vai junto; o amigo não recebe som da tela.
 6. L: na primeira vez, o aviso único do Wayland (escolha da tela e som) → "Entendi" → seletor do
    próprio sistema; escolher → compartilha só a imagem; da segunda vez, sem aviso. Cancelar o

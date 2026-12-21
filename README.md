@@ -67,8 +67,8 @@ sala cheia (6 pessoas, tela em 1080p e 6 câmeras) usa cerca de 60 Mbit/s de sa�
 Opcional: quem usa o navegador não perde nada. O app abre o site já implantado (e por isso se
 atualiza junto com ele) e acrescenta o que o navegador não dá:
 
-- seletor próprio de tela ou janela, com miniaturas, e o som do computador no Windows, onde o
-  sistema permitir;
+- seletor próprio de tela ou janela, com miniaturas, e o som no Windows como no Discord: da
+  janela, só o som daquele programa; da tela inteira, o som do computador sem as vozes da sala;
 - ícone na bandeja do sistema, com o estado do microfone; fechar a janela numa sala mantém você
   na sala;
 - atalho `Ctrl+Shift+M` para ligar e desligar o microfone com o app em segundo plano.
@@ -80,8 +80,8 @@ no Windows, `.AppImage` ou `.deb` no Linux.
 Limitações:
 
 - Windows: sem certificado de assinatura, o instalador mostra o aviso de editor desconhecido
-  ("Mais informações" → "Executar assim mesmo"). O som do computador só aparece onde o sistema
-  permite captá-lo.
+  ("Mais informações" → "Executar assim mesmo"). O som vai junto a partir do Windows 10
+  versão 2004; antes dele, só a imagem.
 - Linux: não há som do computador.
 - Linux com Wayland: a escolha da tela passa pelo seletor do próprio sistema, e o atalho pode não
   funcionar com o app em segundo plano.

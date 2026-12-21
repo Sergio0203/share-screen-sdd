@@ -96,7 +96,7 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   com `loopback`, o amigo não ouve a própria voz. Para esse teste, abrir o app com a variável
   `TELAO_SOM_WINDOWS=loopback` liga o som sem gerar outro instalador. Se funcionar, basta mudar o
   padrão para `permitido: true` (e `buildMinimo`, se só valer a partir de um build do Windows).
-  **Pendente de verificação manual.**
+  **Substituído pelo §15** (som "como o Discord", 2026-12-21).
 - **Minimizadas**: janela sem miniatura (miniatura vazia) mostra o ícone da janela
   (`appIcon`), ou só o nome (edge case).
 - **Alternatives considered**: `useSystemPicker` (só macOS); deixar o seletor do Chromium (é o que
@@ -304,3 +304,126 @@ Registrados durante o `/speckit-implement`. O que depende dos sistemas reais est
   do site mostra a página de erro (`erroHttpDoSite`), porque não gera `did-fail-load`; no caminho
   do seletor do sistema, mais de uma fonte (XWayland, sem portal) abre o seletor do Telão
   (`respostaDoSeletorDoSistema`).
+
+## 15. Som do Windows "como o Discord" (FR-007, FR-007a, SC-005; 2026-12-21)
+
+Pedido do Sergio depois de instalar a 1.0.0: com o `loopback` desligado por padrão (§4), o app só
+mostrava `avisoWindowsSemSom`. A spec passou a exigir o som da **janela** (só o programa dono
+dela) e o da **tela inteira** (o computador sem o próprio Telão), no Windows 10 versão 2004 ou
+mais novo.
+
+- **Mecanismo do Windows**: captura de som por processo do WASAPI (*process loopback*):
+  `ActivateAudioInterfaceAsync` com `AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK`, em
+  `PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE` (janela: o PID dono e os filhos dele) ou
+  `PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE` (tela: tudo menos a árvore do Telão).
+  A árvore do Telão começa no processo principal do Electron (`process.pid`) e inclui o processo
+  de áudio do Chromium, que toca as vozes da sala; por isso as vozes ficam de fora.
+  A documentação da Microsoft
+  ([PROCESS_LOOPBACK_MODE](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ne-audioclientactivationparams-process_loopback_mode))
+  cita o build 20348; na prática a API existe desde o Windows 10 2004 (build 19041), que é o que
+  o OBS exige para a "Captura de áudio de aplicativo". O limite fica em `buildMinimo: 19041`, no
+  ponto único (`SOM_DO_COMPUTADOR_WINDOWS`), e o roteiro manual confere no Windows 10 22H2.
+- **Decision: módulo pronto, sem addon próprio.** Pesquisa no npm (2026-12-21):
+  - **`loopback-capture` 5.0.0** (MIT; [WerdoxDev/loopback-capture](https://github.com/WerdoxDev/loopback-capture)):
+    addon Node-API 9 em Rust, mantido (versões de jul. a nov. de 2026), com **binário pronto para
+    win32-x64** dentro do pacote (sem compilar na instalação nem no CI) e exatamente os dois
+    modos: `start(pid, cb)` → inclui a árvore; `startSystemAudio(cb, pid)` → exclui a árvore. PCM
+    16 bits, estéreo, 48 kHz, em `Buffer`; buffers de silêncio não são entregues; fila limitada.
+    Node-API 9 é estável entre versões, então o mesmo binário serve no Electron 45. **Escolhido.**
+  - `@ventsin/audio-capture` 0.1.0: também N-API com binário pronto, mas publicado em
+    1º/12/2026, versão 0.x sem histórico. Descartado por ser novo demais.
+  - `thomas-quant/wasapi-loopback`: só o modo de exclusão e sem pacote no npm. Descartado.
+  - `electron-audio-loopback`: usa o `loopback` do próprio Electron, sem som por processo.
+  - **Addon próprio em `desktop/nativo/`**: ~300 linhas de C++ com COM e WASAPI que não dá para
+    testar fora do Windows, mais o passo de compilação no CI. Descartado, porque o módulo pronto
+    cobre tudo.
+- **PID dono da janela**: o id do `desktopCapturer` é `window:<HWND>:<n>`. O HWND sai por função
+  pura (`hwndDaFonte`), e o PID vem de `GetWindowThreadProcessId` (user32), chamada pelo
+  **`koffi` 3.4.1** (FFI, MIT, mantido, com binários prontos por plataforma em pacotes opcionais
+  `@koromix/koffi-<plataforma>`). Assim fica uma chamada de sistema em JavaScript, sem compilar
+  nada. Alternativas: PowerShell (1 a 2 s por chamada, lento demais para o seletor) e addon próprio
+  (o mesmo custo de antes).
+- **Como o som chega ao site** (sem mudar o LiveKit nem o servidor):
+  1. o tratador do `setDisplayMediaRequestHandler` responde **só com o vídeo**
+     (`callback({ video: fonte })`). A documentação do Electron 45 aceita em `audio` só
+     `loopback`, `loopbackWithMute` ou um `WebFrameMain`, então não dá para entregar uma faixa
+     pronta por ali. O tratador guarda o alvo do som (incluir/excluir e o PID) como "pendente";
+  2. o `getDisplayMedia` do site volta sem faixa de som. O site (`midia.js`) pede então à ponte
+     `somDaTela`. Dentro do app, o processo principal inicia a captura do `loopback-capture` e
+     manda cada pedaço de PCM para a página por `webContents.send("telao:som-pcm")`; no navegador,
+     a ponte responde `false` e nada muda;
+  3. no site, `public/js/som-desktop.js` monta a faixa: `AudioContext` a 48 kHz →
+     `AudioWorkletNode` (`public/js/som-desktop-processador.js`, uma fila curta que solta silêncio
+     quando falta dado; ver "Revisão" abaixo) → `MediaStreamAudioDestinationNode`.
+     A faixa resultante é uma `MediaStreamTrack` de áudio comum, publicada como o som da tela
+     (`FONTES.somTela`) pelo mesmo caminho de sempre. Nada toca localmente (o nó não liga em
+     `ctx.destination`), então quem compartilha não ouve o som duas vezes;
+  4. parar de compartilhar chama `pararSomDaTela` na ponte; o processo principal também para a
+     captura numa navegação nova, ao fechar a janela e ao sair.
+  A conversão de PCM 16 bits para dois `Float32Array` é a função pura `pcm16ParaCanais`.
+  A janela principal ganha `autoplayPolicy: "no-user-gesture-required"`, para o `AudioContext`
+  não nascer suspenso.
+- **Plano B, sem código nativo**: o Electron 45 passou a respeitar o `restrictOwnAudio` com o
+  tratador próprio ([electron#52455](https://github.com/electron/electron/pull/52455), nas notas
+  do [Electron 45](https://www.electronjs.org/blog/electron-45-0)). Como o site já pede
+  `restrictOwnAudio: true`, responder `audio: "loopback"` vira `loopbackWithoutChrome` "nas
+  plataformas suportadas". Projetos que usam isso relatam o Windows 11 (build 22000+). Esse
+  caminho só serve para a tela inteira: na janela vai o computador todo, não só o programa. Por
+  isso não é o padrão. Ele fica disponível pela variável `TELAO_SOM_WINDOWS=loopback`, para
+  comparar no teste ou usar se o módulo falhar.
+- **Ponto único**: `SOM_DO_COMPUTADOR_WINDOWS` em `desktop/src/config.js`, montado por
+  `regraDoSomWindows(process.env.TELAO_SOM_WINDOWS)`: padrão
+  `{ permitido: true, modo: "processo", buildMinimo: 19041 }`. A variável aceita `processo`,
+  `loopback` (plano B) e `nenhum` (volta ao aviso).
+- **Falhas (FR-007a)**: não carregar o módulo, não achar o PID ou a captura não iniciar → a imagem
+  segue sem som e uma notificação diz `somNaoCaptado`.
+- **Limites conhecidos**: um programa que toca o som por outro processo, fora da árvore dele (ex.:
+  apps UWP, cuja janela pertence ao `ApplicationFrameHost`), fica sem som ao compartilhar a
+  janela; a tela inteira leva o som dele. A captura da tela fica presa ao dispositivo de saída
+  padrão escolhido no início (o módulo não troca de dispositivo sozinho).
+- **Empacotamento**: os dois módulos entram como `optionalDependencies` exatas de `desktop/`. O
+  `loopback-capture` declara só `win32`/`linux`, então o `npm install` no Mac os pula; o `npm test`
+  da raiz não os carrega, porque só testa `desktop/src/logica/`. O processo principal os importa
+  com `import()` só no Windows. No `electron-builder`: `asarUnpack: ["**/*.node"]` e
+  `npmRebuild: false` (são binários Node-API prontos, sem `binding.gyp`). O workflow não compila
+  nada, mas ganha um passo que confere se os dois `.node` estão no pacote do Windows.
+- **Alternatives considered**: o plano B como padrão (sem som por janela e só no Windows 11);
+  addon próprio; uma janela escondida que tocasse o PCM e fosse entregue como `WebFrameMain` em
+  `audio` (o som tocaria no computador de quem compartilha, e esse áudio entraria na própria
+  captura da tela).
+- **Revisão do som (2026-12-21)**:
+  - **Pendente descartado a cada pedido**: o tratador do `setDisplayMediaRequestHandler` começa
+    descartando o som pendente (`criarSomPendente`, em `logica/som-windows.js`). Sem isso, um pedido que falhasse depois do
+    seletor (ex.: `NotReadableError`) deixava o alvo guardado, e o compartilhamento seguinte levava
+    o som mesmo com a caixa desmarcada.
+  - **`vcruntime140.dll`**: o `.node` win32-x64 do `loopback-capture` 5.0.0 importa
+    `VCRUNTIME140.dll`. Das outras importações, as `api-ms-win-crt-*` são do CRT universal, que vem
+    no Windows 10 e 11, e as demais (`KERNEL32`, `ole32`, `combase`, `mmdevapi`, `avrt`…) são do
+    sistema. Nenhuma outra DLL da pasta de redistribuíveis é necessária: não há `VCRUNTIME140_1`
+    nem `MSVCP140` (conferido na tabela de importação com `objdump -p`). O Electron não traz o
+    CRT, e um Windows limpo pode não ter. O job do Windows copia o `vcruntime140.dll` x64 dos
+    redistribuíveis do Visual Studio do runner (`VC/Redist/MSVC/<versão>/x64/Microsoft.VC*.CRT`,
+    achado pelo `vswhere`) para a pasta do `.node` antes do build. Ele é desempacotado junto
+    (`asarUnpack`) e o workflow falha se não estiver no pacote. O Node carrega o `.node` com
+    `LOAD_WITH_ALTERED_SEARCH_PATH` (libuv), então o Windows procura as dependências na pasta do
+    próprio `.node`. O arquivo é redistribuível pela licença do Visual Studio. O `koffi` não precisa
+    disso: o `.node` dele importa só `KERNEL32` e `ADVAPI32`.
+  - **`koffi` 3.4.1** (06/12/2026) em vez da 3.5.1 (17/12/2026, com 4 dias na revisão e sem
+    proveniência no npm). A 3.4.1 é Node-API 8 (o Electron 45 aceita) e tem o mesmo formato de
+    protótipo com `_Out_`, conferido.
+  - **Falha no site (FR-007a)**: se o `addModule`/`resume` falhar depois de a captura começar, o site
+    chama `somFalhou` na ponte (`telao:som-falhou`, só do frame principal da janela principal), e o
+    app para a captura e mostra `somNaoCaptado`.
+  - **Ponte**: `somDaTela`, `pararSomDaTela` e `somFalhou` só são expostos no Windows. Nos outros
+    sistemas, `ponte-desktop.js` responde "sem som".
+  - **Fila do AudioWorklet** (`public/js/fila-de-som.js`): junta ~40 ms (1920 quadros) antes de
+    tocar e de novo depois de cada falta, e o teto é ~120 ms (5760 quadros).
+  - **Linux**: `linux.files` no `electron-builder` tira do `.deb` e do `.AppImage` o
+    `loopback-capture`, o `koffi`, o `@koromix` e as dependências deles (`bindings`,
+    `file-uri-to-path`). O workflow confere a lista do `app.asar`.
+  - **CI**: além de conferir os arquivos, o job do Windows carrega os dois módulos no `telao.exe`
+    empacotado com `ELECTRON_RUN_AS_NODE=1`. O runner já tem o CRT no sistema, então a cópia do
+    `vcruntime140.dll` só é provada no Windows Sandbox do roteiro manual.
+  - **Ativação síncrona**: o `start`/`startSystemAudio` do módulo é síncrono no processo principal.
+    Se a ativação do WASAPI demorar, a janela trava até ela terminar. Verificar no Windows 10 22H2
+    (roteiro).

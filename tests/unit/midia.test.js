@@ -341,6 +341,47 @@ test("parar de compartilhar para e despublica a tela e o som", async () => {
   assert.equal(capturas[0].som.readyState, "ended");
 });
 
+test("tela sem som pede o som extra (app desktop) e o publica como som da tela", async () => {
+  const somExtra = new TrilhaFalsa("audio");
+  let parou = 0;
+  const salas = [];
+  const midia = criarMidia({
+    criarSala: (opcoes) => {
+      const sala = new SalaFalsa(opcoes);
+      salas.push(sala);
+      return sala;
+    },
+    somExtraDaTela: async () => somExtra,
+    aoPararTela: () => parou++,
+  });
+  await midia.conectar("ws://midia.teste", "token-1");
+  assert.deepEqual(await midia.compartilharTela(), { som: true });
+  await terminar();
+  const [, som] = salas[0].publicadas;
+  assert.equal(som.trilha, somExtra);
+  assert.equal(som.opcoes.source, "screen_share_audio");
+
+  midia.pararCompartilhamento();
+  await terminar();
+  assert.equal(somExtra.readyState, "ended");
+  assert.equal(parou, 1);
+});
+
+test("tela que já veio com som não pede o som extra", async () => {
+  telaComSom = true;
+  let pedidos = 0;
+  const midia = criarMidia({
+    criarSala: (opcoes) => new SalaFalsa(opcoes),
+    somExtraDaTela: async () => {
+      pedidos++;
+      return null;
+    },
+  });
+  await midia.conectar("ws://midia.teste", "token-1");
+  await midia.compartilharTela();
+  assert.equal(pedidos, 0);
+});
+
 // ---------- Recepção: vozes e câmeras de todos, só a tela em destaque (T05 FR-019) ----------
 
 test("vozes e câmeras de todos são assinadas; a tela só de quem está em destaque", async () => {

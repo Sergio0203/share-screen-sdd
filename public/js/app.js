@@ -12,6 +12,7 @@ import { QUALIDADES, descreverQualidadeAtiva, qualidadePorId } from "./qualidade
 import { classificarErroCaptura, classificarErroCompartilhamento } from "./midia-regras.js";
 import { criarIcone } from "./icones.js";
 import { criarPonteDesktop } from "./ponte-desktop.js";
+import { criarSomDoDesktop } from "./som-desktop.js";
 import {
   animarEntrada,
   ordenarFilhos,
@@ -22,6 +23,7 @@ import {
 const DURACAO_CONFIRMACAO_MS = 2500;
 // No app desktop avisa a sala e o microfone ao app; no navegador não faz nada (T11).
 const ponteDesktop = criarPonteDesktop();
+const somDoDesktop = criarSomDoDesktop(ponteDesktop);
 const CHAVE_NOME = "nomeExibicao";
 const CHAVE_QUALIDADE = "qualidadeCompartilhamento";
 
@@ -446,6 +448,8 @@ function mostrarTelaSala(idSala, nome) {
   const midia = criarMidia({
     criarSala: (opcoes) => new Room(opcoes),
     pedirPermissao: () => sala.enviar({ tipo: "pedir-midia" }),
+    somExtraDaTela: () => somDoDesktop.iniciar(),
+    aoPararTela: () => somDoDesktop.parar(),
     aoMudarEstadoMidia: mostrarEstadoMidia,
     aoMudarSomBloqueado: (bloqueado) => (botaoSom.hidden = !bloqueado),
     aoFalharRecepcao(id) {

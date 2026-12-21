@@ -27,6 +27,11 @@
       "src/**",
       "recursos/**"
     ],
+    "asarUnpack": [
+      "**/*.node",
+      "**/node_modules/loopback-capture/prebuilds/**"
+    ],
+    "npmRebuild": false,
     "directories": {
       "output": "dist"
     },
@@ -65,6 +70,13 @@
           ]
         }
       ],
+      "files": [
+        "!**/node_modules/loopback-capture${/*}",
+        "!**/node_modules/bindings${/*}",
+        "!**/node_modules/file-uri-to-path${/*}",
+        "!**/node_modules/koffi${/*}",
+        "!**/node_modules/@koromix${/*}"
+      ],
       "category": "Network",
       "maintainer": "Sergio0203 <Sergio0203@users.noreply.github.com>"
     },
@@ -74,5 +86,9 @@
     "deb": {
       "artifactName": "Telao-${version}-Linux-Debian-Ubuntu.${ext}"
     }
+  },
+  "optionalDependencies": {
+    "koffi": "3.4.1",
+    "loopback-capture": "5.0.0"
   }
 }

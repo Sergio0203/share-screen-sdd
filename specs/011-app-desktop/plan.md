@@ -15,8 +15,10 @@ site que só age dentro do app.
 Abordagem: **Electron** + **electron-builder** numa pasta própria, `desktop/` (research §1, §2). O
 app carrega `https://share.sergiocesarjr.com.br` (§3). O pedido de captura do site é interceptado
 no processo principal, que mostra o seletor do Telão e responde com a fonte e, no Windows, o som do
-computador sem o próprio app onde o sistema permitir — senão só a imagem, com aviso (§4, decisão
-D1); no Linux, sem som, e no Wayland pelo seletor do sistema (§5). Sem esse tratador o Electron
+computador "como o Discord" no Windows 10 2004+: da janela, só o som do programa; da tela, o
+computador sem o próprio Telão (captura de som por processo do WASAPI pelo módulo
+`loopback-capture`, entregue ao site como faixa de áudio comum pela ponte, §15); no Windows
+anterior, só a imagem, com aviso; no Linux, sem som, e no Wayland pelo seletor do sistema (§5). Sem esse tratador o Electron
 recusa todo compartilhamento, por isso compartilhar pelo app entra com a US2. A
 bandeja e o atalho espelham o estado da sala e do microfone que o site informa por
 `window.telaoDesktop` (preload) e `public/js/ponte-desktop.js` (§6–§8,
@@ -31,8 +33,9 @@ release no GitHub e avisa se há versão nova (§11). Um workflow disparado por 
 **Language/Version**: JavaScript (módulos ES; o preload em CommonJS), Node.js 22+ para testes e
 build; runtime Electron (estável mais recente, versão fixada)
 
-**Primary Dependencies**: **novas, só em `desktop/` e só de desenvolvimento**: `electron` e
-`electron-builder`. Nenhuma dependência nova no servidor nem no site
+**Primary Dependencies**: **novas, só em `desktop/`**: `electron` e `electron-builder`
+(desenvolvimento); `loopback-capture` e `koffi` (opcionais, usadas só no Windows, com binários
+prontos; research §15). Nenhuma dependência nova no servidor nem no site
 
 **Storage**: `preferencias.json` na pasta de dados do app (3 avisos de "primeira vez"); nada das
 salas; o armazenamento do site no app é separado do navegador (app e navegador contam como duas
@@ -115,6 +118,7 @@ desktop/                         # NOVO: pacote próprio, fora da imagem Docker
     ├── textos.js                # todos os textos do app
     ├── janela.js                # janela principal, menu "Telão", erro de carregamento, links externos, fechar
     ├── captura.js               # setDisplayMediaRequestHandler, seletor, Wayland
+    ├── som-windows.js           # som por processo (loopback-capture + koffi), PCM para a página
     ├── bandeja.js               # Tray + menu
     ├── atalho.js                # globalShortcut + notificações
     ├── entrar-link.js           # janela "Entrar pelo link…" (processo principal)
@@ -123,14 +127,17 @@ desktop/                         # NOVO: pacote próprio, fora da imagem Docker
     ├── preload.cjs              # window.telaoDesktop (contextBridge)
     ├── logica/                  # funções puras, sem electron (research §10)
     │   ├── bandeja.js  janela.js  link-sala.js  versao.js  fontes.js
-    │   └── captura.js  atalho.js  avisos.js  carregamento.js  estado-sala.js
+    │   └── captura.js  atalho.js  avisos.js  carregamento.js  estado-sala.js  som-windows.js
     ├── seletor/                 # seletor.html, seletor.js, seletor.css, preload-seletor.cjs
     ├── entrar-link/             # entrar-link.html, entrar-link.js, preload-entrar-link.cjs
     └── erro/                    # erro.html, erro.js (sem preload: endereço do site e textos na query)
 
 public/js/
 ├── ponte-desktop.js             # NOVO: inerte no navegador
-└── app.js                       # chama a ponte (sala, microfone)
+├── som-desktop.js               # NOVO: PCM do app → faixa de áudio (AudioWorklet)
+├── som-desktop-processador.js   # NOVO: o processador do AudioWorklet
+├── midia.js                     # pede o som extra da tela quando o getDisplayMedia vem sem som
+└── app.js                       # chama a ponte (sala, microfone, som da tela)
 
 tests/unit/
 ├── desktop/                     # NOVO: um arquivo por módulo de desktop/src/logica/
@@ -155,4 +162,6 @@ ganha só `public/js/ponte-desktop.js`.
 |---|---|---|
 | Dependência nova `electron` (runtime do app) | Só um runtime desktop dá seletor próprio com miniaturas, som do sistema no Windows, bandeja e atalho global (FR-006/FR-007/FR-010/FR-013); o Electron usa o mesmo Chromium em que o site já funciona (`getDisplayMedia`, WebRTC, `livekit-client`) | **Tauri**: no Linux usa o WebKitGTK, com suporte fraco a `getDisplayMedia` e WebRTC — o compartilhamento, motivo do app, ficaria pior que no navegador. **PWA**: não tem seletor próprio, som do sistema, bandeja nem atalho global |
 | Dependência nova `electron-builder` (empacotamento) | Gerar `.exe` (instalador), `.AppImage` e `.deb` (FR-018) | **Electron Forge**: makers e plugins separados por formato, sem `.AppImage` oficial; **empacotar à mão**: scripts próprios para NSIS, AppImage e dpkg, muito mais código |
+| Dependência nativa `loopback-capture` (som por processo, §15) | FR-007 "como o Discord": som só da janela escolhida e som da tela sem o próprio Telão exigem a captura por processo do WASAPI, que nem o Electron nem o Chromium expõem | **`loopback` do Electron com `restrictOwnAudio`** (plano B, mantido pela variável): sem som por janela e só no Windows 11. **Addon próprio em `desktop/nativo/`**: ~300 linhas de C++/COM impossíveis de testar fora do Windows, mais compilação no CI; o módulo pronto já tem os dois modos e binário win32-x64 |
+| Dependência nativa `koffi` (FFI) | Achar o PID dono da janela compartilhada (`GetWindowThreadProcessId`), que o `desktopCapturer` não informa | **PowerShell**: 1 a 2 s por chamada. **Addon próprio**: compilação no CI para uma chamada só |
 | Novo workflow de release (`desktop.yml`) | Instaladores gerados sem passos manuais a cada versão (SC-007); Windows e Linux precisam compilar no próprio sistema | Publicar à mão: contraria SC-007 |

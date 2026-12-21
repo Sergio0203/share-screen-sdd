@@ -15,6 +15,7 @@ o código conforme o resultado.
 | Passo | Resultado esperado | Se falhar, ajustar em |
 |---|---|---|
 | Depois do push da branch, rodar o workflow **desktop** à mão (Actions → desktop → Run workflow). | Os dois jobs `construir` terminam verdes. Os artefatos têm `Telao-1.0.0-Windows-instalador.exe`, `Telao-1.0.0-Linux.AppImage` e `Telao-1.0.0-Linux-Debian-Ubuntu.deb`. O job `publicar` não roda, porque não há tag. | `.github/workflows/desktop.yml` e a seção `build` de `desktop/package.json` (`artifactName`, `nsis`, `deb`) |
+| No job do Windows, os passos "Conferir os módulos nativos do som no pacote do Windows" e "Carregar os módulos nativos do som no telao.exe"; no do Linux, "Conferir que o pacote do Linux não leva os módulos do som". | Passam: os `.node` do `loopback-capture` e do `koffi` e o `vcruntime140.dll` estão em `win-unpacked/resources/app.asar.unpacked` e carregam no Electron; o pacote do Linux não os leva. | `asarUnpack` e `npmRebuild` em `build` de `desktop/package.json`; `optionalDependencies` |
 | Conferir que nenhum `push` na `main` que só mexe em `desktop/` dispara a imagem do site. | O workflow `build` não roda. | `paths-ignore` em `.github/workflows/build.yml` |
 
 Sem push, dá para gerar localmente em cada sistema: `cd desktop && npm ci && npm run dist` (sai em
@@ -44,7 +45,19 @@ Sem push, dá para gerar localmente em cada sistema: `cd desktop && npm ci && np
 | Na sala, "Compartilhar tela". | Em até 2 s abre o seletor "Escolha o que compartilhar", com os grupos "Telas" e "Janelas", miniaturas e nomes. A janela do Telão não aparece. Uma janela minimizada aparece com ícone. | Fontes: `getSources` em `desktop/src/captura.js` (tamanho da miniatura, `fetchWindowIcons`). Filtro e nomes: `agruparFontes` em `desktop/src/logica/fontes.js`. |
 | Escolher uma janela (duplo clique ou "Compartilhar"). Depois fechar a janela compartilhada. | O amigo vê em até 5 s. Ao fechar a janela, o compartilhamento para. | `respostaDaCaptura` em `desktop/src/logica/captura.js` |
 | Abrir o seletor e cancelar (botão, Esc ou X). | Nada é compartilhado e o site não mostra erro. | O cancelamento responde `callback(null)` em `desktop/src/captura.js`, que o site trata como cancelado. |
-| **[decide] Som do computador.** No padrão, a caixa "Compartilhar o som do computador" não aparece e aparece o aviso de que o som não vai junto. Para testar o som sem gerar outro instalador, abrir pelo Prompt: `set TELAO_SOM_WINDOWS=loopback` e depois `"<pasta de instalação>\telao.exe"` (por padrão a pasta fica em `%LOCALAPPDATA%\Programs`). | Com a variável, a caixa aparece. Com um vídeo tocando e o amigo falando, compartilhar com a caixa marcada: o amigo ouve o vídeo **e não ouve a própria voz de volta**, e quem compartilha não ouve eco. Desmarcada, vai só a imagem. | **Ponto único:** `SOM_DO_COMPUTADOR_WINDOWS` em `desktop/src/config.js`. Sem eco: trocar o padrão para `permitido: true` (e `buildMinimo: 22000` se só o Windows 11 passar). Com eco: manter `permitido: false`. `loopbackWithMute` corta o som local de quem compartilha, então só serve se isso for aceitável. Anotar também em research §4. |
+| **Antes dos testes de som**: conferir que o site no ar já tem o som do app (`curl -sI https://share.sergiocesarjr.com.br/js/som-desktop.js` responde 200). O instalador só traz a casca: a faixa de som é montada pelo site. | Responde 200. Sem isso, o compartilhamento vai sem som e sem aviso. | Implantar o site da branch antes (`public/js/som-desktop.js`, `fila-de-som.js` e `som-desktop-processador.js`). |
+| **Windows 10 22H2: travamento ao iniciar o som.** Compartilhar com som e observar a janela do Telão logo depois de clicar em "Compartilhar". | A janela não trava. Anotar se travar de 5 a 10 s: a ativação do WASAPI é síncrona no processo principal. | `start`/`startSystemAudio` em `desktop/src/som-windows.js`. Se travar, mover a captura para um `utilityProcess` (research §15, "Ativação síncrona"). |
+| **Som da janela.** Com o amigo falando, um vídeo tocando no navegador (ex.: YouTube no Chrome) e uma música tocando em **outro** programa, compartilhar a **janela do navegador** com "Compartilhar o som do computador" marcado. | O amigo ouve o vídeo, mas **não ouve a música do outro programa nem a própria voz de volta**. Quem compartilha não ouve o vídeo em dobro nem eco. | PID da janela: `pidDaJanela` (koffi + `GetWindowThreadProcessId`) em `desktop/src/som-windows.js`, a partir de `hwndDaFonte` em `desktop/src/logica/som-windows.js`. Alvo "incluir": `alvoDoSom`. |
+| **Som da tela inteira.** O mesmo cenário, compartilhando a **tela inteira**. | O amigo ouve o vídeo **e** a música, e **não ouve a própria voz de volta** (o Telão fica de fora). Quem compartilha não ouve eco. | Alvo "excluir" com `process.pid` em `alvoDoSom`; captura em `configurarSomWindows` (`desktop/src/som-windows.js`) |
+| Jogo em tela cheia ou em janela, compartilhando a janela do jogo. | O amigo ouve o jogo, e só ele. | Jogos que tocam o som por outro processo (inicializador) ficam sem som na janela: anotar o jogo. A tela inteira leva o som. |
+| Ouvir por 2 min: atraso e qualidade. | O som acompanha a imagem (atraso de no máximo ~0,2 s), sem estalos nem cortes constantes. | Fila do AudioWorklet: `QUADROS_PARA_COMECAR` (~40 ms) e `QUADROS_NO_MAXIMO` (~120 ms) em `public/js/fila-de-som.js`; conversão em `pcm16ParaCanais` (`public/js/som-desktop.js`) |
+| Parar de compartilhar. Compartilhar de novo outra janela. | O som para junto com a imagem. No segundo compartilhamento vai só o som da janela nova. | `pararSomDaTela` (`public/js/som-desktop.js` → `telao:som-parar`) e `parar()` em `desktop/src/som-windows.js` |
+| Desmarcar "Compartilhar o som do computador". | Vai só a imagem. | `respostaDaCaptura` em `desktop/src/logica/captura.js` |
+| Compartilhar a janela de um app da Microsoft Store (ex.: Filmes e TV). | Pode ir sem som, porque a janela pertence ao `ApplicationFrameHost` e não ao app. Anotar. Pela tela inteira, o som vai. | Limite conhecido (research §15) |
+| **Windows limpo, sem o Visual C++ (Windows Sandbox).** Ligar o recurso "Área Restrita do Windows" (Windows 10/11 Pro), copiar o instalador para dentro dela, instalar o Telão e compartilhar uma janela com som. Conferir também que `C:\Windows\System32\vcruntime140.dll` não existe no Sandbox. | O som vai, sem a notificação `somNaoCaptado`. Isso prova que o `vcruntime140.dll` que vai junto do módulo basta. | Passo "Levar o vcruntime140.dll para junto do módulo de som" em `.github/workflows/desktop.yml` e `asarUnpack` em `desktop/package.json`. Se falhar, copiar a DLL também para a pasta do `telao.exe` (`extraFiles`). |
+| **Falha (FR-007a).** Apagar a pasta `resources\app.asar.unpacked\node_modules\loopback-capture` da instalação e compartilhar com som. Reinstalar depois. | A imagem vai, sem som, e aparece a notificação "Não foi possível levar o som junto. Só a imagem está sendo compartilhada." | `avisarSemSom` em `desktop/src/som-windows.js` |
+| **Windows sem suporte.** Num Windows 10 anterior à versão 2004 (ex.: 1909, numa máquina virtual), ou simulando com `set TELAO_SOM_WINDOWS=nenhum` no Prompt e depois `"<pasta de instalação>\telao.exe"` (por padrão a pasta fica em `%LOCALAPPDATA%\Programs`). | A caixa de som não aparece. O seletor mostra "Neste computador, o som não pode ir junto com a tela sem repetir as vozes da sala…" e vai só a imagem. | `buildMinimo` (19041) em `regraDoSomWindows` (`desktop/src/logica/som-windows.js`); comparação em `podeCompartilharSom` (`desktop/src/logica/captura.js`) |
+| **[decide] Plano B**, só para comparar: `set TELAO_SOM_WINDOWS=loopback` e a tela inteira com som. | No Windows 11 o amigo não deve ouvir a própria voz (o Electron usa `loopbackWithoutChrome`). No Windows 10 é provável que ouça. Na janela, vai o som do computador todo. | Se o som por processo falhar e o plano B passar, o padrão pode virar `loopback` em `regraDoSomWindows`. Anotar em research §15. |
 
 ### 1.3 Atalho (US3)
 
@@ -71,7 +84,7 @@ Repetir o Windows 10 inteiro. Prestar atenção em:
 
 | Passo | Resultado esperado | Se falhar, ajustar em |
 |---|---|---|
-| **[decide]** 1.2, passo do som, com `TELAO_SOM_WINDOWS=loopback`. | Mesmo critério: o amigo não ouve a própria voz de volta. | `SOM_DO_COMPUTADOR_WINDOWS` em `desktop/src/config.js`. Se só o Windows 11 passar, use `permitido: true, buildMinimo: 22000`. A versão vem de `os.release()` e é comparada em `podeCompartilharSom` (`desktop/src/logica/captura.js`). |
+| Todos os passos de som de 1.2 (janela, tela inteira, jogo, parar, plano B). | Mesmo resultado do Windows 10. No plano B, o Windows 11 é onde o `loopbackWithoutChrome` deve funcionar. | Os mesmos de 1.2 |
 | Bandeja no Windows 11 (ícones podem ir para o menu "^" dos ocultos). | O ícone aparece na área de notificação ou no menu de ocultos e funciona igual. | Nada a ajustar no código. |
 | SmartScreen do Windows 11 (pode ser o "Smart App Control"). | O aviso é contornável como descrito nas notas. Se o Smart App Control bloquear sem opção, anotar. | `desktop/NOTAS-DA-VERSAO.md` |
 
@@ -108,9 +121,9 @@ Conferir antes: `echo $XDG_SESSION_TYPE` deve mostrar `wayland`.
 
 ## Pendências conhecidas
 
-- Som do computador no Windows (D1, research §4): a documentação do Electron 45 só aceita
-  `loopback` e `loopbackWithMute`; não existe captura que exclua o próprio app. O padrão é **sem
-  som** até o teste de eco dos passos **[decide]** de 1.2 e 2.
+- Som do computador no Windows (research §15): som por processo pelo `loopback-capture`,
+  nunca executado aqui (macOS). O limite do Windows 10 2004 (19041) vem da prática (OBS), não da
+  documentação da Microsoft, que cita 20348: confirmar no Windows 10 22H2.
 - Atalho no Wayland (research §7): depende do portal e do `desktopName`; resultado por ambiente a
   anotar.
 - Bandeja no GNOME puro: a regra `temBandeja` vem da documentação dos ambientes e não foi vista
