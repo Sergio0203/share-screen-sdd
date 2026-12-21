@@ -1,0 +1,314 @@
+# Feature Specification: T11 · App desktop para Windows e Linux
+
+**Feature Branch**: `011-app-desktop`
+
+**Created**: 2026-12-21
+
+**Status**: Draft
+
+**Input**: User description: "App desktop para Windows e Linux. O app abre a versão web já implantada
+do Compartilhar tela (o servidor continua na VPS e o app não embute servidor), então se atualiza
+junto com o site. Ele acrescenta só o que o navegador não dá: (1) seletor próprio de tela ou janela,
+com miniaturas, e captura do som do sistema no Windows; (2) ícone na bandeja do sistema; (3) atalho
+global para ligar e desligar o microfone com o app em segundo plano. Quem usa o navegador não perde
+nada. A distribuição é por instaladores gerados no GitHub Actions: .exe (instalador) no Windows,
+.AppImage e .deb no Linux. Limitações conhecidas que a spec deve assumir e comunicar ao usuário em
+pt-BR: no Linux não há som do sistema e, no Wayland, a escolha da tela passa pelo seletor do próprio
+sistema; no Windows, sem certificado, o SmartScreen avisa 'editor desconhecido' na instalação."
+
+## Clarifications
+
+### Session 2026-12-21
+
+- Q: Como a pessoa entra na sala de um amigo pelo app, já que o link abre no navegador? → A: Colando
+  o link no app, pela opção "Entrar pelo link" (menu da janela e da bandeja); o site não muda e os
+  links continuam abrindo no navegador.
+- Q: O que acontece ao fechar a janela do app estando numa sala? → A: O app fica na bandeja e a
+  pessoa segue na sala; fora de sala, fechar a janela fecha o app; sair de vez é pelo "Sair" do ícone.
+- Q: O atalho global do microfone pode ser trocado? → A: Não; é fixo em `Ctrl+Shift+M`. Se outro
+  programa já usa o atalho, o app avisa e o botão da sala continua funcionando.
+- Q: O que o app faz quando sai uma versão nova do próprio app? → A: Ao abrir, avisa "Há uma versão
+  nova do Telão" com um botão que leva à página de downloads; a pessoa baixa e instala. O app não se
+  atualiza sozinho.
+- Q: Onde fica a página de downloads? → A: Na página de versões (releases) do repositório do
+  projeto, com os instaladores e as instruções em pt-BR; o site não ganha página nova.
+
+## User Scenarios & Testing *(mandatory)*
+
+Hoje o Telão funciona só no navegador (T01–T10). O navegador tem três limitações para quem usa o
+app todo dia: a escolha do que compartilhar é a janela genérica do navegador, o som do computador
+nem sempre vai junto, e o microfone só pode ser ligado ou desligado com a aba do Telão em foco (o
+que atrapalha quem está jogando em tela cheia). O app desktop é uma janela própria que abre o mesmo
+site já implantado e acrescenta só essas três coisas. Tudo o mais (salas, voz, câmera, tela,
+recados, textos, tempos) é exatamente o do site, porque é o próprio site. Quem continua no
+navegador não perde nada.
+
+### User Story 1 - Instalar o app e usar o Telão numa janela própria (Priority: P1)
+
+Uma pessoa baixa o instalador do Telão para o seu sistema (Windows ou Linux), instala e abre o app.
+Abre uma janela com o Telão, igual ao site: ela cria uma sala ou entra na sala de um amigo, conversa
+por voz, liga a câmera, compartilha a tela e escreve recados, como no navegador. Quando o site é
+atualizado, o app mostra a versão nova sem precisar reinstalar.
+
+**Why this priority**: é a base de tudo: sem um app que instala e abre o Telão, as outras histórias
+não têm onde existir.
+
+**Independent Test**: num Windows e num Linux sem nada do Telão instalado, baixar o instalador da
+página de downloads (página de versões do repositório), instalar, abrir o app, criar uma sala e, de um navegador em outro computador,
+entrar pelo link; conversar por voz, ligar a câmera e compartilhar a tela nos dois sentidos.
+Publicar uma mudança visível no site e reabrir o app: a mudança aparece sem reinstalar.
+
+**Acceptance Scenarios**:
+
+1. **Given** um computador com Windows, **When** a pessoa baixa e executa o instalador `.exe`,
+   **Then** o Telão é instalado, aparece no menu Iniciar e na área de trabalho, e abre na página
+   inicial do site.
+2. **Given** um computador com Linux, **When** a pessoa baixa o `.AppImage` (e o executa) ou o
+   `.deb` (e o instala), **Then** o Telão abre na página inicial do site; com o `.deb`, ele aparece
+   no menu de aplicativos.
+3. **Given** o app aberto, **When** a pessoa cria uma sala, entra numa sala, usa voz, câmera,
+   compartilhamento, qualidade, destaque, tela cheia e recados, **Then** tudo funciona como no site
+   (T01–T10), com os mesmos textos e tempos, inclusive com pessoas que estão no navegador.
+4. **Given** um amigo mandou o link de uma sala, **When** a pessoa escolhe "Entrar pelo link" (no
+   menu da janela ou da bandeja), cola o link e confirma, **Then** ela vai para a tela de nome
+   daquela sala, como no navegador (T02); se o texto colado não for um link de sala do Telão, ela
+   vê "Esse link não é de uma sala do Telão. Confira o link e tente de novo."
+5. **Given** o site foi atualizado no servidor, **When** a pessoa abre o app de novo (ou recarrega a
+   página), **Then** ela vê a versão nova do site, sem baixar nem instalar nada.
+6. **Given** o computador sem internet ou o site fora do ar, **When** a pessoa abre o app, **Then**
+   ela vê "Não foi possível abrir o Telão. Verifique sua internet e tente de novo." com um botão
+   "Tentar de novo".
+7. **Given** a instalação no Windows, **When** o sistema mostra o aviso de "editor desconhecido",
+   **Then** a página de downloads já explicou antes, em pt-BR, que o aviso é esperado e como
+   continuar a instalação.
+8. **Given** existe uma versão do app mais nova que a instalada, **When** a pessoa abre o app,
+   **Then** vê "Há uma versão nova do Telão." com os botões "Baixar" (abre a página de downloads no
+   navegador) e "Agora não"; o app continua funcionando normalmente.
+
+---
+
+### User Story 2 - Escolher a tela ou janela com miniaturas e levar o som do computador (Priority: P1)
+
+Na sala, a pessoa clica em "Compartilhar tela" no app. Em vez da janela genérica do navegador, abre
+o seletor do Telão, com miniaturas de cada tela e de cada janela aberta, com o nome de cada uma. Ela
+escolhe uma e o compartilhamento começa como no site. No Windows, o som do computador (o jogo, o
+vídeo) vai junto com a imagem.
+
+**Why this priority**: é o principal motivo para instalar o app: escolher com clareza o que vai
+aparecer para os amigos e compartilhar o som do jogo, que o navegador nem sempre permite.
+
+**Independent Test**: no app em Windows, com duas janelas abertas e um vídeo tocando, clicar em
+"Compartilhar tela"; conferir as miniaturas e os nomes; escolher a tela inteira; do outro lado,
+ver a tela e ouvir o som do vídeo. Repetir escolhendo uma janela. No Linux, repetir e conferir o
+aviso de que o som não vai junto.
+
+**Acceptance Scenarios**:
+
+1. **Given** a pessoa na sala, no app, **When** clica em "Compartilhar tela", **Then** em até 2 s
+   abre o seletor "Escolha o que compartilhar", com as abas (ou grupos) "Telas" e "Janelas", cada
+   item com miniatura e nome.
+2. **Given** o seletor aberto, **When** a pessoa escolhe um item e confirma em "Compartilhar",
+   **Then** o compartilhamento começa como no site (T05/T06): os outros veem em até 5 s, na
+   qualidade escolhida.
+3. **Given** o seletor aberto, **When** a pessoa clica em "Cancelar" ou fecha o seletor, **Then**
+   nada é compartilhado e nenhuma mensagem de erro aparece (como T05).
+4. **Given** o app no Windows, **When** a pessoa marca "Compartilhar o som do computador" (marcado
+   por padrão) e compartilha, **Then** quem assiste ouve o som do computador junto com a imagem, e
+   quem compartilha não ouve o próprio som de volta nem a voz dos amigos repetida para eles.
+5. **Given** o app no Linux, **When** o seletor é exibido, **Then** ele mostra o aviso "No Linux, o
+   som do computador não vai junto com a tela." e o compartilhamento segue só com a imagem.
+6. **Given** o app no Linux com Wayland, **When** a pessoa clica em "Compartilhar tela", **Then** a
+   escolha é feita pelo seletor do próprio sistema; antes dele, o app mostra uma vez "No seu
+   sistema, a escolha da tela é feita pela janela do próprio Linux." e depois o compartilhamento
+   segue como no site.
+7. **Given** uma janela compartilhada, **When** ela é fechada, **Then** o compartilhamento para como
+   quando a pessoa clica em "Parar de compartilhar" (T05).
+
+---
+
+### User Story 3 - Ligar e desligar o microfone com o app em segundo plano (Priority: P2)
+
+A pessoa está jogando em tela cheia, com o Telão atrás. Ela aperta o atalho do microfone e o
+microfone desliga; aperta de novo e liga. Ela sabe o estado pelo aviso rápido e pelo ícone da
+bandeja, sem precisar voltar ao app.
+
+**Why this priority**: muito útil para quem joga, mas o app já tem valor sem isso.
+
+**Independent Test**: no app, entrar numa sala com o microfone ligado; abrir outro programa em tela
+cheia; apertar o atalho e conferir que os outros deixam de ouvir e o ícone da sala mostra
+"microfone desligado"; apertar de novo e conferir que voltam a ouvir.
+
+**Acceptance Scenarios**:
+
+1. **Given** a pessoa numa sala com o microfone ligado e o app em segundo plano, **When** aperta o
+   atalho do microfone (`Ctrl+Shift+M`), **Then** em até 1 s o microfone desliga e todos na
+   sala veem o estado "microfone desligado" em até 3 s (T03).
+2. **Given** o microfone desligado, **When** a pessoa aperta o atalho, **Then** o microfone liga
+   (com as mesmas regras e mensagens do botão "Ligar microfone" do site).
+3. **Given** o atalho foi usado, **When** o estado muda, **Then** o ícone da bandeja muda para
+   indicar microfone ligado ou desligado e aparece um aviso curto do sistema "Microfone ligado" ou
+   "Microfone desligado".
+4. **Given** a pessoa fora de uma sala, **When** aperta o atalho, **Then** nada acontece.
+5. **Given** outro programa já usa o mesmo atalho, **When** o app abre, **Then** o app avisa uma vez
+   "O atalho Ctrl+Shift+M já está em uso por outro programa. O microfone continua funcionando pelo
+   botão da sala." e o resto do app funciona normalmente.
+
+---
+
+### User Story 4 - Ícone na bandeja do sistema (Priority: P3)
+
+O Telão fica na bandeja do sistema enquanto está aberto. Pelo ícone, a pessoa vê se está numa sala
+e se o microfone está ligado, reabre a janela, liga e desliga o microfone e sai do app.
+
+**Why this priority**: conforto; dá acesso rápido ao app e completa o atalho do microfone.
+
+**Independent Test**: com o app aberto numa sala, fechar a janela; conferir que o ícone continua na
+bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o microfone e sai.
+
+**Acceptance Scenarios**:
+
+1. **Given** o app aberto, **When** a pessoa olha a bandeja do sistema, **Then** vê o ícone do
+   Telão; o ícone tem uma variação para "numa sala, microfone ligado", "numa sala, microfone
+   desligado" e "fora de sala".
+2. **Given** o ícone da bandeja, **When** a pessoa clica nele, **Then** a janela do Telão aparece em
+   primeiro plano.
+3. **Given** o menu do ícone, **When** a pessoa o abre, **Then** vê "Abrir o Telão", "Entrar
+   pelo link", "Ligar microfone"/"Desligar microfone" (só numa sala) e "Sair".
+4. **Given** a pessoa numa sala, **When** fecha a janela do app, **Then** o app continua aberto na
+   bandeja, ela continua na sala com voz e compartilhamento, e na primeira vez aparece o aviso "O
+   Telão continua aberto na bandeja. Para sair, use 'Sair' no ícone."
+5. **Given** a pessoa clica em "Sair", **When** está numa sala, **Then** ela sai da sala (os outros
+   a veem sair em até 3 s, T02) e o app fecha.
+
+---
+
+### Edge Cases
+
+- **Sistema sem bandeja** (alguns ambientes Linux): o app funciona sem o ícone; fechar a janela
+  fecha o app e a pessoa sai da sala.
+- **Pessoa no navegador e no app ao mesmo tempo na mesma sala**: vale a regra de "aberta em outra
+  aba" da T02.
+- **Seletor sem janelas** (só a tela aberta): o seletor mostra só a aba "Telas".
+- **Janela minimizada no seletor**: aparece com o nome e uma miniatura vazia ou com o ícone dela.
+- **Permissão do sistema para gravar a tela negada** (ex.: Linux com Wayland quando a pessoa cancela
+  o seletor do sistema): mesmo comportamento do cancelamento (T05), sem erro.
+- **Site atualizado com a pessoa dentro de uma sala**: a versão nova só aparece quando a pessoa
+  recarrega ou reabre o app; nada é recarregado no meio da conversa.
+- **Link externo dentro do site**: abre no navegador padrão, não dentro do app.
+- **Abrir o app duas vezes**: a segunda tentativa só traz a janela já aberta para a frente.
+- **Página de downloads**: cada instalador tem no nome o sistema a que se destina, e o texto da
+  página diz em pt-BR qual baixar (Windows: `.exe`; Debian/Ubuntu: `.deb`; outros Linux: `.AppImage`).
+- **Sem internet para verificar a versão nova**: o app não mostra aviso nem erro sobre isso.
+- **"Entrar pelo link" já estando numa sala**: a pessoa sai da sala atual e vai para a outra, como
+  ao abrir outro link no navegador.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: O app MUST abrir o site já implantado do Telão numa janela própria; MUST NOT conter
+  servidor próprio nem cópia das telas do site, de modo que toda atualização do site chegue ao app
+  sem reinstalar.
+- **FR-002**: Dentro do app, todos os comportamentos de T01 a T10 MUST valer com os mesmos textos e
+  tempos, e pessoas no app e no navegador MUST conseguir usar a mesma sala juntas.
+- **FR-003**: Quem usa o navegador MUST continuar com tudo o que tem hoje; o site MUST NOT exigir o
+  app nem mostrar recursos do app a quem está no navegador.
+- **FR-004**: O app MUST ter a opção "Entrar pelo link" (no menu da janela e no menu da bandeja),
+  que pede para colar o link de uma sala e leva à tela de nome daquela sala; um texto que não seja
+  link de sala do Telão MUST mostrar "Esse link não é de uma sala do Telão. Confira o link e tente
+  de novo." Os links de sala MUST continuar abrindo no navegador quando clicados fora do app.
+- **FR-005**: Se o site não abrir (sem internet, site fora do ar), o app MUST mostrar "Não foi
+  possível abrir o Telão. Verifique sua internet e tente de novo." com o botão "Tentar de novo".
+- **FR-006**: Ao compartilhar pelo app, o app MUST mostrar o seletor próprio "Escolha o que
+  compartilhar", com as telas e as janelas abertas, cada uma com miniatura e nome, e os botões
+  "Compartilhar" e "Cancelar"; cancelar MUST NOT compartilhar nada nem mostrar erro.
+- **FR-007**: No Windows, o seletor MUST ter a opção "Compartilhar o som do computador", marcada por
+  padrão; marcada, o som do computador MUST ir junto com a imagem para quem assiste, sem que quem
+  compartilha ouça o próprio som de volta e sem repetir para a sala a voz das outras pessoas.
+- **FR-008**: No Linux, o seletor MUST avisar "No Linux, o som do computador não vai junto com a
+  tela." e compartilhar só a imagem.
+- **FR-009**: No Linux com Wayland, a escolha MUST ser feita pelo seletor do próprio sistema; o app
+  MUST mostrar antes, na primeira vez, "No seu sistema, a escolha da tela é feita pela janela do
+  próprio Linux."
+- **FR-010**: O app MUST oferecer um atalho global fixo, `Ctrl+Shift+M` (não configurável), que liga e desliga o
+  microfone numa sala, mesmo com o app em segundo plano ou outro programa em tela cheia; o efeito
+  MUST ser o mesmo dos botões "Ligar microfone"/"Desligar microfone", com as mesmas mensagens de
+  erro; fora de uma sala, o atalho MUST NOT fazer nada.
+- **FR-011**: Se o atalho não puder ser registrado, o app MUST avisar uma vez "O atalho Ctrl+Shift+M
+  já está em uso por outro programa. O microfone continua funcionando pelo botão da sala."
+- **FR-012**: A cada troca de estado do microfone pelo atalho, o app MUST mostrar um aviso curto do
+  sistema "Microfone ligado" ou "Microfone desligado".
+- **FR-013**: Enquanto aberto, o app MUST mostrar um ícone na bandeja do sistema, com variações para
+  "fora de sala", "microfone ligado" e "microfone desligado", e um menu com "Abrir o Telão",
+  "Entrar pelo link", "Ligar microfone"/"Desligar microfone" (só numa sala) e "Sair".
+- **FR-014**: Fechar a janela numa sala MUST manter o app aberto na bandeja e a pessoa na sala; na
+  primeira vez, o app MUST avisar "O Telão continua aberto na bandeja. Para sair, use 'Sair' no
+  ícone." Fora de uma sala, fechar a janela MUST fechar o app. Onde não houver bandeja, fechar a
+  janela MUST fechar o app.
+- **FR-015**: "Sair" MUST tirar a pessoa da sala e fechar o app.
+- **FR-016**: Só uma instância do app MUST rodar por vez; abrir de novo MUST trazer a janela
+  existente para a frente.
+- **FR-017**: Links que levam para fora do site do Telão MUST abrir no navegador padrão.
+- **FR-018**: Os instaladores MUST ser gerados automaticamente a cada nova versão do app, a partir
+  do repositório: `.exe` (instalador) para Windows e `.AppImage` e `.deb` para Linux, e publicados
+  na página de versões (releases) do repositório do projeto, que é a página de downloads; o site
+  MUST NOT ganhar página nova para isso.
+- **FR-019**: A página de downloads (página de versões do repositório) MUST explicar em pt-BR, antes do download, as limitações
+  conhecidas: no Windows, o aviso de "editor desconhecido" na instalação e como continuar; no
+  Linux, que o som do computador não vai junto e que, no Wayland, a escolha da tela é feita pela
+  janela do próprio Linux.
+- **FR-020**: Ao abrir, se houver versão do app mais nova que a instalada, o app MUST mostrar "Há
+  uma versão nova do Telão." com os botões "Baixar" (abre a página de downloads no navegador
+  padrão) e "Agora não"; o app MUST NOT baixar nem instalar nada sozinho, e a falta de internet
+  para essa verificação MUST NOT gerar aviso.
+- **FR-021**: Todo texto do app (janela de erro, seletor, menu da bandeja, avisos) MUST estar em
+  pt-BR, e erros MUST seguir o Princípio IV da constituição.
+
+### Key Entities
+
+- **App desktop**: janela própria que abre o site do Telão e acrescenta seletor, som do computador
+  (Windows), atalho do microfone e ícone na bandeja; não guarda dados das salas.
+- **Fonte de compartilhamento**: uma tela ou janela aberta no computador, com nome e miniatura,
+  mostrada no seletor.
+- **Instalador**: arquivo de instalação para um sistema (`.exe`, `.AppImage`, `.deb`), ligado a uma
+  versão do app.
+- **Estado do microfone no app**: fora de sala, ligado ou desligado; é o mesmo estado mostrado na
+  sala e refletido no ícone da bandeja.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Uma pessoa sem experiência técnica instala e abre o app em até 3 minutos no Windows e
+  no Linux, seguindo só a página de downloads.
+- **SC-002**: Todos os critérios de aceite de T01 a T10 passam no app no Windows e no Linux, com os
+  mesmos tempos do navegador, inclusive em salas mistas (app + navegador).
+- **SC-003**: Uma mudança publicada no site aparece no app na próxima abertura em 100% dos casos,
+  sem reinstalar.
+- **SC-004**: O seletor abre em até 2 s e mostra 100% das telas e janelas visíveis abertas.
+- **SC-005**: No Windows, compartilhando com o som do computador, quem assiste ouve o som em 100%
+  dos testes, e quem compartilha não ouve eco da própria voz nem do som compartilhado.
+- **SC-006**: O atalho muda o microfone em até 1 s em 100% das tentativas com o app em segundo
+  plano, inclusive com um jogo em tela cheia.
+- **SC-007**: A cada nova versão do app, os três instaladores ficam disponíveis para download sem
+  passos manuais de montagem.
+- **SC-008**: Quem só usa o navegador não percebe nenhuma mudança: os critérios de T01 a T10
+  continuam passando no navegador.
+
+## Assumptions
+
+- O app é opcional: o Telão continua sendo um site e ninguém precisa instalar nada para usá-lo
+  (restrição da constituição). O app é um atalho mais confortável para quem quiser.
+- O app depende do site estar no ar; sem internet não há o que fazer (FR-005).
+- Sistemas suportados: Windows 10 e 11 (64 bits) e distribuições Linux de 64 bits atuais (o `.deb`
+  para Debian/Ubuntu e derivadas; o `.AppImage` para as demais). macOS fica fora desta task.
+- Os instaladores não são assinados com certificado pago; o aviso de "editor desconhecido" no
+  Windows é aceito e explicado na página de downloads.
+- No Linux não há som do computador no compartilhamento; no Wayland, a escolha da tela é do
+  sistema. São limitações aceitas e comunicadas (FR-008, FR-009, FR-019).
+- O app não se atualiza sozinho: as telas vêm do site (sempre atuais); uma versão nova do próprio
+  app (ex.: novo recurso do seletor) é avisada ao abrir (FR-020) e baixada pela pessoa na página de
+  downloads.
+- O atalho é fixo em `Ctrl+Shift+M`; mudar o atalho fica fora desta task.
+- A página de downloads é a página de versões (releases) do repositório, que é público.
+- O app não grava nem guarda nada das salas; a privacidade é a mesma do site.
