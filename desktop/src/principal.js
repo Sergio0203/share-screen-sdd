@@ -1,9 +1,11 @@
 // Ponto de entrada do app desktop (specs/011-app-desktop/plan.md).
 import { app } from "electron";
 import { configurarAtalho } from "./atalho.js";
+import { configurarAtualizacao } from "./atualizacao.js";
 import { configurarBandeja, mostrarJanela } from "./bandeja.js";
 import { configurarCaptura } from "./captura.js";
 import { acompanharSala, controlarFechamento, criarJanelaPrincipal } from "./janela.js";
+import { modoDeAtualizacao } from "./logica/atualizacao.js";
 import { criarEstadoSala } from "./logica/estado-sala.js";
 import { carregarPreferencias } from "./preferencias.js";
 import { configurarSomWindows } from "./som-windows.js";
@@ -37,7 +39,15 @@ if (!app.requestSingleInstanceLock()) {
     configurarAtalho(janelaPrincipal, estadoSala, preferencias);
     const { temBandeja } = configurarBandeja(janelaPrincipal, estadoSala);
     controlarFechamento(janelaPrincipal, { estadoSala, temBandeja, preferencias });
-    verificarVersaoNova(janelaPrincipal);
+    // Um aviso só por formato (FR-020): atualização automática no Windows e no .AppImage, aviso
+    // com "Baixar" no .deb e em desenvolvimento (research §16).
+    const modo = modoDeAtualizacao({
+      plataforma: process.platform,
+      empacotado: app.isPackaged,
+      appImage: process.env.APPIMAGE,
+    });
+    if (modo === "automatica") configurarAtualizacao(janelaPrincipal, estadoSala);
+    else verificarVersaoNova(janelaPrincipal);
   });
 
   // Escondida na bandeja a janela não está fechada, então isto só acontece ao fechar de verdade.

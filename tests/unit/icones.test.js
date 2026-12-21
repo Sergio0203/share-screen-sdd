@@ -20,6 +20,7 @@ const NOMES = [
   "alerta",
   "sucesso",
   "seta-direita",
+  "baixar",
   "recarregar",
   "carregando",
 ];

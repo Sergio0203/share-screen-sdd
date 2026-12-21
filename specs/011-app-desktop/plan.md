@@ -24,7 +24,8 @@ bandeja e o atalho espelham o estado da sala e do microfone que o site informa p
 `window.telaoDesktop` (preload) e `public/js/ponte-desktop.js` (§6–§8,
 [contracts/ponte-desktop.md](contracts/ponte-desktop.md)). Toda regra fica em funções puras em
 `desktop/src/logica/`, testadas pelo `npm test` da raiz (§10). Ao abrir, o app consulta a última
-release no GitHub e avisa se há versão nova (§11). Um workflow disparado por tag `desktop-v*` gera
+release no GitHub e avisa se há versão nova (§11); a partir do 1.1.0, no Windows e no
+`.AppImage`, o `electron-updater` baixa e instala sozinho (§16). Um workflow disparado por tag `desktop-v*` gera
 `.exe`, `.AppImage` e `.deb` em runners Windows e Linux e publica a release com as notas em pt-BR
 (§12, [contracts/distribuicao.md](contracts/distribuicao.md)).
 
@@ -34,7 +35,7 @@ release no GitHub e avisa se há versão nova (§11). Um workflow disparado por 
 build; runtime Electron (estável mais recente, versão fixada)
 
 **Primary Dependencies**: **novas, só em `desktop/`**: `electron` e `electron-builder`
-(desenvolvimento); `loopback-capture` e `koffi` (opcionais, usadas só no Windows, com binários
+(desenvolvimento); `electron-updater` (atualização automática, §16); `loopback-capture` e `koffi` (opcionais, usadas só no Windows, com binários
 prontos; research §15). Nenhuma dependência nova no servidor nem no site
 
 **Storage**: `preferencias.json` na pasta de dados do app (3 avisos de "primeira vez"); nada das
@@ -53,9 +54,10 @@ do site (`tests/unit/ponte-desktop.test.js`), no `npm test` da raiz; roteiro man
 **Performance Goals**: seletor aberto em ≤ 2 s (SC-004); atalho muda o microfone em ≤ 1 s (SC-006);
 mesmos tempos do navegador para T01–T10 (SC-002)
 
-**Constraints**: o navegador continua completo e sem mudança visível (FR-003); o app não embute
-servidor nem cópia do site (FR-001); sem assinatura de código (aviso do SmartScreen aceito); sem
-atualização automática (FR-020); textos em pt-BR (FR-021)
+**Constraints**: o navegador continua completo, e a única mudança visível é o botão "Baixar o
+app" (FR-003, FR-022); o app não embute servidor nem cópia do site (FR-001); sem assinatura de
+código (aviso do SmartScreen aceito); atualização automática só no Windows e no `.AppImage`, sem
+interromper quem está numa sala (FR-020, §16); textos em pt-BR (FR-021)
 
 **Scale/Scope**: `desktop/` com ~1 processo principal dividido em ~6 módulos, 1 preload, 3 janelas
 locais pequenas (seletor, entrar pelo link, erro), ~15 funções puras em 10 módulos; no site, 1 módulo novo (~25
@@ -122,7 +124,8 @@ desktop/                         # NOVO: pacote próprio, fora da imagem Docker
     ├── bandeja.js               # Tray + menu
     ├── atalho.js                # globalShortcut + notificações
     ├── entrar-link.js           # janela "Entrar pelo link…" (processo principal)
-    ├── versao.js                # consulta da release mais nova
+    ├── versao.js                # consulta da release mais nova (aviso "Baixar": .deb e desenvolvimento)
+    ├── atualizacao.js           # electron-updater: Windows e AppImage (§16)
     ├── preferencias.js          # leitura/escrita de preferencias.json
     ├── preload.cjs              # window.telaoDesktop (contextBridge)
     ├── logica/                  # funções puras, sem electron (research §10)
@@ -134,6 +137,7 @@ desktop/                         # NOVO: pacote próprio, fora da imagem Docker
 
 public/js/
 ├── ponte-desktop.js             # NOVO: inerte no navegador
+├── baixar-app.js                # NOVO: regra do botão "Baixar o app" (§16)
 ├── som-desktop.js               # NOVO: PCM do app → faixa de áudio (AudioWorklet)
 ├── som-desktop-processador.js   # NOVO: o processador do AudioWorklet
 ├── midia.js                     # pede o som extra da tela quando o getDisplayMedia vem sem som
@@ -163,5 +167,6 @@ ganha só `public/js/ponte-desktop.js`.
 | Dependência nova `electron` (runtime do app) | Só um runtime desktop dá seletor próprio com miniaturas, som do sistema no Windows, bandeja e atalho global (FR-006/FR-007/FR-010/FR-013); o Electron usa o mesmo Chromium em que o site já funciona (`getDisplayMedia`, WebRTC, `livekit-client`) | **Tauri**: no Linux usa o WebKitGTK, com suporte fraco a `getDisplayMedia` e WebRTC — o compartilhamento, motivo do app, ficaria pior que no navegador. **PWA**: não tem seletor próprio, som do sistema, bandeja nem atalho global |
 | Dependência nova `electron-builder` (empacotamento) | Gerar `.exe` (instalador), `.AppImage` e `.deb` (FR-018) | **Electron Forge**: makers e plugins separados por formato, sem `.AppImage` oficial; **empacotar à mão**: scripts próprios para NSIS, AppImage e dpkg, muito mais código |
 | Dependência nativa `loopback-capture` (som por processo, §15) | FR-007 "como o Discord": som só da janela escolhida e som da tela sem o próprio Telão exigem a captura por processo do WASAPI, que nem o Electron nem o Chromium expõem | **`loopback` do Electron com `restrictOwnAudio`** (plano B, mantido pela variável): sem som por janela e só no Windows 11. **Addon próprio em `desktop/nativo/`**: ~300 linhas de C++/COM impossíveis de testar fora do Windows, mais compilação no CI; o módulo pronto já tem os dois modos e binário win32-x64 |
+| Dependência `electron-updater` (atualização automática, §16) | FR-020: baixar e instalar a versão nova sozinho no Windows (NSIS) e no AppImage, com conferência de sha512, sem downgrade e com download diferencial | **Código próprio**: baixar, conferir o hash e rodar o instalador do NSIS em silêncio ou trocar o AppImage em uso é justamente o que o pacote faz, e já testado; **update.electronjs.org**: não atende Linux |
 | Dependência nativa `koffi` (FFI) | Achar o PID dono da janela compartilhada (`GetWindowThreadProcessId`), que o `desktopCapturer` não informa | **PowerShell**: 1 a 2 s por chamada. **Addon próprio**: compilação no CI para uma chamada só |
 | Novo workflow de release (`desktop.yml`) | Instaladores gerados sem passos manuais a cada versão (SC-007); Windows e Linux precisam compilar no próprio sistema | Publicar à mão: contraria SC-007 |

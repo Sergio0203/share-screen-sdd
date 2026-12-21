@@ -41,5 +41,12 @@ no navegador, sem instalar nada.
 ### Bom saber
 
 - O app e o navegador contam como duas pessoas diferentes na sala: use um ou outro.
-- Quando o site é atualizado, o app mostra a versão nova sozinho ao abrir. Quando sai uma versão
-  nova do próprio app, ele avisa e traz você de volta a esta página.
+- Quando o site é atualizado, o app mostra a versão nova sozinho ao abrir.
+- **O app se atualiza sozinho** (a partir da versão 1.1.0) no Windows e no `.AppImage`. Ele baixa
+  a versão nova em segundo plano e pergunta se pode reiniciar. Se você estiver numa sala, ele
+  espera você sair; se escolher "Depois", a versão nova é instalada quando você fechar o Telão.
+- No **`.deb`**, o app avisa que há uma versão nova e traz você de volta a esta página para baixar.
+- Quem tem a versão 1.0.0 recebe uma vez o aviso "Há uma versão nova do Telão." e instala a 1.1.0
+  por cima. Daí em diante, as próximas chegam sozinhas.
+- Se o Telão foi instalado "para todos os usuários" no Windows, a atualização pode pedir a
+  permissão de administrador ao instalar.

@@ -113,6 +113,12 @@ export const ICONES = {
   sucesso: [["circle", { cx: 12, cy: 12, r: 10 }], caminho("m9 12 2 2 4-4")],
   // Lucide "arrow-right"
   "seta-direita": [caminho("M5 12h14"), caminho("m12 5 7 7-7 7")],
+  // Lucide "download"
+  baixar: [
+    caminho("M12 15V3"),
+    caminho("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"),
+    caminho("m7 10 5 5 5-5"),
+  ],
   // Lucide "rotate-ccw"
   recarregar: [caminho("M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"), caminho("M3 3v5h5")],
   // Lucide "loader-circle"

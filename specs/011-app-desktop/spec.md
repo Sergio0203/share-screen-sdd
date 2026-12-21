@@ -29,9 +29,10 @@ sistema; no Windows, sem certificado, o SmartScreen avisa 'editor desconhecido' 
   programa já usa o atalho, o app avisa e o botão da sala continua funcionando.
 - Q: O que o app faz quando sai uma versão nova do próprio app? → A: Ao abrir, avisa "Há uma versão
   nova do Telão." com um botão que leva à página de downloads; a pessoa baixa e instala. O app não se
-  atualiza sozinho.
+  atualiza sozinho. *(Substituída pela sessão "atualização automática e botão no site", abaixo.)*
 - Q: Onde fica a página de downloads? → A: Na página de versões (releases) do repositório do
-  projeto, com os instaladores e as instruções em pt-BR; o site não ganha página nova.
+  projeto, com os instaladores e as instruções em pt-BR; o site não ganha página nova. *(Ajustada
+  pela sessão "atualização automática e botão no site": o site ganha um botão que leva a ela.)*
 
 ### Session 2026-12-21 (revisão do /speckit-analyze)
 
@@ -52,6 +53,19 @@ sistema; no Windows, sem certificado, o SmartScreen avisa 'editor desconhecido' 
   compartilhar a tela inteira, vai o som do computador sem o som do próprio Telão (as vozes da
   sala). Só no Windows anterior ao 10 versão 2004 a opção some e vale o aviso de antes. Substitui
   a resposta "FR-007 e SC-005 valem onde o sistema permitir"; o Linux não muda.
+
+### Session 2026-12-21 (atualização automática e botão no site)
+
+- Q: O app deve se atualizar sozinho? → A: Sim (pedido do Sergio). Ele procura versão nova ao abrir
+  e a cada poucas horas, baixa em segundo plano e instala ao sair; quando o download termina,
+  pergunta "Reiniciar agora" ou "Depois". Nunca reinicia nem interrompe quem está numa sala: nesse
+  caso a pergunta espera a pessoa sair. Falha ou falta de internet não mostra erro. No `.deb`, que
+  pediria senha para instalar, continua o aviso com "Baixar". Substitui a resposta "O app não se
+  atualiza sozinho".
+- Q: O site oferece o app? → A: Sim (pedido do Sergio, "Get Desktop App"): um botão secundário
+  "Baixar o app" na tela inicial, só em computador com Windows ou Linux (não no celular, no macOS
+  nem dentro do app), que abre a página de downloads numa aba nova. O site continua completo sem o
+  app.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -104,9 +118,18 @@ Publicar uma mudança visível no site e reabrir o app: a mudança aparece sem r
 7. **Given** a instalação no Windows, **When** o sistema mostra o aviso de "editor desconhecido",
    **Then** a página de downloads já explicou antes, em pt-BR, que o aviso é esperado e como
    continuar a instalação.
-8. **Given** existe uma versão do app mais nova que a instalada, **When** a pessoa abre o app,
-   **Then** vê "Há uma versão nova do Telão." com os botões "Baixar" (abre a página de downloads no
-   navegador) e "Agora não"; o app continua funcionando normalmente.
+8. **Given** o app instalado pelo `.exe` (Windows) ou aberto pelo `.AppImage` e uma versão mais
+   nova publicada, **When** a pessoa usa o app fora de uma sala, **Then** a versão nova é baixada
+   em segundo plano e o app pergunta "Há uma versão nova do Telão pronta para instalar." com
+   "Reiniciar agora" (instala e abre de novo) e "Depois" (instala ao sair do app).
+9. **Given** o mesmo cenário com a pessoa **numa sala**, **When** o download termina, **Then** nada
+   aparece nem é interrompido; a pergunta aparece quando ela sai da sala.
+10. **Given** o app instalado pelo `.deb` e uma versão mais nova, **When** a pessoa abre o app,
+   **Then** vê "Há uma versão nova do Telão." com "Baixar" (abre a página de downloads) e "Agora
+   não", como antes.
+11. **Given** a tela inicial do site num navegador de computador com Windows ou Linux, **When** a
+   pessoa clica em "Baixar o app", **Then** a página de downloads abre numa aba nova; no celular,
+   no macOS e dentro do app o botão não aparece.
 
 ---
 
@@ -252,7 +275,8 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 - **FR-002**: Dentro do app, todos os comportamentos de T01 a T10 MUST valer com os mesmos textos e
   tempos, e pessoas no app e no navegador MUST conseguir usar a mesma sala juntas.
 - **FR-003**: Quem usa o navegador MUST continuar com tudo o que tem hoje; o site MUST NOT exigir o
-  app nem mostrar recursos do app a quem está no navegador.
+  app nem mostrar recursos do app a quem está no navegador. A única mudança visível permitida é o
+  botão "Baixar o app" do FR-022.
 - **FR-004**: O app MUST ter a opção "Entrar pelo link…" (no menu da janela e no menu da bandeja),
   que pede para colar o link de uma sala e leva à tela de nome daquela sala; um texto que não seja
   link de sala do Telão MUST mostrar "Esse link não é de uma sala do Telão. Confira o link e tente
@@ -311,10 +335,21 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
   sem as vozes da sala); no Linux,
   que o som do computador não vai junto e que, no Wayland, a escolha da tela é feita pela janela do
   próprio Linux e o atalho Ctrl+Shift+M pode não funcionar com o Telão em segundo plano.
-- **FR-020**: Ao abrir, se houver versão do app mais nova que a instalada, o app MUST mostrar "Há
-  uma versão nova do Telão." com os botões "Baixar" (abre a página de downloads no navegador
-  padrão) e "Agora não"; o app MUST NOT baixar nem instalar nada sozinho, e a falta de internet
-  para essa verificação MUST NOT gerar aviso.
+- **FR-020**: No Windows (instalado pelo `.exe`) e no `.AppImage`, o app MUST procurar versão nova
+  ao abrir e a cada 4 horas, baixá-la em segundo plano e instalá-la ao sair. Com o download pronto
+  e a pessoa fora de uma sala, o app MUST perguntar "Há uma versão nova do Telão pronta para
+  instalar." com "Reiniciar agora" (instala e reabre) e "Depois" (instala ao sair), uma vez por
+  versão. Com a pessoa numa sala, o app MUST NOT perguntar, reiniciar nem interromper nada: a
+  pergunta espera a pessoa sair da sala. O download MUST vir só por HTTPS, MUST ter o conteúdo
+  conferido (sha512) e MUST NOT instalar versão mais antiga que a instalada. No `.deb`, o app MUST
+  mostrar, ao abrir, "Há uma versão nova do Telão." com "Baixar" (abre a página de downloads) e
+  "Agora não". Em nenhum formato a falta de internet ou uma falha na verificação, no download ou na
+  instalação MUST gerar aviso ou atrapalhar o app, e MUST aparecer um aviso só (nunca o da
+  atualização automática e o de "Baixar" juntos).
+- **FR-022**: A tela inicial do site MUST ter um botão secundário "Baixar o app", com ícone, menos
+  destacado que "Criar sala", que abre a página de downloads numa aba nova. Ele MUST aparecer só
+  em navegador de computador com Windows ou Linux e MUST NOT aparecer no celular (inclusive
+  Android), no macOS, no ChromeOS nem dentro do app.
 - **FR-021**: Todo texto do app (janela de erro, seletor, menu da bandeja, avisos) MUST estar em
   pt-BR, e erros MUST seguir o Princípio IV da constituição.
 
@@ -349,8 +384,12 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
   plano, inclusive com um jogo em tela cheia.
 - **SC-007**: A cada nova versão do app, os três instaladores ficam disponíveis para download sem
   passos manuais de montagem.
-- **SC-008**: Quem só usa o navegador não percebe nenhuma mudança: os critérios de T01 a T10
-  continuam passando no navegador.
+- **SC-008**: Quem só usa o navegador não perde nada: os critérios de T01 a T10 continuam passando
+  no navegador, e a única novidade é o botão "Baixar o app" (FR-022) no computador com Windows ou
+  Linux.
+- **SC-009**: Com uma versão nova publicada, o app do Windows e o `.AppImage` passam a abrir a
+  versão nova depois de "Reiniciar agora" ou da próxima saída, sem passos manuais, em 100% dos
+  testes; ninguém numa sala é interrompido.
 
 ## Assumptions
 
@@ -370,9 +409,11 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
   compartilhar a janela (FR-007a); a tela inteira leva o som dele.
 - O app e o navegador têm armazenamentos separados: a mesma pessoa no app e no navegador conta
   como duas pessoas na sala.
-- O app não se atualiza sozinho: as telas vêm do site (sempre atuais); uma versão nova do próprio
-  app (ex.: novo recurso do seletor) é avisada ao abrir (FR-020) e baixada pela pessoa na página de
-  downloads.
+- As telas vêm do site (sempre atuais). O próprio app se atualiza sozinho no Windows e no
+  `.AppImage` (FR-020); no `.deb` a instalação pediria a senha do sistema, então ele só avisa e a
+  pessoa baixa. Sem certificado de assinatura, a confiança na atualização é a mesma do download
+  manual: a conta do GitHub do projeto. O 1.0.0 já instalado não tem o atualizador e mostra o aviso
+  antigo uma vez; a partir do 1.1.0 vale o FR-020.
 - O atalho é fixo em `Ctrl+Shift+M`; mudar o atalho fica fora desta task.
 - A página de downloads é a página de versões (releases) do repositório, que é público.
 - O app não grava nem guarda nada das salas; a privacidade é a mesma do site.

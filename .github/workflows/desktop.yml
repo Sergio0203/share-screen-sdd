@@ -109,13 +109,43 @@ jobs:
             }
           '
 
+      # Atualização automática (research §16): o app procura a versão nova no latest.yml (Windows) e
+      # no latest-linux.yml (AppImage) da release, e baixa o arquivo que eles citam. Sem eles, ou com
+      # um nome que não bate, a atualização falha em silêncio na máquina de todo mundo.
+      - name: Conferir os metadados da atualização
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            yml=dist/latest.yml
+            test -f dist/win-unpacked/resources/app-update.yml
+            ls dist/Telao-*-Windows-instalador.exe.blockmap
+          else
+            yml=dist/latest-linux.yml
+            test -f dist/linux-unpacked/resources/app-update.yml
+          fi
+          test -f "$yml"
+          node -e '
+            const fs = require("node:fs");
+            const yml = fs.readFileSync(process.argv[1], "utf8");
+            const nomes = [...yml.matchAll(/^\s*(?:-\s*)?(?:url|path):\s*(.+?)\s*$/gm)].map((m) => m[1]);
+            if (nomes.length === 0) throw new Error("Nenhum arquivo citado em " + process.argv[1]);
+            for (const nome of new Set(nomes)) {
+              if (!/^Telao-[\w.-]+$/.test(nome) || !fs.existsSync("dist/" + nome)) {
+                throw new Error("Arquivo citado em " + process.argv[1] + " não está em dist/: " + nome);
+              }
+            }
+            console.log(process.argv[1], "cita", [...new Set(nomes)]);
+          ' "$yml"
+
       - uses: actions/upload-artifact@v4
         with:
           name: instaladores-${{ matrix.os }}
           path: |
             desktop/dist/Telao-*.exe
+            desktop/dist/Telao-*.exe.blockmap
             desktop/dist/Telao-*.AppImage
             desktop/dist/Telao-*.deb
+            desktop/dist/latest.yml
+            desktop/dist/latest-linux.yml
           if-no-files-found: ignore
 
   publicar:
@@ -132,12 +162,31 @@ jobs:
           path: instaladores
           merge-multiple: true
 
+      - name: Conferir que todos os arquivos chegaram
+        run: |
+          versao="${GITHUB_REF_NAME#desktop-v}"
+          for arquivo in \
+            "Telao-${versao}-Windows-instalador.exe" \
+            "Telao-${versao}-Windows-instalador.exe.blockmap" \
+            "Telao-${versao}-Linux.AppImage" \
+            "Telao-${versao}-Linux-Debian-Ubuntu.deb" \
+            latest.yml \
+            latest-linux.yml; do
+            test -f "instaladores/${arquivo}" || { echo "Falta ${arquivo}"; exit 1; }
+          done
+          ls -l instaladores
+
+      # A release nasce como rascunho e só vira pública e "latest" depois de todos os arquivos
+      # enviados: o app 1.0.0 (API releases/latest) e o atualizador (página releases/latest) nunca
+      # veem uma release pela metade.
       - name: Criar a release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           versao="${GITHUB_REF_NAME#desktop-v}"
           gh release create "${GITHUB_REF_NAME}" \
+            --draft \
             --title "Telão ${versao}" \
             --notes-file desktop/NOTAS-DA-VERSAO.md \
             instaladores/*
+          gh release edit "${GITHUB_REF_NAME}" --draft=false --latest
