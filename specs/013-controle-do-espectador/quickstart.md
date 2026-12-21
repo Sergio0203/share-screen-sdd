@@ -30,4 +30,4 @@ perfis de navegador: Ana (transmite uma **aba com som**, no Chrome), Bruno e Car
 
 ## 3. Em aparelhos reais
 
-[roteiro-teste-manual.md](roteiro-teste-manual.md), criado nas tasks.
+[roteiro-teste-manual.md](roteiro-teste-manual.md).

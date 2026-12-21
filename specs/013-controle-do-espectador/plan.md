@@ -64,7 +64,7 @@ specs/013-controle-do-espectador/
 ├── spec.md  plan.md  research.md  data-model.md  quickstart.md  tasks.md
 ├── contracts/ui.md
 ├── checklists/requirements.md
-└── roteiro-teste-manual.md    # criado nas tasks
+└── roteiro-teste-manual.md
 ```
 
 ### Source Code (repository root)
