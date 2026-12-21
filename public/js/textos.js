@@ -1,7 +1,8 @@
 // Todos os textos visíveis da interface, em pt-BR (ver specs/002-entrar-sala-link/contracts/ui.md e
 // specs/003-conversar-por-voz/contracts/ui.md e specs/004-ativar-webcam/contracts/ui.md e
 // specs/005-compartilhar-tela/contracts/ui.md e specs/006-qualidade-compartilhamento/contracts/ui.md e
-// specs/007-recado-na-tela/contracts/ui.md e specs/009-melhorias-visuais/contracts/ui.md).
+// specs/007-recado-na-tela/contracts/ui.md, specs/009-melhorias-visuais/contracts/ui.md e
+// specs/013-controle-do-espectador/contracts/ui.md).
 // O nome do site ("Telão") fica no próprio index.html, no cabeçalho e no título da aba.
 export const TEXTOS = {
   // Página inicial e tela de nome
@@ -74,6 +75,23 @@ export const TEXTOS = {
   erroPermissaoTela:
     "Não conseguimos compartilhar sua tela. Verifique se o navegador tem permissão para gravar a tela nas configurações do computador e tente de novo.",
   erroCompartilhar: "Não foi possível compartilhar sua tela. Tente de novo.",
+
+  // Quem assiste (T13): abrir, fechar e som só para si. "Ativar som" é só o bloqueio do navegador.
+  transmitindoAgora: (nomes) =>
+    nomes.length === 1
+      ? `${nomes[0]} está transmitindo a tela.`
+      : `${nomes.length} pessoas estão transmitindo a tela.`,
+  fecharTransmissao: "Fechar transmissão",
+  volumeTransmissao: "Volume da transmissão",
+  silenciarTransmissao: "Silenciar transmissão",
+  ouvirTransmissao: "Voltar a ouvir a transmissão",
+  somDaVoz: (nome) => `Som da voz de ${nome}`,
+  somDaVozSilenciado: (nome) => `Som da voz de ${nome} (silenciado)`,
+  volumeDaVoz: (nome) => `Volume da voz de ${nome}`,
+  silenciarVoz: (nome) => `Silenciar a voz de ${nome}`,
+  ouvirVoz: (nome) => `Voltar a ouvir a voz de ${nome}`,
+  porcentagem: (valor) => `${valor}%`,
+  silenciado: "silenciado",
 
   // Qualidade do compartilhamento
   qualidadeDoCompartilhamento: "Qualidade do compartilhamento",

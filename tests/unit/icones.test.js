@@ -15,6 +15,8 @@ const NOMES = [
   "qualidade",
   "copiar",
   "som",
+  "som-desligado",
+  "fechar",
   "coroa",
   "usuarios",
   "alerta",

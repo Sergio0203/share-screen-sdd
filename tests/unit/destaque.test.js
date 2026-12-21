@@ -36,25 +36,26 @@ test("a própria tela segue as regras de destaque: mais recente ou escolhida", (
   );
 });
 
-test("um compartilhamento de outra pessoa vai para o destaque", () => {
+// T13 altera a T05 (FR-018): a transmissão de outra pessoa só abre com um clique.
+test("a transmissão de outra pessoa não vai sozinha para o destaque", () => {
   const lista = [pessoa("a", null), pessoa("b", { inicio: 4, som: false })];
   assert.deepEqual(escolherDestaque(lista, "a", null), {
-    destaque: { id: "b", nome: "B", som: false, inicio: 4, propria: false },
-    miniaturas: [],
+    destaque: null,
+    miniaturas: [{ id: "b", nome: "B", som: false, inicio: 4, propria: false }],
   });
 });
 
-test("com dois, o mais recente fica em destaque", () => {
+test("sem escolha, a própria fica em destaque mesmo com outra mais recente", () => {
   const lista = [
-    pessoa("a", null),
+    pessoa("a", { inicio: 1, som: true }),
     pessoa("b", { inicio: 5, som: true }),
     pessoa("c", { inicio: 2, som: true }),
   ];
   const { destaque, miniaturas } = escolherDestaque(lista, "a", null);
-  assert.equal(destaque.id, "b");
+  assert.equal(destaque.id, "a");
   assert.deepEqual(
     miniaturas.map((m) => m.id),
-    ["c"],
+    ["b", "c"],
   );
 });
 
@@ -76,8 +77,15 @@ test("a escolha que ainda compartilha fica em destaque, mesmo não sendo a mais 
   );
 });
 
-test("escolha que parou de compartilhar volta para a mais recente", () => {
-  assert.equal(escolherDestaque(TRES, "a", "z").destaque.id, "c");
+test("escolha que parou de transmitir não abre outra no lugar", () => {
+  const { destaque, miniaturas } = escolherDestaque(TRES, "a", "z");
+  assert.equal(destaque, null);
+  assert.equal(miniaturas.length, 3);
+});
+
+test("escolha que parou de transmitir volta para a própria tela, se houver", () => {
+  const lista = [pessoa("a", { inicio: 1, som: true }), pessoa("b", { inicio: 9, som: true })];
+  assert.equal(escolherDestaque(lista, "a", "z").destaque.id, "a");
 });
 
 test("escolher a própria tela a coloca em destaque", () => {
@@ -90,6 +98,7 @@ test("miniaturas ficam do mais recente ao mais antigo e mantêm o som", () => {
   assert.deepEqual(
     miniaturas.map(({ id, som }) => [id, som]),
     [
+      ["c", false],
       ["d", true],
       ["b", true],
     ],

@@ -107,6 +107,15 @@
   display: none !important;
 }
 
+.so-leitor-de-tela {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 html {
   background: var(--fundo);
 }
@@ -443,19 +452,20 @@ main.sala:has(#area-tela[hidden]) .sala-palco {
   display: none;
 }
 
+/* Duas colunas só com uma imagem em destaque: o aviso de transmissão (T13) fica acima das câmeras. */
 @media (min-width: 1024px) {
-  main.sala:not(:has(#area-tela[hidden])) {
+  main.sala:has(div.destaque) {
     grid-template-columns: minmax(0, 1fr) 20rem;
     grid-template-areas:
       "topo topo"
       "palco lateral";
   }
 
-  main.sala:not(:has(#area-tela[hidden])) #area-videos {
+  main.sala:has(div.destaque) #area-videos {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  main.sala:has(#area-tela[hidden]) #area-videos {
+  main.sala:not(:has(div.destaque)) #area-videos {
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   }
 }
@@ -647,6 +657,7 @@ main.sala:has(#area-tela[hidden]) .sala-palco {
 
 #lista-participantes li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 0.75rem;
@@ -659,6 +670,57 @@ main.sala:has(#area-tela[hidden]) .sala-palco {
 
 #lista-participantes li.voce .nome-participante {
   font-weight: 600;
+}
+
+/* O controle de som (T13) fica fora dos dados: botão no fim da linha, painel na linha de baixo. */
+.dados-participante {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.dados-participante > :not(.nome-participante) {
+  flex: none;
+}
+
+.botao-som-voz {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -0.35rem 0;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--texto-suave);
+}
+
+.botao-som-voz:hover:not(:disabled),
+.botao-som-voz[aria-expanded="true"] {
+  background: var(--superficie-hover);
+}
+
+.botao-som-voz.silenciado {
+  color: var(--vermelho-claro);
+}
+
+.painel-som {
+  flex: 0 0 100%;
+}
+
+.painel-som .controle {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* A lista corta o que sai dela, então a dica apareceria pela metade. */
+.painel-som .controle::after {
+  display: none;
+}
+
+.painel-som .volume {
+  flex: 1;
 }
 
 .nome-participante {
@@ -854,10 +916,100 @@ div.destaque video {
   text-overflow: ellipsis;
 }
 
-.botao-tela-cheia {
+div.destaque:focus {
+  outline: none;
+}
+
+/* Controles sobre a imagem (T13): som, fechar e tela cheia. */
+.controles-tela {
   position: absolute;
   top: 0.6rem;
   right: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Silenciar + volume (T13), sobre a transmissão e na lista de participantes. */
+.controle-de-som {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.controle-de-som .controle {
+  flex: none;
+}
+
+.volume {
+  --preenchido: 100%;
+  appearance: none;
+  width: 7rem;
+  min-width: 3rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0.6rem;
+  background: none;
+  cursor: pointer;
+}
+
+.volume:focus {
+  box-shadow: none;
+}
+
+.volume:focus-visible {
+  outline: 2px solid var(--foco);
+}
+
+.volume::-webkit-slider-runnable-track {
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: linear-gradient(
+    to right,
+    var(--vermelho) var(--preenchido),
+    rgb(255 255 255 / 35%) var(--preenchido)
+  );
+}
+
+.volume::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.35rem;
+  border-radius: 50%;
+  background: var(--branco);
+}
+
+.volume::-moz-range-track {
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 35%);
+}
+
+.volume::-moz-range-progress {
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: var(--vermelho);
+}
+
+.volume::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--branco);
+}
+
+/* Fundo próprio: a imagem por baixo pode ser clara. */
+.controles-tela .volume {
+  padding: 0 0.6rem;
+  background: rgb(0 0 0 / 60%);
+}
+
+.controles-tela .controle {
   width: 2.5rem;
   height: 2.5rem;
   border-color: rgb(255 255 255 / 12%);
@@ -865,12 +1017,23 @@ div.destaque video {
   color: var(--branco);
 }
 
-.botao-tela-cheia:hover:not(:disabled) {
+.controles-tela .controle:hover:not(:disabled) {
   background: rgb(0 0 0 / 80%);
 }
 
-/* Dica abaixo do botão, que fica no topo da imagem. */
-.botao-tela-cheia[aria-label]::after {
+@media (pointer: coarse) {
+  .controles-tela .controle {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .volume {
+    height: 2.75rem;
+  }
+}
+
+/* Dica abaixo do botão, que fica no topo da imagem, e alinhada à direita para não ser cortada. */
+.controles-tela .controle[aria-label]::after {
   top: calc(100% + 0.5rem);
   bottom: auto;
   left: auto;
@@ -878,8 +1041,8 @@ div.destaque video {
   transform: translateY(-4px);
 }
 
-.botao-tela-cheia[aria-label]:hover::after,
-.botao-tela-cheia[aria-label]:focus-visible::after {
+.controles-tela .controle[aria-label]:hover::after,
+.controles-tela .controle[aria-label]:focus-visible::after {
   transform: none;
 }
 
@@ -889,6 +1052,39 @@ div.destaque:fullscreen {
   border-radius: 0;
   aspect-ratio: auto;
   box-shadow: none;
+}
+
+/* Em tela cheia, os controles só aparecem quando a pessoa mexe (T13). Escondidos, não reagem: um
+   toque ali cai na imagem e só os revela. */
+div.destaque:fullscreen .controles-tela {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--rapido) var(--suave);
+}
+
+div.destaque:fullscreen.mostrando-controles .controles-tela,
+div.destaque:fullscreen .controles-tela:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* No toque, `:hover` fica preso e os controles nunca sumiriam. */
+@media (hover: hover) {
+  div.destaque:fullscreen .controles-tela:hover {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Ninguém em destaque: o aviso e os botões para assistir (T13). */
+.aviso-transmissao {
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.aviso-transmissao + .miniaturas {
+  justify-content: center;
 }
 
 .miniaturas {

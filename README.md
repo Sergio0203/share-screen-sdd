@@ -7,8 +7,13 @@ com o microfone ligado, veem o vídeo de quem está com a câmera ligada e veem 
 cada um.
 
 Qualquer pessoa pode compartilhar a tela inteira ou a janela de um app (com o som, quando o
-navegador permitir). Os outros veem o compartilhamento em destaque, acima das câmeras, e podem pôr
-em tela cheia; se várias pessoas compartilham ao mesmo tempo, cada um escolhe qual ver em destaque.
+navegador permitir). Ninguém é obrigado a assistir: os outros recebem um aviso e a transmissão só abre
+para quem clica em "Ver a tela de Ana". Quem assiste pode pôr em tela cheia, trocar para a de outra
+pessoa e fechar quando quiser; fechada, ela deixa de ser baixada.
+O som também é de cada um: quem ouve ajusta ou silencia a transmissão (nos controles sobre a imagem) e a
+voz de cada pessoa (na lista de participantes), sem mudar nada para os outros. Os volumes ficam
+lembrados no navegador pelo nome da pessoa; os silêncios, não. No iPhone e no iPad só dá para
+silenciar: o volume é o dos botões do aparelho.
 Antes ou durante o compartilhamento, dá para escolher a qualidade: 720p · 30 fps, 1080p · 30 fps
 ou 1080p · 60 fps (a escolha fica lembrada no navegador).
 Para apontar algo na tela compartilhada, aperte `/` com o mouse sobre a imagem e escreva um recado
