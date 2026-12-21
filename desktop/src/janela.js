@@ -1,10 +1,11 @@
 // Janela principal: abre o site implantado, mostra o erro sem internet, manda links externos
 // para o navegador e tem o menu "Telão" (research §3, §9; contracts/ui-desktop.md).
-import { app, BrowserWindow, ipcMain, Menu, shell } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, Notification, shell } from "electron";
 import { caminhoDoRecurso, caminhoEmSrc } from "./caminhos.js";
 import { ENDERECO_SITE } from "./config.js";
 import { abrirEntrarPeloLink } from "./entrar-link.js";
 import { deveMostrarErro, enderecoDaPaginaDeErro } from "./logica/carregamento.js";
+import { acaoAoFecharJanela } from "./logica/janela.js";
 import { ehDoSite } from "./logica/link-sala.js";
 import { TEXTOS } from "./textos.js";
 import { manterTitulo } from "./titulo.js";
@@ -27,6 +28,8 @@ export function criarJanelaPrincipal() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // Escondida na bandeja, a pessoa continua na sala: a página não pode ser freada.
+      backgroundThrottling: false,
     },
   });
   manterTitulo(janela, TEXTOS.nomeApp);
@@ -49,6 +52,27 @@ export function acompanharSala(janela, estadoSala) {
   });
   janela.webContents.on("did-start-navigation", (detalhes) => {
     if (detalhes.isMainFrame && !detalhes.isSameDocument) estadoSala.reiniciar();
+  });
+}
+
+// FR-014 e FR-015: numa sala, com bandeja, fechar a janela só a esconde (a pessoa continua na
+// sala); "Sair" (menu ou bandeja) e os demais casos fecham de verdade: a página encerra e os outros
+// veem a pessoa sair.
+export function controlarFechamento(janela, { estadoSala, temBandeja, preferencias }) {
+  let saindo = false;
+  app.on("before-quit", () => {
+    saindo = true;
+  });
+  janela.on("close", (evento) => {
+    const { naSala } = estadoSala.atual();
+    if (acaoAoFecharJanela({ naSala, temBandeja, saindo }) !== "esconder") return;
+    evento.preventDefault();
+    janela.hide();
+    if (!preferencias.avisoPendente("bandeja")) return;
+    preferencias.marcarAviso("bandeja");
+    if (Notification.isSupported()) {
+      new Notification({ title: TEXTOS.nomeApp, body: TEXTOS.avisoBandeja }).show();
+    }
   });
 }
 

@@ -1,8 +1,9 @@
 // Ponto de entrada do app desktop (specs/011-app-desktop/plan.md).
 import { app } from "electron";
 import { configurarAtalho } from "./atalho.js";
+import { configurarBandeja, mostrarJanela } from "./bandeja.js";
 import { configurarCaptura } from "./captura.js";
-import { acompanharSala, criarJanelaPrincipal } from "./janela.js";
+import { acompanharSala, controlarFechamento, criarJanelaPrincipal } from "./janela.js";
 import { criarEstadoSala } from "./logica/estado-sala.js";
 import { carregarPreferencias } from "./preferencias.js";
 import { verificarVersaoNova } from "./versao.js";
@@ -22,10 +23,7 @@ if (!app.requestSingleInstanceLock()) {
   let janelaPrincipal = null;
 
   app.on("second-instance", () => {
-    if (!janelaPrincipal) return;
-    if (janelaPrincipal.isMinimized()) janelaPrincipal.restore();
-    janelaPrincipal.show();
-    janelaPrincipal.focus();
+    if (janelaPrincipal) mostrarJanela(janelaPrincipal);
   });
 
   app.whenReady().then(() => {
@@ -35,8 +33,11 @@ if (!app.requestSingleInstanceLock()) {
     const estadoSala = criarEstadoSala();
     acompanharSala(janelaPrincipal, estadoSala);
     configurarAtalho(janelaPrincipal, estadoSala, preferencias);
+    const { temBandeja } = configurarBandeja(janelaPrincipal, estadoSala);
+    controlarFechamento(janelaPrincipal, { estadoSala, temBandeja, preferencias });
     verificarVersaoNova(janelaPrincipal);
   });
 
+  // Escondida na bandeja a janela não está fechada, então isto só acontece ao fechar de verdade.
   app.on("window-all-closed", () => app.quit());
 }
