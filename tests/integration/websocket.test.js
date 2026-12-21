@@ -1,6 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as esperar } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import WebSocket from "ws";
 import { conectarCliente, subirServidor } from "./auxiliares.js";
 
@@ -558,7 +559,16 @@ async function salaComAnaCompartilhando() {
   return sala;
 }
 
-const esperarRecados = (cliente) => cliente.esperarTipo("recados").then(({ lista }) => lista);
+// Descarta listas de recados até uma satisfazer a condição.
+async function esperarRecados(cliente, condicao = () => true) {
+  for (;;) {
+    const { lista } = await cliente.esperarTipo("recados");
+    if (condicao(lista)) return lista;
+  }
+}
+// O servidor reenvia a mesma lista a cada intervalo de ping enquanto há recados (T12): "o que veio
+// depois" é a próxima lista diferente da anterior.
+const diferenteDe = (anterior) => (lista) => !isDeepStrictEqual(lista, anterior);
 const semId = (lista) => lista.map(({ id, ...resto }) => resto);
 
 test("recado escrito chega a todos da sala, ao vivo, e apagar atualiza a lista", async () => {
@@ -573,14 +583,16 @@ test("recado escrito chega a todos da sala, ao vivo, e apagar atualiza a lista",
     texto: "oi",
     apagando: false,
   };
-  assert.deepEqual(semId(await esperarRecados(ana)), [esperado]);
+  const primeira = await esperarRecados(ana);
+  assert.deepEqual(semId(primeira), [esperado]);
   const [recado] = await esperarRecados(bruno);
   assert.match(recado.id, /^[A-Za-z0-9_-]{22}$/);
 
   escrever({ texto: "outro" });
-  assert.deepEqual(semId(await esperarRecados(ana)), [{ ...esperado, texto: "outro" }]);
+  const segunda = await esperarRecados(ana, diferenteDe(primeira));
+  assert.deepEqual(semId(segunda), [{ ...esperado, texto: "outro" }]);
   bruno.enviar({ tipo: "recado", acao: "apagar" });
-  assert.deepEqual(await esperarRecados(ana), []);
+  assert.deepEqual(await esperarRecados(ana, diferenteDe(segunda)), []);
   ana.fechar();
   bruno.fechar();
 });
@@ -601,15 +613,17 @@ test("quem entra depois recebe os recados ativos logo após entrou", async () =>
 test("o recado começa a apagar depois do prazo e some depois do fade", async () => {
   const { ana, bruno, escrever } = await salaComAnaCompartilhando();
   escrever();
+  const visivel = await esperarRecados(ana);
   assert.deepEqual(
-    (await esperarRecados(ana)).map(({ apagando }) => apagando),
+    visivel.map(({ apagando }) => apagando),
     [false],
   );
+  const sumindo = await esperarRecados(ana, diferenteDe(visivel));
   assert.deepEqual(
-    (await esperarRecados(ana)).map(({ apagando }) => apagando),
+    sumindo.map(({ apagando }) => apagando),
     [true],
   );
-  assert.deepEqual(await esperarRecados(ana), []);
+  assert.deepEqual(await esperarRecados(ana, diferenteDe(sumindo)), []);
   ana.fechar();
   bruno.fechar();
 });
@@ -617,11 +631,15 @@ test("o recado começa a apagar depois do prazo e some depois do fade", async ()
 test("escrever durante o fade traz o recado de volta", async () => {
   const { ana, bruno, escrever } = await salaComAnaCompartilhando();
   escrever();
-  await esperarRecados(ana);
-  assert.equal((await esperarRecados(ana))[0].apagando, true);
+  const visivel = await esperarRecados(ana);
+  const sumindo = await esperarRecados(ana, diferenteDe(visivel));
+  assert.equal(sumindo[0].apagando, true);
   escrever({ texto: "voltei" });
   assert.deepEqual(
-    (await esperarRecados(ana)).map(({ texto, apagando }) => ({ texto, apagando })),
+    (await esperarRecados(ana, diferenteDe(sumindo))).map(({ texto, apagando }) => ({
+      texto,
+      apagando,
+    })),
     [{ texto: "voltei", apagando: false }],
   );
   ana.fechar();
@@ -631,9 +649,9 @@ test("escrever durante o fade traz o recado de volta", async () => {
 test("quando a tela para de ser compartilhada, os recados somem", async () => {
   const { ana, bruno, escrever } = await salaComAnaCompartilhando();
   escrever();
-  await esperarRecados(bruno);
+  const antes = await esperarRecados(bruno);
   ana.enviar({ tipo: "tela", compartilhando: false });
-  assert.deepEqual(await esperarRecados(bruno), []);
+  assert.deepEqual(await esperarRecados(bruno, diferenteDe(antes)), []);
   ana.fechar();
   bruno.fechar();
 });
@@ -641,11 +659,13 @@ test("quando a tela para de ser compartilhada, os recados somem", async () => {
 test("mover leva o recado para o ponto novo, para todos", async () => {
   const { ana, bruno, escrever } = await salaComAnaCompartilhando();
   escrever();
-  const [antes] = await esperarRecados(ana);
+  const listaAntes = await esperarRecados(ana);
+  const [antes] = listaAntes;
   await esperarRecados(bruno);
   bruno.enviar({ tipo: "recado", acao: "mover", x: 0.8, y: 0.3 });
-  assert.deepEqual(await esperarRecados(ana), [{ ...antes, x: 0.8, y: 0.3 }]);
-  assert.deepEqual(await esperarRecados(bruno), [{ ...antes, x: 0.8, y: 0.3 }]);
+  const mudou = diferenteDe(listaAntes);
+  assert.deepEqual(await esperarRecados(ana, mudou), [{ ...antes, x: 0.8, y: 0.3 }]);
+  assert.deepEqual(await esperarRecados(bruno, mudou), [{ ...antes, x: 0.8, y: 0.3 }]);
   ana.fechar();
   bruno.fechar();
 });
@@ -708,20 +728,51 @@ test("recado acima de 100 caracteres é ignorado; 100 emojis cabem; o texto não
   const { ana, bruno, escrever } = await salaComAnaCompartilhando();
   escrever({ texto: "x".repeat(101) });
   escrever({ texto: "👍".repeat(100) });
+  const emojis = await esperarRecados(ana);
   assert.deepEqual(
-    (await esperarRecados(ana)).map(({ texto }) => texto),
+    emojis.map(({ texto }) => texto),
     ["👍".repeat(100)],
   );
   escrever({ texto: "<b>oi</b>" });
+  const comTags = await esperarRecados(ana, diferenteDe(emojis));
   assert.deepEqual(
-    (await esperarRecados(ana)).map(({ texto }) => texto),
+    comTags.map(({ texto }) => texto),
     ["<b>oi</b>"],
   );
   escrever({ texto: "a\nb" });
   assert.deepEqual(
-    (await esperarRecados(ana)).map(({ texto }) => texto),
+    (await esperarRecados(ana, diferenteDe(comTags))).map(({ texto }) => texto),
     ["a b"],
   );
   ana.fechar();
   bruno.fechar();
+});
+
+// ---------- Renovação dos recados (T12) ----------
+
+test("enquanto há recado, a mesma lista é reenviada a todos da sala; sem recado, nada", async () => {
+  const { ana, bruno, escrever } = await salaComAnaCompartilhando();
+  const outraSala = await salaComAnaCompartilhando();
+  let recebidasNaOutra = 0;
+  outraSala.ana.ws.on("message", (dados) => {
+    if (JSON.parse(dados.toString()).tipo === "recados") recebidasNaOutra++;
+  });
+
+  escrever();
+  const primeira = await esperarRecados(ana);
+  assert.deepEqual(await esperarRecados(ana), primeira);
+  assert.deepEqual(await esperarRecados(ana), primeira);
+  assert.deepEqual(await esperarRecados(bruno), primeira);
+  assert.deepEqual(await esperarRecados(bruno), primeira);
+
+  bruno.enviar({ tipo: "recado", acao: "apagar" });
+  assert.deepEqual(await esperarRecados(ana, diferenteDe(primeira)), []);
+  let depoisDeApagar = 0;
+  ana.ws.on("message", (dados) => {
+    if (JSON.parse(dados.toString()).tipo === "recados") depoisDeApagar++;
+  });
+  await esperar(INTERVALO_PING_MS * 4);
+  assert.equal(depoisDeApagar, 0);
+  assert.equal(recebidasNaOutra, 0);
+  for (const cliente of [ana, bruno, outraSala.ana, outraSala.bruno]) cliente.fechar();
 });

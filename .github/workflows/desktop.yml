@@ -88,6 +88,21 @@ jobs:
               "uint32_t __stdcall GetWindowThreadProcessId(uintptr_t hWnd, _Out_ uint32_t *lpdwProcessId)",
             );
             if (typeof pidDe !== "function") throw new Error("koffi sem a função");
+            // Recados sobre a tela (T12): as mesmas declarações de src/janelas-windows.js.
+            user32.func("int32_t __stdcall GetWindowDisplayAffinity(uintptr_t hWnd, _Out_ uint32_t *pdwAffinity)");
+            const IsWindow = user32.func("int32_t __stdcall IsWindow(uintptr_t hWnd)");
+            user32.func("int32_t __stdcall IsIconic(uintptr_t hWnd)");
+            const GetForegroundWindow = user32.func("uintptr_t __stdcall GetForegroundWindow()");
+            user32.func("uintptr_t __stdcall GetAncestor(uintptr_t hWnd, uint32_t gaFlags)");
+            koffi.struct("RECT", { left: "int32_t", top: "int32_t", right: "int32_t", bottom: "int32_t" });
+            koffi
+              .load("dwmapi.dll")
+              .func(
+                "int32_t __stdcall DwmGetWindowAttribute(uintptr_t hwnd, uint32_t dwAttribute, _Out_ RECT *pvAttribute, uint32_t cbAttribute)",
+              );
+            // Chamadas de verdade. O runner pode não ter janela em primeiro plano (0): só informa.
+            const naFrente = GetForegroundWindow();
+            console.log("Janela em primeiro plano:", naFrente, "IsWindow:", IsWindow(naFrente));
             console.log("Módulos nativos do som carregados no Electron", process.versions.electron);
           '
 
@@ -106,6 +121,19 @@ jobs:
             if (sobras.length > 0) {
               console.error("Módulos do som do Windows no pacote do Linux:", sobras);
               process.exit(1);
+            }
+          '
+
+      - name: Conferir a página dos recados no pacote (T12)
+        run: |
+          node -e '
+            const asar = require("@electron/asar");
+            const base = process.env.RUNNER_OS === "Windows" ? "dist/win-unpacked" : "dist/linux-unpacked";
+            const arquivos = asar
+              .listPackage(base + "/resources/app.asar")
+              .map((caminho) => caminho.replaceAll("\\", "/"));
+            for (const nome of ["recados.html", "recados.css", "recados.js", "preload-recados.cjs"]) {
+              if (!arquivos.includes("/src/recados/" + nome)) throw new Error("Falta src/recados/" + nome);
             }
           '
 
@@ -147,6 +175,42 @@ jobs:
             desktop/dist/latest.yml
             desktop/dist/latest-linux.yml
           if-no-files-found: ignore
+
+  # Informativo (T12): a janela dos recados fica fora da captura neste Windows? O windows-2022 é o
+  # build 20348, anterior ao 22621, onde a electron#47834 pode aparecer. Nunca reprova o workflow nem
+  # segura a publicação: no app, um teste reprovado só deixa os recados dentro do Telão. Motivo
+  # "controle" quer dizer que a máquina do GitHub não capturou janela nenhuma, e nada se conclui.
+  informar-protecao:
+    needs: construir
+    continue-on-error: true
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: instaladores-windows-latest
+
+      - name: Instalar o app e testar a janela dos recados
+        shell: pwsh
+        run: |
+          $instalador = Get-ChildItem Telao-*-Windows-instalador.exe | Select-Object -First 1
+          Start-Process $instalador.FullName -ArgumentList '/S', '/D=C:\telao' -Wait
+          foreach ($opacidade in '', '0.99') {
+            $env:TELAO_RECADOS_OPACIDADE = $opacidade
+            $env:TELAO_TESTE_DA_JANELA = "$PWD\resultado$opacidade.json"
+            $app = Start-Process 'C:\telao\telao.exe' -PassThru
+            if (-not $app.WaitForExit(60000)) { $app.Kill() }
+            $texto = 'sem resultado'
+            if (Test-Path $env:TELAO_TESTE_DA_JANELA) { $texto = Get-Content $env:TELAO_TESTE_DA_JANELA -Raw }
+            "Recados sobre a tela, ${{ matrix.os }}, contorno '$opacidade': $texto" |
+              Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          }
 
   publicar:
     needs: construir

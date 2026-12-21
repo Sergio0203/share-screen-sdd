@@ -38,6 +38,20 @@ no navegador, sem instalar nada.
 - **`.AppImage`**: antes de abrir, dê permissão de execução: botão direito no arquivo →
   Propriedades → "Permitir executar como programa" (ou `chmod +x <arquivo>.AppImage`).
 
+### Recados sobre a sua tela
+
+- Ao compartilhar a tela pelo app, os recados que os amigos escrevem aparecem também por cima da sua tela, no
+  lugar que eles apontaram. Cliques e teclas continuam indo para o programa que você está usando.
+- Para desligar, desmarque "Mostrar recados sobre a minha tela" no menu Telão ou no ícone do Telão perto do
+  relógio. Os amigos continuam vendo os recados normalmente.
+- Funciona no Windows 10 versão 2004 ou mais novo, no Windows 11 e no Linux com X11. No Linux com Wayland, os
+  recados ficam só dentro do Telão.
+- No Linux com X11, os recados aparecem sobre a tela só quando você compartilha a tela inteira. Ao compartilhar
+  uma janela, eles ficam só dentro do Telão.
+- No Linux com X11, quem assiste pode ver cada recado em dobro. Desligar a opção evita isso.
+- Em jogos em tela cheia exclusiva, o recado pode não aparecer por cima do jogo. Se acontecer, experimente
+  usar o jogo em "janela sem bordas".
+
 ### Bom saber
 
 - O app e o navegador contam como duas pessoas diferentes na sala: use um ou outro.

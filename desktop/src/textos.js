@@ -43,6 +43,9 @@ export const TEXTOS = Object.freeze({
   dicaBandejaDesligado: "Telão · microfone desligado",
   avisoBandeja: "O Telão continua aberto na bandeja. Para sair, use 'Sair' no ícone.",
 
+  // Recados sobre a tela de quem transmite (T12): menu Telão e bandeja
+  recadosSobreATela: "Mostrar recados sobre a minha tela",
+
   // Atalho (FR-010 a FR-012)
   microfoneLigado: "Microfone ligado",
   microfoneDesligado: "Microfone desligado",

@@ -1,11 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lerPreferencias, avisoPendente, marcarAviso } from "../../../desktop/src/logica/avisos.js";
+import {
+  lerPreferencias,
+  avisoPendente,
+  marcarAviso,
+  mudarRecados,
+} from "../../../desktop/src/logica/avisos.js";
 
 const PADRAO = {
   avisoBandejaMostrado: false,
   avisoWaylandMostrado: false,
   avisoAtalhoWaylandMostrado: false,
+  recadosSobreATela: true,
 };
 
 test("preferências ausentes ou inválidas viram o padrão", () => {
@@ -51,4 +57,19 @@ test("marcarAviso devolve preferências novas sem alterar as originais", () => {
   assert.deepEqual(original, PADRAO);
   assert.equal(marcarAviso(PADRAO, "bandeja").avisoBandejaMostrado, true);
   assert.equal(marcarAviso(PADRAO, "atalhoWayland").avisoAtalhoWaylandMostrado, true);
+});
+
+test("os recados sobre a tela vêm ligados; só um false guardado desliga (T12)", () => {
+  assert.equal(lerPreferencias('{"recadosSobreATela": false}').recadosSobreATela, false);
+  for (const valor of ["true", "null", "0", '"false"', "[]"])
+    assert.equal(lerPreferencias(`{"recadosSobreATela": ${valor}}`).recadosSobreATela, true, valor);
+});
+
+test("mudar os recados e marcar avisos não mexem um no outro", () => {
+  const original = { ...PADRAO, avisoBandejaMostrado: true };
+  const desligadas = mudarRecados(original, false);
+  assert.deepEqual(desligadas, { ...original, recadosSobreATela: false });
+  assert.equal(original.recadosSobreATela, true);
+  assert.equal(marcarAviso(desligadas, "wayland").recadosSobreATela, false);
+  assert.equal(mudarRecados(desligadas, true).recadosSobreATela, true);
 });

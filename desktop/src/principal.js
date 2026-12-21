@@ -8,7 +8,9 @@ import { acompanharSala, controlarFechamento, criarJanelaPrincipal } from "./jan
 import { modoDeAtualizacao } from "./logica/atualizacao.js";
 import { criarEstadoSala } from "./logica/estado-sala.js";
 import { carregarPreferencias } from "./preferencias.js";
+import { configurarRecadosNaTela } from "./recados-na-tela.js";
 import { configurarSomWindows } from "./som-windows.js";
+import { relatarTeste } from "./teste-da-janela.js";
 import { verificarVersaoNova } from "./versao.js";
 
 // Textos internos do Chromium em pt-BR e Wayland nativo quando houver (research §5, §13). O portal
@@ -19,8 +21,11 @@ app.commandLine.appendSwitch("ozone-platform-hint", "auto");
 
 if (process.platform === "win32") app.setAppUserModelId("br.com.sergiocesarjr.telao");
 
-// Uma instância só (FR-016): a segunda sai e a primeira vem para a frente.
-if (!app.requestSingleInstanceLock()) {
+if (process.env.TELAO_TESTE_DA_JANELA) {
+  // Só o diagnóstico dos recados sobre a tela (T12), sem abrir o Telão.
+  relatarTeste(process.env.TELAO_TESTE_DA_JANELA);
+} else if (!app.requestSingleInstanceLock()) {
+  // Uma instância só (FR-016): a segunda sai e a primeira vem para a frente.
   app.quit();
 } else {
   let janelaPrincipal = null;
@@ -31,13 +36,17 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     const preferencias = carregarPreferencias();
-    janelaPrincipal = criarJanelaPrincipal();
+    janelaPrincipal = criarJanelaPrincipal(preferencias);
     const somWindows = process.platform === "win32" ? configurarSomWindows(janelaPrincipal) : null;
-    configurarCaptura(janelaPrincipal, preferencias, somWindows);
+    const recados = configurarRecadosNaTela(janelaPrincipal, {
+      ligado: preferencias.recadosLigados,
+    });
+    preferencias.aoMudarRecados(() => recados.revisar());
+    configurarCaptura(janelaPrincipal, preferencias, { somWindows, recados });
     const estadoSala = criarEstadoSala();
     acompanharSala(janelaPrincipal, estadoSala);
     configurarAtalho(janelaPrincipal, estadoSala, preferencias);
-    const { temBandeja } = configurarBandeja(janelaPrincipal, estadoSala);
+    const { temBandeja } = configurarBandeja(janelaPrincipal, estadoSala, preferencias);
     controlarFechamento(janelaPrincipal, { estadoSala, temBandeja, preferencias });
     // Um aviso só por formato (FR-020): atualização automática no Windows e no .AppImage, aviso
     // com "Baixar" no .deb e em desenvolvimento (research §16).

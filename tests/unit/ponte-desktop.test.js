@@ -81,3 +81,15 @@ test("dentro do app no Windows, a falha da faixa chega ao app", () => {
   ponte.somFalhou();
   assert.equal(falhas, 1);
 });
+
+test("os recados sobre a tela só vão ao app que tem a função (T12)", () => {
+  const recados = [{ id: "a", nome: "Bia", texto: "oi", x: 0, y: 1, apagando: false }];
+  criarPonteDesktop(undefined).informarRecados(recados);
+  criarPonteDesktop({ informarSala() {} }).informarRecados(recados);
+
+  const chamadas = [];
+  const ponte = criarPonteDesktop({ informarRecados: (lista) => chamadas.push(lista) });
+  ponte.informarRecados(null);
+  ponte.informarRecados(recados);
+  assert.deepEqual(chamadas, [null, recados]);
+});

@@ -1,0 +1,78 @@
+/* Recados sobre a tela real (T12). A janela é a própria área transmitida: x e y são frações dela. A
+   aparência e os tempos são os de `.recado` em public/estilos.css (os tempos são conferidos em
+   tests/unit/desktop/estilo-recados.test.js). */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+.recado {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  max-width: min(22em, 100%);
+  padding: 0.35rem 0.6rem;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 0.6rem;
+  background: rgb(21 21 24 / 92%);
+  color: #f4f4f5;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 45%);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  will-change: transform;
+  /* O canto do recado no ponto apontado, empurrado para dentro quando não cabe (T07 FR-007). */
+  transform: translate(
+    max(0px, min(calc(var(--x) * 100vw), calc(100vw - 100%))),
+    max(0px, min(calc(var(--y) * 100vh), calc(100vh - 100%)))
+  );
+  transition:
+    transform 100ms linear,
+    opacity 0s;
+}
+
+.recado.apagando {
+  opacity: 0;
+  transition:
+    transform 100ms linear,
+    opacity 1s linear;
+}
+
+.nome-recado {
+  margin-right: 0.4em;
+  color: #f87171;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recado,
+  .recado.apagando {
+    transition-property: opacity;
+    transition-duration: 0s;
+  }
+
+  .recado.apagando {
+    transition-duration: 1s;
+  }
+}
+
+/* Teste da janela (research §2): cores procuradas em logica/teste-da-janela.js. */
+.controle {
+  background: rgb(0 160 80);
+}
+
+.marca {
+  background: linear-gradient(to right, rgb(220 0 120) 50%, transparent 50%);
+}

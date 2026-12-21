@@ -24,6 +24,8 @@ if (argumento && location.origin === origemDoSite()) {
     aoPedirAlternarMicrofone: (funcao) => {
       alternarMicrofone = typeof funcao === "function" ? funcao : null;
     },
+    // Recados sobre a tela real (T12): o processo principal valida e, sem suporte, ignora.
+    informarRecados: (recados) => ipcRenderer.send("telao:recados", recados),
   };
 
   // Som da tela captado no Windows (research §15): PCM do processo principal para o site. Só

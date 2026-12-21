@@ -18,8 +18,9 @@ import { manterTitulo } from "./titulo.js";
 
 const TAMANHO_MINIATURA = { width: 320, height: 180 };
 
-// somWindows: o som por processo (som-windows.js), só no Windows; null nos demais.
-export function configurarCaptura(janelaPrincipal, preferencias, somWindows = null) {
+// somWindows: o som por processo (som-windows.js), só no Windows; null nos demais. recados: os
+// recados sobre a tela real (recados-na-tela.js, T12).
+export function configurarCaptura(janelaPrincipal, preferencias, { somWindows, recados }) {
   let seletorAberto = false;
 
   session.defaultSession.setDisplayMediaRequestHandler(async (pedido, callback) => {
@@ -31,6 +32,8 @@ export function configurarCaptura(janelaPrincipal, preferencias, somWindows = nu
       return;
     }
     seletorAberto = true;
+    // Escolha nova: os recados da transmissão anterior saem da tela e não aparecem no seletor.
+    recados.limpar();
     try {
       const sistema = usarSeletorDoSistema({
         plataforma: process.platform,
@@ -38,8 +41,8 @@ export function configurarCaptura(janelaPrincipal, preferencias, somWindows = nu
       });
       callback(
         sistema
-          ? await capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencias)
-          : await capturarPeloSeletorDoTelao(janelaPrincipal, pedido, somWindows),
+          ? await capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencias, recados)
+          : await capturarPeloSeletorDoTelao(janelaPrincipal, pedido, { somWindows, recados }),
       );
     } catch {
       // Cancelado no seletor do sistema ou falha ao listar as fontes: o site recebe AbortError e
@@ -52,7 +55,7 @@ export function configurarCaptura(janelaPrincipal, preferencias, somWindows = nu
 }
 
 // Wayland (FR-009): aviso único na primeira vez e o seletor do próprio sistema, só com a imagem.
-async function capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencias) {
+async function capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencias, recados) {
   if (preferencias.avisoPendente("wayland")) {
     await dialog.showMessageBox(janelaPrincipal, {
       type: "info",
@@ -70,11 +73,11 @@ async function capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencia
   if (resposta.usar === "fonte") return { video: resposta.fonte };
   // Várias telas sem o portal (XWayland): a pessoa escolhe no seletor do Telão.
   if (resposta.usar === "seletorDoTelao")
-    return capturarPeloSeletorDoTelao(janelaPrincipal, pedido, null);
+    return capturarPeloSeletorDoTelao(janelaPrincipal, pedido, { somWindows: null, recados });
   return null;
 }
 
-async function capturarPeloSeletorDoTelao(janelaPrincipal, pedido, somWindows) {
+async function capturarPeloSeletorDoTelao(janelaPrincipal, pedido, { somWindows, recados }) {
   const fontes = await desktopCapturer.getSources({
     types: ["screen", "window"],
     thumbnailSize: TAMANHO_MINIATURA,
@@ -105,6 +108,9 @@ async function capturarPeloSeletorDoTelao(janelaPrincipal, pedido, somWindows) {
 
   const fonte = fontes.find((item) => item.id === resposta.id);
   if (!fonte) return null;
+  // Antes de responder: o teste da janela dos recados roda enquanto ninguém assiste (T12). Se ele
+  // falhar, a transmissão segue, só sem recados sobre a tela.
+  await recados.prepararFonte(fonte);
   // O som vai só se o site pediu som (ele pede: T05) e a pessoa deixou marcado.
   if (!resposta.comSom || !pedido.audioRequested) return { video: fonte };
   // Plano B (research §15): o loopback do Electron; com o restrictOwnAudio do site, ele deixa o

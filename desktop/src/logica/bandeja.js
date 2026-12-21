@@ -4,7 +4,8 @@ import { TEXTOS } from "../textos.js";
 
 const SEPARADOR = Object.freeze({ separador: true });
 
-export function estadoDaBandeja({ naSala, microfone }) {
+// recados: a opção "Mostrar recados sobre a minha tela" ligada ou não; null onde não há suporte (T12).
+export function estadoDaBandeja({ naSala, microfone, recados = null }) {
   const menu = [
     { acao: "abrir", texto: TEXTOS.abrirTelao },
     { acao: "entrarPeloLink", texto: TEXTOS.entrarPeloLink },
@@ -13,6 +14,8 @@ export function estadoDaBandeja({ naSala, microfone }) {
   if (naSala && microfone)
     menu.push({ acao: "desligarMicrofone", texto: TEXTOS.desligarMicrofone });
   if (naSala && !microfone) menu.push({ acao: "ligarMicrofone", texto: TEXTOS.ligarMicrofone });
+  if (recados !== null)
+    menu.push({ acao: "alternarRecados", texto: TEXTOS.recadosSobreATela, marcado: recados });
   menu.push(SEPARADOR, { acao: "sair", texto: TEXTOS.sair });
 
   if (!naSala) return { icone: "bandeja-fora.png", dica: TEXTOS.dicaBandejaFora, menu };

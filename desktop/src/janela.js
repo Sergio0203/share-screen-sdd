@@ -7,10 +7,11 @@ import { abrirEntrarPeloLink } from "./entrar-link.js";
 import { deveMostrarErro, enderecoDaPaginaDeErro, erroHttpDoSite } from "./logica/carregamento.js";
 import { acaoAoFecharJanela } from "./logica/janela.js";
 import { ehDoSite } from "./logica/link-sala.js";
+import { TEM_RECADOS_NA_TELA } from "./recados-na-tela.js";
 import { TEXTOS } from "./textos.js";
 import { manterTitulo } from "./titulo.js";
 
-export function criarJanelaPrincipal() {
+export function criarJanelaPrincipal(preferencias) {
   const janela = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -38,7 +39,7 @@ export function criarJanelaPrincipal() {
   manterTitulo(janela, TEXTOS.nomeApp);
   mostrarErroSemInternet(janela);
   abrirLinksExternosNoNavegador(janela);
-  Menu.setApplicationMenu(criarMenu(janela));
+  Menu.setApplicationMenu(criarMenu(janela, preferencias));
   janela.loadURL(ENDERECO_SITE);
   return janela;
 }
@@ -120,8 +121,8 @@ function abrirLinksExternosNoNavegador(janela) {
   });
 }
 
-function criarMenu(janela) {
-  return Menu.buildFromTemplate([
+function criarMenu(janela, preferencias) {
+  const menu = Menu.buildFromTemplate([
     {
       label: TEXTOS.nomeApp,
       submenu: [
@@ -134,9 +135,21 @@ function criarMenu(janela) {
             else janela.webContents.reload();
           },
         },
+        {
+          id: "recados",
+          type: "checkbox",
+          label: TEXTOS.recadosSobreATela,
+          checked: preferencias.recadosLigados(),
+          visible: TEM_RECADOS_NA_TELA,
+          click: () => preferencias.alternarRecados(),
+        },
         { type: "separator" },
         { label: TEXTOS.sair, accelerator: "CmdOrCtrl+Q", click: () => app.quit() },
       ],
     },
   ]);
+  // A opção também muda pela bandeja.
+  const opcao = menu.getMenuItemById("recados");
+  preferencias.aoMudarRecados(() => (opcao.checked = preferencias.recadosLigados()));
+  return menu;
 }
