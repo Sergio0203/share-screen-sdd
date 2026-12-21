@@ -104,3 +104,26 @@ test("parar sem ter começado só avisa o app", () => {
   som.parar();
   assert.equal(parado, 1);
 });
+
+test("se o áudio da página falhar, o app é avisado e nada fica montado", async () => {
+  const { registro, criarContexto } = audioFalso();
+  const avisos = [];
+  const ponte = {
+    somDaTela: async () => true,
+    pararSomDaTela: () => avisos.push("parar"),
+    somFalhou: () => avisos.push("falhou"),
+  };
+  const som = criarSomDoDesktop(ponte, {
+    criarContexto: () => ({
+      ...criarContexto(),
+      audioWorklet: {
+        addModule: async () => {
+          throw new Error("sem worklet");
+        },
+      },
+    }),
+  });
+  assert.equal(await som.iniciar(), null);
+  assert.deepEqual(avisos, ["falhou"]);
+  assert.equal(registro.ligado, null);
+});

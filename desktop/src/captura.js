@@ -23,6 +23,8 @@ export function configurarCaptura(janelaPrincipal, preferencias, somWindows = nu
   let seletorAberto = false;
 
   session.defaultSession.setDisplayMediaRequestHandler(async (pedido, callback) => {
+    // O som que um pedido anterior deixou pendente não vale para este (escolha nova no seletor).
+    somWindows?.descartarPendente();
     // Só o site pede captura; um segundo pedido com o seletor aberto é recusado.
     if (!ehDoSite(pedido.securityOrigin, ENDERECO_SITE) || seletorAberto) {
       callback(null);

@@ -9,6 +9,7 @@ export function criarPonteDesktop(ponte = globalThis.telaoDesktop) {
       aoPedirAlternarMicrofone() {},
       somDaTela: async () => false,
       pararSomDaTela() {},
+      somFalhou() {},
     };
   }
   return {
@@ -19,5 +20,7 @@ export function criarPonteDesktop(ponte = globalThis.telaoDesktop) {
     // Som da tela captado pelo app no Windows (research §15): true = o PCM vai chegar em aoReceber.
     somDaTela: async (aoReceber) => (await ponte.somDaTela?.(aoReceber)) === true,
     pararSomDaTela: () => ponte.pararSomDaTela?.(),
+    // A faixa não pôde ser montada: o app para a captura e mostra o aviso (FR-007a).
+    somFalhou: () => ponte.somFalhou?.(),
   };
 }

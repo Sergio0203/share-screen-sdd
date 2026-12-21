@@ -31,3 +31,25 @@ export function alvoDoSom({ idFonte, pidDoApp, pidDaJanela }) {
   if (!pidValido(pidDaJanela) || pidDaJanela === pidDoApp) return null;
   return { modo: "incluir", pid: pidDaJanela };
 }
+
+// Alvo do som escolhido no seletor, à espera de a página pedir o som. Cada pedido de captura
+// começa descartando o anterior: se o compartilhamento anterior falhou depois do seletor e a
+// página nunca pediu o som, ele não pode valer para o próximo (em que a pessoa pode ter
+// desmarcado "Compartilhar o som do computador").
+export function criarSomPendente() {
+  let alvo = null;
+  return {
+    guardar(novo) {
+      alvo = novo;
+    },
+    descartar() {
+      alvo = null;
+    },
+    // Entrega o alvo uma vez só.
+    retirar() {
+      const entregue = alvo;
+      alvo = null;
+      return entregue;
+    },
+  };
+}

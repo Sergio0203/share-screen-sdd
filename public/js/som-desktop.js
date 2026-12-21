@@ -70,7 +70,10 @@ export function criarSomDoDesktop(ponte, { criarContexto = criarContextoReal } =
       processador.connect(destino);
       return destino.stream.getAudioTracks()[0] ?? null;
     } catch {
-      parar();
+      // A captura já começou no app: sem a faixa, o compartilhamento ficaria mudo sem aviso.
+      ativo = false;
+      ponte.somFalhou?.();
+      desmontar();
       return null;
     }
   }

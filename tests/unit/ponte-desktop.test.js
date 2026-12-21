@@ -43,6 +43,7 @@ test("no navegador, o som da tela responde que não há som", async () => {
   const ponte = criarPonteDesktop(undefined);
   assert.equal(await ponte.somDaTela(() => {}), false);
   ponte.pararSomDaTela();
+  ponte.somFalhou();
 });
 
 test("dentro do app, o som da tela repassa a função e a parada", async () => {
@@ -61,4 +62,22 @@ test("dentro do app, o som da tela repassa a função e a parada", async () => {
   assert.equal(await ponte.somDaTela(funcao), true);
   ponte.pararSomDaTela();
   assert.deepEqual(chamadas, [["som", funcao], ["parar"]]);
+});
+
+test("fora do Windows a ponte do app não tem som: o site recebe que não há som", async () => {
+  const ponte = criarPonteDesktop({
+    informarSala() {},
+    informarMicrofone() {},
+    aoPedirAlternarMicrofone() {},
+  });
+  assert.equal(await ponte.somDaTela(() => {}), false);
+  ponte.pararSomDaTela();
+  ponte.somFalhou();
+});
+
+test("dentro do app no Windows, a falha da faixa chega ao app", () => {
+  let falhas = 0;
+  const ponte = criarPonteDesktop({ somFalhou: () => falhas++ });
+  ponte.somFalhou();
+  assert.equal(falhas, 1);
 });

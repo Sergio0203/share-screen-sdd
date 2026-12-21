@@ -18,18 +18,20 @@ if (argumento && location.origin === origemDoSite()) {
   // Só a última função registrada é chamada: o site registra uma por sala.
   let alternarMicrofone = null;
   ipcRenderer.on("telao:alternar-microfone", () => alternarMicrofone?.());
-  // Som da tela captado no Windows (research §15): PCM do processo principal para o site.
-  let receberSom = null;
-  ipcRenderer.on("telao:som-pcm", (_evento, pcm) => receberSom?.(pcm));
+  const ponte = {
+    informarSala: (naSala) => ipcRenderer.send("telao:sala", naSala === true),
+    informarMicrofone: (ligado) => ipcRenderer.send("telao:microfone", ligado === true),
+    aoPedirAlternarMicrofone: (funcao) => {
+      alternarMicrofone = typeof funcao === "function" ? funcao : null;
+    },
+  };
 
-  contextBridge.exposeInMainWorld(
-    "telaoDesktop",
-    Object.freeze({
-      informarSala: (naSala) => ipcRenderer.send("telao:sala", naSala === true),
-      informarMicrofone: (ligado) => ipcRenderer.send("telao:microfone", ligado === true),
-      aoPedirAlternarMicrofone: (funcao) => {
-        alternarMicrofone = typeof funcao === "function" ? funcao : null;
-      },
+  // Som da tela captado no Windows (research §15): PCM do processo principal para o site. Só
+  // existe no Windows; nos demais o site recebe "sem som" (ponte-desktop.js).
+  if (process.platform === "win32") {
+    let receberSom = null;
+    ipcRenderer.on("telao:som-pcm", (_evento, pcm) => receberSom?.(pcm));
+    Object.assign(ponte, {
       somDaTela: (aoReceber) => {
         receberSom = typeof aoReceber === "function" ? aoReceber : null;
         return ipcRenderer.invoke("telao:som-iniciar");
@@ -38,6 +40,13 @@ if (argumento && location.origin === origemDoSite()) {
         receberSom = null;
         ipcRenderer.send("telao:som-parar");
       },
-    }),
-  );
+      // A captura começou, mas o site não conseguiu montar a faixa (FR-007a).
+      somFalhou: () => {
+        receberSom = null;
+        ipcRenderer.send("telao:som-falhou");
+      },
+    });
+  }
+
+  contextBridge.exposeInMainWorld("telaoDesktop", Object.freeze(ponte));
 }

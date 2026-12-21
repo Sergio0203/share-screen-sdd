@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { podeCompartilharSom } from "../../../desktop/src/logica/captura.js";
 import {
   alvoDoSom,
+  criarSomPendente,
   hwndDaFonte,
   regraDoSomWindows,
 } from "../../../desktop/src/logica/som-windows.js";
@@ -70,4 +71,21 @@ test("janela sem PID, ou do próprio Telão, ou fonte desconhecida: sem alvo", (
     assert.equal(alvoDoSom({ idFonte: "window:1:0", pidDoApp: 4100, pidDaJanela }), null);
   }
   assert.equal(alvoDoSom({ idFonte: "tab:1", pidDoApp: 4100, pidDaJanela: 7720 }), null);
+});
+
+test("o som pendente é entregue uma vez só", () => {
+  const pendente = criarSomPendente();
+  const alvo = { modo: "incluir", pid: 7720 };
+  pendente.guardar(alvo);
+  assert.equal(pendente.retirar(), alvo);
+  assert.equal(pendente.retirar(), null);
+});
+
+test("um pedido novo descarta o som que o anterior deixou e a página nunca pediu", () => {
+  const pendente = criarSomPendente();
+  // 1º pedido: som marcado, mas o getDisplayMedia falhou depois do seletor (ex.: NotReadableError).
+  pendente.guardar({ modo: "excluir", pid: 4100 });
+  // 2º pedido: o tratador começa descartando; a pessoa desmarcou o som, nada é guardado.
+  pendente.descartar();
+  assert.equal(pendente.retirar(), null);
 });

@@ -3,7 +3,7 @@
 // GetWindowThreadProcessId (koffi). O PCM vai para a página, que o publica como o som da tela
 // (public/js/som-desktop.js). Só é carregado no Windows.
 import { app, ipcMain, Notification } from "electron";
-import { alvoDoSom, hwndDaFonte } from "./logica/som-windows.js";
+import { alvoDoSom, criarSomPendente, hwndDaFonte } from "./logica/som-windows.js";
 import { TEXTOS } from "./textos.js";
 
 let nativos = null;
@@ -39,11 +39,11 @@ function avisarSemSom(erro) {
 
 export function configurarSomWindows(janelaPrincipal) {
   // Alvo escolhido no seletor, à espera de a página pedir o som (telao:som-iniciar).
-  let pendente = null;
+  const pendente = criarSomPendente();
   let captura = null;
 
   function parar() {
-    pendente = null;
+    pendente.descartar();
     if (!captura) return;
     try {
       captura.stop();
@@ -60,9 +60,9 @@ export function configurarSomWindows(janelaPrincipal) {
   }
 
   ipcMain.handle("telao:som-iniciar", async (evento) => {
-    if (!daJanela(evento) || !pendente) return false;
-    const alvo = pendente;
-    pendente = null;
+    if (!daJanela(evento)) return false;
+    const alvo = pendente.retirar();
+    if (!alvo) return false;
     try {
       const { LoopbackCapture } = await carregarNativos();
       captura = new LoopbackCapture();
@@ -77,6 +77,12 @@ export function configurarSomWindows(janelaPrincipal) {
   });
   ipcMain.on("telao:som-parar", (evento) => {
     if (daJanela(evento)) parar();
+  });
+  // A página não conseguiu montar a faixa de som: para a captura e avisa (FR-007a).
+  ipcMain.on("telao:som-falhou", (evento) => {
+    if (!daJanela(evento)) return;
+    parar();
+    avisarSemSom(new Error("A página não montou a faixa de som"));
   });
 
   // Outra página, janela fechada ou app saindo: nada de captura sobrando.
@@ -96,11 +102,11 @@ export function configurarSomWindows(janelaPrincipal) {
         pidDaJanela: hwnd ? pidDaJanela(hwnd) : null,
       });
       if (!alvo) throw new Error(`Sem processo para o som de ${idFonte}`);
-      pendente = alvo;
+      pendente.guardar(alvo);
     } catch (erro) {
       avisarSemSom(erro);
     }
   }
 
-  return { prepararSom };
+  return { prepararSom, descartarPendente: () => pendente.descartar() };
 }
