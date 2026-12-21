@@ -41,8 +41,8 @@ Canais: telao:recados, telao:recados-pronta, telao:recados-mostrar
 
 **Purpose**: versão e texto novos
 
-- [ ] T001 [P] Subir `version` para `1.2.0` em `desktop/package.json` e `desktop/package-lock.json` (`npm version 1.2.0 --no-git-tag-version` dentro de `desktop/`)
-- [ ] T002 [P] Adicionar `recadosSobreATela: "Mostrar recados sobre a minha tela"` a `desktop/src/textos.js`
+- [X] T001 [P] Subir `version` para `1.2.0` em `desktop/package.json` e `desktop/package-lock.json` (`npm version 1.2.0 --no-git-tag-version` dentro de `desktop/`)
+- [X] T002 [P] Adicionar `recadosSobreATela: "Mostrar recados sobre a minha tela"` a `desktop/src/textos.js`
 
 ---
 
