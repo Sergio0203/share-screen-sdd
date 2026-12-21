@@ -12,6 +12,7 @@ import { QUALIDADES, descreverQualidadeAtiva, qualidadePorId } from "./qualidade
 import { classificarErroCaptura, classificarErroCompartilhamento } from "./midia-regras.js";
 import { criarIcone } from "./icones.js";
 import { criarPonteDesktop } from "./ponte-desktop.js";
+import { recadosParaATelaReal } from "./recados-tela-real.js";
 import { ENDERECO_DOWNLOADS, deveMostrarBaixarApp } from "./baixar-app.js";
 import { criarSomDoDesktop } from "./som-desktop.js";
 import {
@@ -544,6 +545,11 @@ function mostrarTelaSala(idSala, nome) {
     if (estado === "conectada") limparMensagemSeFor(TEXTOS.midiaIndisponivel);
   }
 
+  // T12: dentro do app, os recados dos outros aparecem também sobre a tela real de quem transmite.
+  // Direto no evento, sem timer: a página pode estar escondida na bandeja.
+  const informarRecadosAoApp = () =>
+    ponteDesktop.informarRecados(recadosParaATelaReal(ultimosRecados, idProprio, compartilhando));
+
   const tela = criarBotaoDispositivo(TELA, {
     classe: "compartilhar",
     ligar: async () => {
@@ -559,6 +565,7 @@ function mostrarTelaSala(idSala, nome) {
           ? { tipo: "tela", compartilhando: true, som: resultado.som }
           : { tipo: "tela", compartilhando: false },
       );
+      informarRecadosAoApp();
       atualizarTela();
     },
   });
@@ -649,6 +656,7 @@ function mostrarTelaSala(idSala, nome) {
     aoReceberRecados(lista) {
       ultimosRecados = lista;
       areaTela.mostrarRecados(lista, idProprio);
+      informarRecadosAoApp();
     },
   });
 

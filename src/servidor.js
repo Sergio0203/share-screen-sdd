@@ -100,6 +100,9 @@ export function criarServidor({
       conexao.vivo = false;
       conexao.ping();
     }
+    // T12: a renovação deixa o app desktop perceber uma queda silenciosa e tirar os recados da tela
+    // de quem transmite (specs/012-recado-sobre-a-tela/research.md §7).
+    for (const idSala of registro.salasComRecados()) enviarRecados(registro, idSala);
   }, intervaloPingMs);
   verificacao.unref();
 

@@ -10,6 +10,7 @@ export function criarPonteDesktop(ponte = globalThis.telaoDesktop) {
       somDaTela: async () => false,
       pararSomDaTela() {},
       somFalhou() {},
+      informarRecados() {},
     };
   }
   return {
@@ -22,5 +23,7 @@ export function criarPonteDesktop(ponte = globalThis.telaoDesktop) {
     pararSomDaTela: () => ponte.pararSomDaTela?.(),
     // A faixa não pôde ser montada: o app para a captura e mostra o aviso (FR-007a).
     somFalhou: () => ponte.somFalhou?.(),
+    // Recados sobre a tela real de quem transmite (T12). O app até a 1.1.0 não tem a função.
+    informarRecados: (lista) => ponte.informarRecados?.(lista),
   };
 }

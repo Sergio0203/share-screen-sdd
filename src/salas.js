@@ -309,6 +309,11 @@ export function criarRegistroSalas({
     removerRecados(sala, (r) => r === recado);
   }
 
+  // Salas com recado na tela: a lista delas é reenviada de tempos em tempos (T12).
+  function salasComRecados() {
+    return [...salas].filter(([, sala]) => sala.recados.size > 0).map(([idSala]) => idSala);
+  }
+
   // O nome vem do servidor (não de quem escreveu a mensagem); o prazo interno não sai daqui.
   function listarRecados(idSala) {
     const sala = salas.get(idSala);
@@ -367,6 +372,7 @@ export function criarRegistroSalas({
     moverRecado,
     apagarRecado,
     listarRecados,
+    salasComRecados,
   };
 }
 
