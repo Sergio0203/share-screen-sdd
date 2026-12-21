@@ -41,14 +41,30 @@ Vem de `desktopCapturer.getSources`; `agruparFontes(fontes, idPropria)` devolve
 ## Escolha no seletor
 
 `{ id: string, comSom: boolean } | null` (`null` = cancelou). `somPermitido` vem de
-`podeCompartilharSom({ plataforma, versaoSistema })`, regra fixada pela verificação do eco
-(research §4; decisão D1). `respostaDaCaptura({ plataforma, somPermitido, escolha })` decide o que
+`podeCompartilharSom({ plataforma, versaoSistema, regra })`, com a regra do ponto único
+`SOM_DO_COMPUTADOR_WINDOWS` (research §15).
+
+### Regra do som no Windows
+
+`regraDoSomWindows(variavel)` → `{ permitido, modo, buildMinimo }`:
+
+| `TELAO_SOM_WINDOWS` | Regra |
+|---|---|
+| ausente ou `processo` | `{ permitido: true, modo: "processo", buildMinimo: 19041 }` (padrão) |
+| `loopback` | `{ permitido: true, modo: "loopback", buildMinimo: 19041 }` (plano B) |
+| `nenhum` | `{ permitido: false, modo: "nenhum", buildMinimo: 0 }` |
+| outro valor | o padrão |
+
+`alvoDoSom({ idFonte, pidDoApp, pidDaJanela })` → `{ modo: "excluir", pid: pidDoApp }` para
+`screen:…`; `{ modo: "incluir", pid: pidDaJanela }` para `window:…` com PID válido; `null` sem
+PID. `hwndDaFonte(idFonte)` → o HWND (número) de `window:<HWND>:<n>`, ou `null`. `respostaDaCaptura({ plataforma, somPermitido, escolha })` decide o que
 o app responde ao pedido de captura:
 
 | Situação | Resposta |
 |---|---|
 | `escolha = null` | nada (cancelamento) |
-| Windows, `somPermitido` e `comSom` | vídeo da fonte + som do computador |
+| Windows, `somPermitido`, `comSom`, modo `processo` | só vídeo da fonte; o som fica pendente para `somDaTela` (`alvoDoSom`) |
+| Windows, `somPermitido`, `comSom`, modo `loopback` | vídeo da fonte + `audio: "loopback"` |
 | Windows sem `somPermitido` ou sem `comSom`, ou Linux | só vídeo da fonte |
 
 No seletor, a caixa "Compartilhar o som do computador" só aparece com `somPermitido`; no Windows

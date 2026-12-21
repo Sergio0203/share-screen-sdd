@@ -34,9 +34,10 @@ Janela modal local `desktop/src/seletor/seletor.html`:
   item: miniatura (ou ícone da janela, se não houver miniatura) e nome. Nome de tela: `Tela
   inteira` [`telaInteira`] quando há uma só, `Tela 1`, `Tela 2`… [`telaNumero(n)`] quando há
   várias.
-- Windows onde o som é permitido (`podeCompartilharSom`): caixa de marcar `Compartilhar o som do
-  computador` [`compartilharSom`], marcada.
-- Windows onde o som não é permitido: sem a caixa; aviso [`avisoWindowsSemSom`] `Neste computador,
+- Windows 10 versão 2004 (build 19041) ou mais novo (`podeCompartilharSom`, research §15): caixa de
+  marcar `Compartilhar o som do computador` [`compartilharSom`], marcada. Da janela vai só o som do
+  programa; da tela, o som do computador sem o Telão.
+- Windows anterior: sem a caixa; aviso [`avisoWindowsSemSom`] `Neste computador,
   o som não pode ir junto com a tela sem repetir as vozes da sala. Só a imagem será
   compartilhada.`
 - Linux (X11): aviso [`avisoLinuxSemSom`] `No Linux, o som do computador não vai junto com a tela.`
@@ -81,6 +82,8 @@ Título sempre [`nomeApp`].
   [`microfoneDesligado`].
 - Primeira vez que a janela é fechada numa sala (FR-014) [`avisoBandeja`]: `O Telão continua
   aberto na bandeja. Para sair, use 'Sair' no ícone.`
+- Som que não pôde ser captado (FR-007a) [`somNaoCaptado`]: `Não foi possível levar o som junto.
+  Só a imagem está sendo compartilhada.`
 
 ## Caixas de mensagem
 

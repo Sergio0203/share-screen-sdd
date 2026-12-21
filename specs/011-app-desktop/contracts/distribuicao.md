@@ -20,7 +20,9 @@ Research: [§11](../research.md#11-versão-nova-do-app-fr-020) e
   `npx electron-builder --publish never` em `desktop/`; artefatos enviados com
   `actions/upload-artifact`, com um padrão por linha no `path` (`desktop/dist/Telao-*.exe`,
   `desktop/dist/Telao-*.AppImage`, `desktop/dist/Telao-*.deb`; o upload não expande `{}`) e
-  `if-no-files-found: ignore` (cada sistema gera só os seus).
+  `if-no-files-found: ignore` (cada sistema gera só os seus). No Windows, um passo depois do build
+  confere se os binários prontos do `loopback-capture` e do `koffi` estão em
+  `win-unpacked/resources/app.asar.unpacked` (research §15); nada é compilado.
 - Job `publicar` (só em tag, depois de `construir`): `actions/checkout` (o `gh` e as notas precisam
   do repositório), `actions/download-artifact` e
   `gh release create desktop-vX.Y.Z --title "Telão X.Y.Z" --notes-file desktop/NOTAS-DA-VERSAO.md`
@@ -37,8 +39,8 @@ Research: [§11](../research.md#11-versão-nova-do-app-fr-020) e
 | Debian, Ubuntu e derivadas | `Telao-X.Y.Z-Linux-Debian-Ubuntu.deb` |
 
 Página de downloads = página da release no GitHub, com o texto de `desktop/NOTAS-DA-VERSAO.md`
-(pt-BR, FR-019): qual baixar, aviso "editor desconhecido" e como continuar, som do computador no
-Windows só onde o sistema permitir, Linux sem som do computador, Wayland com o seletor do sistema
+(pt-BR, FR-019): qual baixar, aviso "editor desconhecido" e como continuar, som no Windows
+"como o Discord" a partir do Windows 10 versão 2004 (antes, só a imagem), Linux sem som do computador, Wayland com o seletor do sistema
 e atalho que pode não funcionar em segundo plano, permissão de execução do `.AppImage`.
 
 ## Verificação de versão nova (no app)

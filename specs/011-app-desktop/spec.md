@@ -37,12 +37,21 @@ sistema; no Windows, sem certificado, o SmartScreen avisa 'editor desconhecido' 
 
 - Q: E se o Windows não permitir tirar o som do próprio Telão da captura do som do computador? →
   A: Nesse computador a opção "Compartilhar o som do computador" não aparece, a imagem vai sozinha
-  e o seletor mostra um aviso em pt-BR; FR-007 e SC-005 valem onde o sistema permitir.
+  e o seletor mostra um aviso em pt-BR; FR-007 e SC-005 valem onde o sistema permitir. *(Substituída
+  pela sessão "como o Discord", abaixo.)*
 - Q: A mesma pessoa no app e no navegador, na mesma sala, conta como quem? → A: Como duas pessoas
   diferentes: o app tem armazenamento próprio, separado do navegador.
 - Q: E o atalho global no Linux com Wayland, que pode não funcionar em segundo plano? → A: Na
   primeira vez, o app avisa que o atalho pode não funcionar em segundo plano; se o atalho não puder
   ser ativado, vale o aviso do FR-011, com texto que não afirma a causa.
+
+### Session 2026-12-21 (som do Windows "como o Discord")
+
+- Q: O som do computador no Windows deve funcionar sempre, sem eco, como no Discord? → A: Sim.
+  Ao compartilhar uma janela, vai só o som daquele programa (e dos processos que ele abriu); ao
+  compartilhar a tela inteira, vai o som do computador sem o som do próprio Telão (as vozes da
+  sala). Só no Windows anterior ao 10 versão 2004 a opção some e vale o aviso de antes. Substitui
+  a resposta "FR-007 e SC-005 valem onde o sistema permitir"; o Linux não muda.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -105,16 +114,17 @@ Publicar uma mudança visível no site e reabrir o app: a mudança aparece sem r
 
 Na sala, a pessoa clica em "Compartilhar tela" no app. Em vez da janela genérica do navegador, abre
 o seletor do Telão, com miniaturas de cada tela e de cada janela aberta, com o nome de cada uma. Ela
-escolhe uma e o compartilhamento começa como no site. No Windows, o som do computador (o jogo, o
-vídeo) vai junto com a imagem.
+escolhe uma e o compartilhamento começa como no site. No Windows, o som vai junto com a imagem,
+como no Discord: da janela, só o som daquele programa; da tela inteira, o som do computador sem as
+vozes da sala.
 
 **Why this priority**: é o principal motivo para instalar o app: escolher com clareza o que vai
 aparecer para os amigos e compartilhar o som do jogo, que o navegador nem sempre permite.
 
 **Independent Test**: no app em Windows, com duas janelas abertas e um vídeo tocando, clicar em
 "Compartilhar tela"; conferir as miniaturas e os nomes; escolher a tela inteira; do outro lado,
-ver a tela e ouvir o som do vídeo (onde o Windows permitir, ver cenário 5). Repetir escolhendo
-uma janela. No Linux, repetir e conferir o aviso de que o som não vai junto.
+ver a tela e ouvir o som do vídeo, sem ouvir a própria voz de volta. Repetir escolhendo a janela
+do vídeo: vai só o som dela. No Linux, repetir e conferir o aviso de que o som não vai junto.
 
 **Acceptance Scenarios**:
 
@@ -126,11 +136,13 @@ uma janela. No Linux, repetir e conferir o aviso de que o som não vai junto.
    qualidade escolhida.
 3. **Given** o seletor aberto, **When** a pessoa clica em "Cancelar" ou fecha o seletor, **Then**
    nada é compartilhado e nenhuma mensagem de erro aparece (como T05).
-4. **Given** o app num Windows que permite tirar o som do próprio Telão da captura, **When** a
-   pessoa marca "Compartilhar o som do computador" (marcado por padrão) e compartilha, **Then** quem
-   assiste ouve o som do computador junto com a imagem, e quem compartilha não ouve o próprio som
-   de volta nem a voz dos amigos repetida para eles.
-5. **Given** o app num Windows que não permite tirar o som do próprio Telão da captura, **When** o
+4. **Given** o app no Windows 10 versão 2004 ou mais novo, **When** a pessoa escolhe uma
+   **janela** com "Compartilhar o som do computador" marcado (marcado por padrão), **Then** quem
+   assiste ouve só o som daquele programa junto com a imagem, e ninguém ouve a própria voz de volta.
+4a. **Given** o mesmo Windows, **When** a pessoa escolhe uma **tela inteira** com a opção marcada,
+   **Then** quem assiste ouve o som do computador sem o som do próprio Telão (as vozes da sala), e
+   ninguém ouve a própria voz de volta.
+5. **Given** o app num Windows anterior ao 10 versão 2004, **When** o
    seletor é exibido, **Then** a opção "Compartilhar o som do computador" não aparece, o seletor
    mostra "Neste computador, o som não pode ir junto com a tela sem repetir as vozes da sala. Só a
    imagem será compartilhada." e o compartilhamento segue só com a imagem.
@@ -219,6 +231,9 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
   o seletor do sistema): mesmo comportamento do cancelamento (T05), sem erro.
 - **Site atualizado com a pessoa dentro de uma sala**: a versão nova só aparece quando a pessoa
   recarrega ou reabre o app; nada é recarregado no meio da conversa.
+- **Som que não pôde ser captado** (ex.: o programa da janela toca o som por outro processo, que
+  não é dele, ou a captura falha): a imagem é compartilhada mesmo assim e o app avisa "Não foi
+  possível levar o som junto. Só a imagem está sendo compartilhada." (FR-007a).
 - **Link externo dentro do site**: abre no navegador padrão, não dentro do app.
 - **Abrir o app duas vezes**: a segunda tentativa só traz a janela já aberta para a frente.
 - **Página de downloads**: cada instalador tem no nome o sistema a que se destina, e o texto da
@@ -247,12 +262,16 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 - **FR-006**: Ao compartilhar pelo app, o app MUST mostrar o seletor próprio "Escolha o que
   compartilhar", com as telas e as janelas abertas, cada uma com miniatura e nome, e os botões
   "Compartilhar" e "Cancelar"; cancelar MUST NOT compartilhar nada nem mostrar erro.
-- **FR-007**: No Windows, onde o sistema permitir tirar o som do próprio Telão da captura, o
-  seletor MUST ter a opção "Compartilhar o som do computador", marcada por padrão; marcada, o som do
-  computador MUST ir junto com a imagem para quem assiste, sem que quem compartilha ouça o próprio
-  som de volta e sem repetir para a sala a voz das outras pessoas. Onde o sistema não permitir, a
-  opção MUST NOT aparecer, o seletor MUST mostrar "Neste computador, o som não pode ir junto com a
+- **FR-007**: No Windows 10 versão 2004 (build 19041) ou mais novo, o seletor MUST ter a opção
+  "Compartilhar o som do computador", marcada por padrão. Marcada, ao compartilhar uma **janela**,
+  MUST ir só o som do programa dono dela (e dos processos que ele abriu); ao compartilhar uma
+  **tela inteira**, MUST ir o som do computador sem o som do próprio Telão. Em nenhum caso a voz das
+  outras pessoas da sala MUST voltar para elas, nem quem compartilha MUST ouvir o próprio som de
+  volta. No Windows anterior a essa versão, a opção MUST NOT aparecer, o seletor MUST mostrar "Neste computador, o som não pode ir junto com a
   tela sem repetir as vozes da sala. Só a imagem será compartilhada." e só a imagem MUST ir.
+- **FR-007a**: Se o som escolhido não puder ser captado, o compartilhamento MUST seguir só com a
+  imagem e o app MUST avisar "Não foi possível levar o som junto. Só a imagem está sendo
+  compartilhada." (notificação do sistema).
 - **FR-008**: No Linux (X11), o seletor MUST avisar "No Linux, o som do computador não vai junto com a
   tela." e compartilhar só a imagem.
 - **FR-009**: No Linux com Wayland, a escolha MUST ser feita pelo seletor do próprio sistema, só
@@ -288,7 +307,8 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
   MUST NOT ganhar página nova para isso.
 - **FR-019**: A página de downloads (página de versões do repositório) MUST explicar em pt-BR, antes do download, as limitações
   conhecidas: no Windows, o aviso de "editor desconhecido" na instalação e como continuar, e que
-  o som do computador só vai junto onde o Windows permitir tirar o som do próprio Telão; no Linux,
+  o som vai junto no Windows 10 versão 2004 ou mais novo (da janela, só o som do programa; da tela,
+  sem as vozes da sala); no Linux,
   que o som do computador não vai junto e que, no Wayland, a escolha da tela é feita pela janela do
   próprio Linux e o atalho Ctrl+Shift+M pode não funcionar com o Telão em segundo plano.
 - **FR-020**: Ao abrir, se houver versão do app mais nova que a instalada, o app MUST mostrar "Há
@@ -320,10 +340,11 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 - **SC-003**: Uma mudança publicada no site aparece no app na próxima abertura em 100% dos casos,
   sem reinstalar.
 - **SC-004**: O seletor abre em até 2 s e mostra 100% das telas e janelas visíveis abertas.
-- **SC-005**: No Windows, onde o sistema permitir tirar o som do próprio Telão da captura,
-  compartilhando com o som do computador, quem assiste ouve o som em 100% dos testes, e quem
-  compartilha não ouve eco da própria voz nem do som compartilhado; onde não permitir, 100% dos
-  compartilhamentos saem só com a imagem e com o aviso do FR-007.
+- **SC-005**: No Windows 10 versão 2004 ou mais novo, compartilhando com o som (janela ou tela
+  inteira), quem assiste ouve o som em 100% dos testes, ninguém ouve a própria voz de volta e quem
+  compartilha não ouve eco do som compartilhado; compartilhando uma janela, os outros sons do
+  computador não vão junto; no Windows anterior, 100% dos compartilhamentos saem só com a imagem e
+  com o aviso do FR-007.
 - **SC-006**: O atalho muda o microfone em até 1 s em 100% das tentativas com o app em segundo
   plano, inclusive com um jogo em tela cheia.
 - **SC-007**: A cada nova versão do app, os três instaladores ficam disponíveis para download sem
@@ -343,9 +364,10 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 - No Linux não há som do computador no compartilhamento; no Wayland, a escolha da tela é do
   sistema e o atalho global pode não funcionar com o app em segundo plano. São limitações aceitas e
   comunicadas (FR-008, FR-009, FR-011a, FR-019).
-- No Windows, o som do computador só vai junto onde o sistema permitir tirar da captura o som do
-  próprio Telão (as vozes da sala); onde não permitir, vai só a imagem, com aviso (FR-007). É uma
-  limitação aceita e comunicada nas notas da versão.
+- No Windows, o som vai junto como no Discord a partir do Windows 10 versão 2004, que é quando o
+  sistema passou a deixar captar o som por programa; antes disso vai só a imagem, com aviso
+  (FR-007). Um programa que toca o som por outro processo, que não é dele, pode ficar sem som ao
+  compartilhar a janela (FR-007a); a tela inteira leva o som dele.
 - O app e o navegador têm armazenamentos separados: a mesma pessoa no app e no navegador conta
   como duas pessoas na sala.
 - O app não se atualiza sozinho: as telas vêm do site (sempre atuais); uma versão nova do próprio

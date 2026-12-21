@@ -224,6 +224,35 @@ numa sala, ambiente sem bandeja.
 
 ---
 
+## Phase 8: Som do Windows "como o Discord" (US2, FR-007, FR-007a, SC-005; 2026-12-21)
+
+**Goal**: no Windows 10 2004+, da janela vai só o som do programa e da tela inteira vai o som do
+computador sem o Telão, por captura de som por processo (research §15).
+
+**Independent Test**: roteiro manual §1.2 e §2 (janela de vídeo, tela inteira, Windows sem
+suporte); `npm test` cobre as regras puras.
+
+### Tests ⚠️
+
+- [ ] T054 [P] [US2] Testes em `tests/unit/desktop/som-windows.test.js`: `regraDoSomWindows` (ausente/`processo` → `{ permitido: true, modo: "processo", buildMinimo: 19041 }`; `loopback` → modo `loopback`; `nenhum` → `permitido: false`; valor desconhecido → padrão); `hwndDaFonte` (`"window:132456:0"` → `132456`; `"screen:0:0"`, `"window:abc:0"`, `""` → `null`); `alvoDoSom` (tela → excluir `pidDoApp`; janela com PID → incluir; janela com PID 0/ausente → `null`; id desconhecido → `null`); `podeCompartilharSom` com a regra nova: build 19041 sim, 18363 não
+- [ ] T055 [P] [US2] Testes em `tests/unit/som-desktop.test.js` para `pcm16ParaCanais` (separa esquerdo/direito, escala −32768…32767 para −1…~1, buffer vazio e quadro incompleto) e `criarSomDoDesktop` com ponte e fábrica de áudio falsas (sem som → `null`; com som → faixa e PCM repassado; `parar` chama `pararSomDaTela` e fecha o contexto)
+- [ ] T056 [P] [US2] Testes em `tests/unit/ponte-desktop.test.js` para `somDaTela`/`pararSomDaTela` (sem ponte → `false`/nada) e em `tests/unit/midia.test.js`: tela sem som pede `somExtraDaTela` e publica a faixa como `FONTES.somTela`; tela com som não pede; parar chama `aoPararTela`
+
+### Implementation
+
+- [ ] T057 [P] [US2] `desktop/src/logica/som-windows.js` (`regraDoSomWindows`, `hwndDaFonte`, `alvoDoSom`); `desktop/src/config.js` passa a montar `SOM_DO_COMPUTADOR_WINDOWS` com `regraDoSomWindows(process.env.TELAO_SOM_WINDOWS)`
+- [ ] T058 [P] [US2] `public/js/som-desktop.js` (`pcm16ParaCanais`, `criarSomDoDesktop(ponte, { criarContexto })`) e `public/js/som-desktop-processador.js` (AudioWorkletProcessor `telao-som`: fila de até ~0,25 s, silêncio quando vazia)
+- [ ] T059 [US2] `public/js/ponte-desktop.js` (`somDaTela`, `pararSomDaTela`), `public/js/midia.js` (opções `somExtraDaTela` e `aoPararTela`) e `public/js/app.js` (liga `criarSomDoDesktop(ponteDesktop)` em `criarMidia`)
+- [ ] T060 [US2] `desktop/package.json`: `optionalDependencies` exatas `loopback-capture` 5.0.0 e `koffi` 3.5.1; `build.asarUnpack: ["**/*.node"]` e `build.npmRebuild: false`; atualizar `package-lock.json`
+- [ ] T061 [US2] `desktop/src/som-windows.js`: `pidDaJanela(hwnd)` (koffi + `GetWindowThreadProcessId`), `prepararSom(fonteId)` (guarda o alvo pendente), canais `telao:som-iniciar`/`telao:som-parar` (só do frame principal da janela principal), envio de `telao:som-pcm`, parada em `did-navigate`, `closed` e `will-quit`; falhas → notificação `somNaoCaptado` (FR-007a). Módulos nativos carregados com `import()` só no Windows
+- [ ] T062 [US2] `desktop/src/captura.js`: no modo `processo`, responder só com o vídeo e preparar o som; no modo `loopback`, `audio: "loopback"` como antes. `desktop/src/preload.cjs`: `somDaTela`/`pararSomDaTela`. `desktop/src/janela.js`: `autoplayPolicy: "no-user-gesture-required"`. `desktop/src/textos.js`: `somNaoCaptado`
+- [ ] T063 [US2] `.github/workflows/desktop.yml`: passo no Windows que confere os `.node` do `loopback-capture` e do `koffi` em `dist/win-unpacked/resources/app.asar.unpacked`
+- [ ] T064 [US2] `specs/011-app-desktop/roteiro-teste-manual.md` (som da janela, da tela, Windows sem suporte, plano B, falha), `desktop/NOTAS-DA-VERSAO.md`, `README.md`
+- [ ] T065 Rodar `npm test` e `npm run format:check`
+- [ ] T066 **Manual**: roteiro §1.2 e §2 no Windows 10 22H2 e no Windows 11
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
