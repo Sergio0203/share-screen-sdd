@@ -1,0 +1,78 @@
+{
+  "name": "telao-desktop",
+  "productName": "Telão",
+  "version": "1.0.0",
+  "description": "App desktop do Telão: compartilhe a tela com os amigos, com voz e câmera.",
+  "author": {
+    "name": "Sergio0203",
+    "email": "Sergio0203@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/Sergio0203/share-screen-sdd",
+  "private": true,
+  "type": "module",
+  "main": "src/principal.js",
+  "desktopName": "telao.desktop",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "br.com.sergiocesarjr.telao",
+    "executableName": "telao",
+    "files": [
+      "src/**",
+      "recursos/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "icon": "recursos/icone.png",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Telao-${version}-Windows-instalador.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Telão",
+      "language": "1046"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Network",
+      "maintainer": "Sergio0203 <Sergio0203@users.noreply.github.com>"
+    },
+    "appImage": {
+      "artifactName": "Telao-${version}-Linux.${ext}"
+    },
+    "deb": {
+      "artifactName": "Telao-${version}-Linux-Debian-Ubuntu.${ext}"
+    }
+  }
+}

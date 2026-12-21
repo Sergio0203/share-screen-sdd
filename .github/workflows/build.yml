@@ -3,6 +3,7 @@ name: Build and publish image
 on:
   push:
     branches: [main]
+    paths-ignore: ["desktop/**"]
   workflow_dispatch:
 
 env:
