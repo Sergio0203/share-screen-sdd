@@ -63,8 +63,8 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   3. abre o seletor: uma janela modal local (`desktop/src/seletor/seletor.html`), com preload
      próprio, que recebe os grupos e devolve `{ id, comSom }` ou `null` (Cancelar / fechar);
   4. responde ao pedido: `callback({ video: fonte, audio: <valor registrado no T012> })` no Windows,
-     se `somPermitido` e com "Compartilhar o som do computador" marcado; `callback({ video: fonte })` sem som; `callback({})` ao cancelar
-     (o site recebe `NotAllowedError`, tratado como cancelamento pela T05, sem mensagem).
+     se `somPermitido` e com "Compartilhar o som do computador" marcado; `callback({ video: fonte })` sem som; `callback(null)` ao cancelar
+     (o site recebe `AbortError`, tratado como cancelamento pela T05, sem mensagem; ver o fim do §4).
 - **Sem tratador não há compartilhamento**: no Electron, sem `setDisplayMediaRequestHandler`, todo
   `getDisplayMedia` é recusado (não existe o seletor genérico do Chrome); como o site trata
   `NotAllowedError` como cancelamento, o botão "Compartilhar tela" simplesmente não faria nada.
@@ -116,7 +116,9 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   vão juntos) e então chama `getSources({ types: ["screen"] })`, que abre o seletor do sistema e
   devolve a fonte escolhida (com `"window"` junto, o Chromium pode abrir o portal duas vezes; se o
   portal com `"screen"` não oferecer janelas, isso é anotado no quickstart, passo L). Cancelar no
-  seletor do sistema devolve lista vazia → `callback({})` (edge case "permissão negada").
+  seletor do sistema faz o `getSources` falhar (documentação do Electron 45: no PipeWire ele devolve
+  uma fonte só e rejeita quando a pessoa cancela); lista vazia ou falha → `callback(null)` (edge
+  case "permissão negada").
 - **X11**: seletor do Telão normal, com o aviso de som do Linux.
 
 ## 6. Ícone na bandeja (US4)
@@ -279,3 +281,21 @@ automatizado: ficam no roteiro manual de [quickstart.md](quickstart.md).
 - Mensagens do site que falam do "cadeado ao lado do endereço" (T03/T04) continuam iguais no app
   (FR-002: mesmos textos); no app, permissões de câmera/microfone são liberadas pelo próprio app,
   e o erro só aparece quando o **sistema** nega — caso coberto pelas outras mensagens existentes.
+
+## 14. Desvios na implementação
+
+Registrados durante o `/speckit-implement`. O que depende dos sistemas reais está em
+[roteiro-teste-manual.md](roteiro-teste-manual.md).
+
+- **Cancelar o seletor**: `callback(null)`, não `callback({})` (§4, §5), conforme a documentação
+  do Electron 45.
+- **Som no Windows**: a decisão D1 virou um ponto único, `SOM_DO_COMPUTADOR_WINDOWS` em
+  `desktop/src/config.js` (padrão sem som; a variável `TELAO_SOM_WINDOWS` liga para teste), e
+  `podeCompartilharSom` recebe essa regra como parâmetro (`regra`), além de plataforma e versão.
+- **Wayland**: nenhum `enable-features` no `principal.js` (§7): o portal de atalhos já vem ligado.
+- **Módulos auxiliares** que o plano não listava: `desktop/src/caminhos.js` (caminhos de `src/` e
+  `recursos/`, evita import circular) e `desktop/src/titulo.js` (o título "Telão" não é trocado
+  pelo `<title>` das páginas).
+- **Janela escondida na bandeja**: `backgroundThrottling: false` na janela principal, para a sala
+  não ser freada enquanto a janela está escondida (FR-014).
+- **Preferências**: `carregarPreferencias()` também expõe `atual()`, usado por `avisosDoAtalho`.

@@ -216,11 +216,11 @@ numa sala, ambiente sem bandeja.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T049 [P] Seção "App desktop (Windows e Linux)" no `README.md`: o que o app acrescenta, que é opcional, onde baixar (página de releases), limitações (Windows: aviso de editor desconhecido e som do computador só onde o sistema permitir; Linux: sem som do computador; Wayland: seletor do sistema e atalho que pode não funcionar em segundo plano; app e navegador contam como duas pessoas), como rodar em desenvolvimento (`cd desktop && npm install && npm start`, `TELAO_ENDERECO`) e como publicar uma versão (subir `version` em `desktop/package.json`, criar a tag `desktop-vX.Y.Z`)
-- [ ] T050 [P] Conferir que todo texto do app está em `desktop/src/textos.js` (nenhuma string visível solta em `desktop/src/**/*.js` e `*.html`, nenhum literal `"Telão"` em `.js` fora de `textos.js`) e que as chaves e os textos batem com contracts/ui-desktop.md (FR-021)
-- [ ] T051 Disparar `.github/workflows/desktop.yml` por `workflow_dispatch` e conferir que os dois jobs `construir` geram os três arquivos com os nomes das Constantes, inclusive o `.deb` (SC-007)
-- [ ] T052 Rodar `npm test` e `npm run format:check` na raiz; corrigir o que falhar
-- [ ] T053 Executar o roteiro manual completo do [quickstart.md](quickstart.md) §4 em Windows 10, Windows 11, Linux X11 e Linux Wayland, inclusive "Navegador (SC-008)", e anotar o resultado (e qualquer desvio) no PR
+- [X] T049 [P] Seção "App desktop (Windows e Linux)" no `README.md`: o que o app acrescenta, que é opcional, onde baixar (página de releases), limitações (Windows: aviso de editor desconhecido e som do computador só onde o sistema permitir; Linux: sem som do computador; Wayland: seletor do sistema e atalho que pode não funcionar em segundo plano; app e navegador contam como duas pessoas), como rodar em desenvolvimento (`cd desktop && npm install && npm start`, `TELAO_ENDERECO`) e como publicar uma versão (subir `version` em `desktop/package.json`, criar a tag `desktop-vX.Y.Z`)
+- [X] T050 [P] Conferir que todo texto do app está em `desktop/src/textos.js` (nenhuma string visível solta em `desktop/src/**/*.js` e `*.html`, nenhum literal `"Telão"` em `.js` fora de `textos.js`) e que as chaves e os textos batem com contracts/ui-desktop.md (FR-021)
+- [ ] T051 **Pendente (manual)**: exige push; passo 0 do [roteiro-teste-manual.md](roteiro-teste-manual.md). Disparar `.github/workflows/desktop.yml` por `workflow_dispatch` e conferir que os dois jobs `construir` geram os três arquivos com os nomes das Constantes, inclusive o `.deb` (SC-007)
+- [X] T052 Rodar `npm test` e `npm run format:check` na raiz; corrigir o que falhar
+- [ ] T053 **Pendente (manual)**: seguir o [roteiro-teste-manual.md](roteiro-teste-manual.md). Executar o roteiro manual completo do [quickstart.md](quickstart.md) §4 em Windows 10, Windows 11, Linux X11 e Linux Wayland, inclusive "Navegador (SC-008)", e anotar o resultado (e qualquer desvio) no PR
 
 ---
 
