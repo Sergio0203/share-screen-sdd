@@ -466,6 +466,97 @@ test("a voz recebida toca num <audio>; som bloqueado pelo navegador é avisado",
   assert.deepEqual(bloqueios, [true]);
 });
 
+// ---------- Som de cada pessoa (T13 research §3) ----------
+
+// Guarda os elementos criados e, a cada play(), o volume e o silêncio daquele instante.
+function documentoComSom() {
+  const elementos = [];
+  globalThis.document = {
+    createElement(tag) {
+      const elemento = {
+        tag,
+        srcObject: null,
+        tocadoCom: [],
+        play() {
+          elemento.tocadoCom.push({ volume: elemento.volume, mudo: elemento.muted });
+          return Promise.resolve();
+        },
+        remove() {},
+      };
+      elementos.push(elemento);
+      return elemento;
+    },
+    body: { append() {} },
+  };
+  return elementos;
+}
+
+async function conectadaComSom(somDe) {
+  const elementos = documentoComSom();
+  const salas = [];
+  const midia = criarMidia({
+    criarSala: (opcoes) => salas[salas.push(new SalaFalsa(opcoes)) - 1],
+    ...(somDe && { somDe }),
+  });
+  await midia.conectar("ws://midia.teste", "t");
+  return { midia, sala: salas[0], elementos };
+}
+
+test("voz e som da tela já começam a tocar com o som pedido para cada um", async () => {
+  const pedidos = [];
+  const { sala, elementos } = await conectadaComSom((identidade, tipo) => {
+    pedidos.push([identidade, tipo]);
+    return tipo === "voz" ? { volume: 0.5, mudo: false } : { volume: 0.3, mudo: true };
+  });
+  sala.publicarRemota("b", "microphone");
+  sala.publicarRemota("b", "screen_share_audio");
+  sala.entregar("b", "microphone");
+  sala.entregar("b", "screen_share_audio");
+  assert.deepEqual(pedidos, [
+    ["b", "voz"],
+    ["b", "transmissao"],
+  ]);
+  assert.deepEqual(
+    elementos.map(({ tocadoCom }) => tocadoCom),
+    [[{ volume: 0.5, mudo: false }], [{ volume: 0.3, mudo: true }]],
+  );
+});
+
+test("atualizarSons reaplica o som a quem já toca, sem criar elementos nem mexer em vídeo", async () => {
+  let som = { volume: 1, mudo: false };
+  const { midia, sala, elementos } = await conectadaComSom(() => som);
+  for (const fonte of ["microphone", "screen_share_audio", "screen_share"]) {
+    sala.publicarRemota("b", fonte);
+    sala.entregar("b", fonte);
+  }
+  const [voz, somTela, tela] = elementos;
+  som = { volume: 0.2, mudo: true };
+  midia.atualizarSons();
+  assert.deepEqual([voz.volume, voz.muted], [0.2, true]);
+  assert.deepEqual([somTela.volume, somTela.muted], [0.2, true]);
+  assert.equal(tela.volume, undefined);
+  assert.equal(elementos.length, 3);
+});
+
+test("sem somDe, tudo toca no volume máximo", async () => {
+  const { sala, elementos } = await conectadaComSom();
+  sala.publicarRemota("b", "microphone");
+  sala.entregar("b", "microphone");
+  assert.deepEqual(elementos[0].tocadoCom, [{ volume: 1, mudo: false }]);
+});
+
+test("quem sai e volta com a mesma identidade recebe o som atual, não o antigo", async () => {
+  let som = { volume: 1, mudo: false };
+  const { sala, elementos } = await conectadaComSom(() => som);
+  sala.publicarRemota("b", "screen_share_audio");
+  sala.entregar("b", "screen_share_audio");
+  sala.emitir("participantDisconnected", { identity: "b" });
+  som = { volume: 1, mudo: true };
+  sala.entregar("b", "screen_share_audio");
+  assert.equal(elementos.length, 2);
+  assert.deepEqual(elementos[1].tocadoCom, [{ volume: 1, mudo: true }]);
+});
+
 test("falha ao assinar a mídia de alguém é avisada com a identidade", async () => {
   const { sala, falhas } = await conectada();
   sala().emitir("trackSubscriptionFailed", "TR_x", { identity: "b" });

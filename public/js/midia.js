@@ -12,7 +12,7 @@ import { parametrosDeEnvio, qualidadePorId, restricoesDeCaptura } from "./qualid
 // criada por `criarSala` (em app.js, `new Room(...)` de livekit-client.js), o que deixa este módulo
 // testável sem a biblioteca. Decisões em specs/010-midia-por-servidor/research.md §5–§9 (e, para a
 // captura, specs/003-conversar-por-voz, 004-ativar-webcam, 005-compartilhar-tela e
-// 006-qualidade-compartilhamento).
+// 006-qualidade-compartilhamento). Som de cada pessoa: specs/013-controle-do-espectador/research.md §3.
 
 // Qualidade moderada: dá para ver o rosto, e 6 câmeras cabem numa internet doméstica (T04 §4).
 const OPCOES_CAMERA = {
@@ -79,6 +79,9 @@ export function criarMidia({
   // fornecer o som da tela como faixa à parte; no navegador não há som extra.
   somExtraDaTela = async () => null,
   aoPararTela = () => {},
+  // Volume (0 a 1) e silêncio que esta pessoa quer para a "voz" ou a "transmissao" de alguém.
+  // Perguntado a cada uso: os elementos de som são recriados quando a mídia cai (T13 research §3).
+  somDe = () => ({ volume: 1, mudo: false }),
   agendar = setTimeout,
   cancelar = clearTimeout,
 }) {
@@ -377,8 +380,12 @@ export function criarMidia({
     }
     const recebido = recebidos.get(identidade);
     const fluxo = new MediaStream([trilha]);
-    if (fonte === FONTES.microfone) recebido.audio = tocar(recebido.audio, fluxo);
-    if (fonte === FONTES.somTela) recebido.tela.audio = tocar(recebido.tela.audio, fluxo);
+    if (fonte === FONTES.microfone) {
+      recebido.audio = tocar(recebido.audio, fluxo, somDe(identidade, "voz"));
+    }
+    if (fonte === FONTES.somTela) {
+      recebido.tela.audio = tocar(recebido.tela.audio, fluxo, somDe(identidade, "transmissao"));
+    }
     if (fonte === FONTES.camera) recebido.video = mostrar(recebido.video, fluxo);
     if (fonte === FONTES.tela) recebido.tela.video = mostrar(recebido.tela.video, fluxo);
     // A lista pode ter chegado antes da imagem: quadros e destaque precisam ser montados de novo.
@@ -410,20 +417,35 @@ export function criarMidia({
     for (const video of [recebido.video, recebido.tela.video]) if (video) video.srcObject = null;
   }
 
-  // Devolve o elemento <audio> (o existente ou um novo) já tocando o fluxo.
-  function tocar(audio, fluxo) {
+  // Devolve o elemento <audio> (o existente ou um novo) já tocando o fluxo. O som é ajustado antes de
+  // o fluxo entrar: nada que a pessoa silenciou ou fechou toca, nem por um instante (T13).
+  function tocar(audio, fluxo, som) {
     if (!audio) {
       audio = document.createElement("audio");
       audio.autoplay = true;
       audio.hidden = true;
       document.body.append(audio);
     }
+    ajustarSom(audio, som);
     audio.srcObject = fluxo;
     audio.play().catch((erro) => {
       // Sem um clique na página, o navegador pode recusar tocar som (ex.: depois de recarregar).
       if (erro.name === "NotAllowedError") aoMudarSomBloqueado(true);
     });
     return audio;
+  }
+
+  function ajustarSom(audio, { volume, mudo }) {
+    audio.volume = volume;
+    audio.muted = mudo;
+  }
+
+  // A pessoa mudou um volume, silenciou, abriu ou fechou uma transmissão.
+  function atualizarSons() {
+    for (const [identidade, { audio, tela }] of recebidos) {
+      if (audio) ajustarSom(audio, somDe(identidade, "voz"));
+      if (tela.audio) ajustarSom(tela.audio, somDe(identidade, "transmissao"));
+    }
   }
 
   function mostrar(video, fluxo) {
@@ -465,6 +487,7 @@ export function criarMidia({
     desligarMicrofone,
     atualizarParticipantes,
     ativarSom,
+    atualizarSons,
     ligarCamera,
     desligarCamera,
     previa,

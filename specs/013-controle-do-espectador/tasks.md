@@ -34,8 +34,8 @@ Tipos de som: "transmissao", "voz"
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Adicionar `som-desligado` e `fechar` à lista de `tests/unit/icones.test.js` e a `public/js/icones.js` (Lucide "volume-x": o mesmo corpo de `som` com `linha(22, 9, 16, 15)` e `linha(16, 9, 22, 15)`; Lucide "x": `caminho("M18 6 6 18")` e `caminho("m6 6 12 12")`)
-- [ ] T002 [P] Criar `tests/unit/textos.test.js` para `transmitindoAgora` (um nome; dois ou mais, com a contagem) e os rótulos com nome, e adicionar a `public/js/textos.js` os textos de contracts/ui.md "Textos novos"
+- [X] T001 [P] Adicionar `som-desligado` e `fechar` à lista de `tests/unit/icones.test.js` e a `public/js/icones.js` (Lucide "volume-x": o mesmo corpo de `som` com `linha(22, 9, 16, 15)` e `linha(16, 9, 22, 15)`; Lucide "x": `caminho("M18 6 6 18")` e `caminho("m6 6 12 12")`)
+- [X] T002 [P] Criar `tests/unit/textos.test.js` para `transmitindoAgora` (um nome; dois ou mais, com a contagem) e os rótulos com nome, e adicionar a `public/js/textos.js` os textos de contracts/ui.md "Textos novos"
 
 ---
 
@@ -45,8 +45,8 @@ Tipos de som: "transmissao", "voz"
 
 **⚠️ CRITICAL**: nenhuma história começa antes desta fase
 
-- [ ] T003 Testes em `tests/unit/midia.test.js`: ao receber voz e som da tela, cada `<audio>` recebe o `volume` e o `muted` de `somDe(identidade, tipo)` **antes** do `play()`, com `tipo` `"voz"` ou `"transmissao"`; `atualizarSons()` reaplica a todos os elementos existentes, sem criar outros nem mexer em vídeo; sem `somDe`, volume 1 e sem silêncio; pessoa que sai e volta com a mesma identidade recebe o som atual, não o antigo
-- [ ] T004 Implementar em `public/js/midia.js` a opção `somDe = () => ({ volume: 1, mudo: false })`, aplicada em `tocar`, e a função exposta `atualizarSons()` (research §3). Conexão, envio e assinaturas não mudam (depende de T003)
+- [X] T003 Testes em `tests/unit/midia.test.js`: ao receber voz e som da tela, cada `<audio>` recebe o `volume` e o `muted` de `somDe(identidade, tipo)` **antes** do `play()`, com `tipo` `"voz"` ou `"transmissao"`; `atualizarSons()` reaplica a todos os elementos existentes, sem criar outros nem mexer em vídeo; sem `somDe`, volume 1 e sem silêncio; pessoa que sai e volta com a mesma identidade recebe o som atual, não o antigo
+- [X] T004 Implementar em `public/js/midia.js` a opção `somDe = () => ({ volume: 1, mudo: false })`, aplicada em `tocar`, e a função exposta `atualizarSons()` (research §3). Conexão, envio e assinaturas não mudam (depende de T003)
 
 **Checkpoint**: `npm test` passa; nada mudou para quem usa.
 
