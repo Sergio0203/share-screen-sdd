@@ -38,4 +38,6 @@
   opcional e o site continua completo no navegador (FR-003, Assumptions).
 - Clarify (sessão 2026-12-21): 5 perguntas respondidas (entrar pelo link, fechar janela, atalho fixo,
   aviso de versão nova, downloads na página de versões do repositório).
+- Revisão do /speckit-analyze (2026-12-21): decisões D1 (som no Windows só onde o sistema permitir)
+  e D2 (app e navegador contam como duas pessoas) e aviso do atalho no Wayland (FR-011a) integrados.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`

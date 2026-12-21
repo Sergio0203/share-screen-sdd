@@ -15,7 +15,9 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   interceptação do pedido de captura (`session.setDisplayMediaRequestHandler`) com a lista de
   telas e janelas com miniaturas (`desktopCapturer.getSources`) e captura do som do sistema no
   Windows (`audio: "loopback"`); `Tray`; `globalShortcut`; `Notification`. O electron-builder gera
-  `.exe` (NSIS), `.AppImage` e `.deb` a partir de uma configuração só.
+  `.exe` (NSIS), `.AppImage` e `.deb` a partir de uma configuração só. Para o `.deb`, o
+  `package.json` do app precisa de `description`, `author` (`name` e `email`) e `homepage`; o
+  executável se chama `telao`.
 - **Alternatives considered**:
   - *Tauri*: app bem menor, mas no Linux usa o WebKitGTK, com suporte fraco a `getDisplayMedia` e
     WebRTC; o compartilhamento (motivo do app) ficaria pior que no navegador. Descartado antes da
@@ -42,6 +44,9 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   `desktop/src/config.js`. A variável de ambiente `TELAO_ENDERECO` troca o endereço só para
   desenvolvimento (ex.: `http://localhost:3000`).
 - **Rationale**: FR-001 (o app não tem cópia do site); um endereço só, sem tela de configuração.
+- O app tem armazenamento próprio (o do Chromium dentro da pasta de dados do app), separado do
+  navegador da pessoa: o `localStorage` do site no app não tem as chaves do navegador. Por isso a
+  mesma pessoa no app e no navegador conta como duas pessoas na sala (edge case da spec, D2).
 - O app não guarda cache próprio das páginas: o cache HTTP do Chromium segue os cabeçalhos do
   servidor, como no navegador, então a versão nova do site aparece ao recarregar ou reabrir
   (SC-003). Nada é recarregado sozinho no meio de uma sala (edge case da spec).
@@ -60,14 +65,22 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   4. responde ao pedido: `callback({ video: fonte, audio: "loopback" })` no Windows com "Compartilhar
      o som do computador" marcado; `callback({ video: fonte })` sem som; `callback({})` ao cancelar
      (o site recebe `NotAllowedError`, tratado como cancelamento pela T05, sem mensagem).
+- **Sem tratador não há compartilhamento**: no Electron, sem `setDisplayMediaRequestHandler`, todo
+  `getDisplayMedia` é recusado (não existe o seletor genérico do Chrome); como o site trata
+  `NotAllowedError` como cancelamento, o botão "Compartilhar tela" simplesmente não faria nada.
+  Por isso compartilhar a própria tela pelo app só existe a partir da US2; a US1 cobre assistir.
 - **Eco (FR-007)**: o `loopback` do Windows captura tudo o que toca no computador, inclusive as
-  vozes dos amigos que o próprio Telão reproduz. O site já pede `restrictOwnAudio: true` (T05
-  research §5), que no Chromium troca a captura do sistema pela captura **sem o próprio processo do
-  navegador**. **Decision**: confiar nessa restrição e verificá-la logo no início da implementação
-  (tarefa de verificação na Fase 1). Se a versão do Electron não respeitar a restrição ao usar
-  `loopback`, usar o id de dispositivo de captura do sistema sem o próprio app que o Chromium
-  oferece (`loopbackWithoutChrome`), se exposto; se nenhum dos dois funcionar, a tarefa para e o
-  ponto volta para a coordenação (sem isso, FR-007 não é cumprido e o som não deve ser oferecido).
+  vozes dos amigos que o próprio Telão reproduz. O site pede `restrictOwnAudio: true` (T05 research
+  §5), mas é provável que o Electron **ignore** essa restrição quando o tratador responde com
+  `audio: "loopback"` (a restrição vale para a captura escolhida pelo seletor do Chrome), e não é
+  certo que a versão fixada aceite `"loopbackWithoutChrome"` como valor de `audio`. **Decision**:
+  verificar logo depois do esqueleto do app (Fase 2), no **Windows 10 e no Windows 11**, primeiro
+  na documentação de `setDisplayMediaRequestHandler` da versão fixada e depois na prática (amigo
+  falando + vídeo tocando): (a) `loopback` com `restrictOwnAudio`; (b) `loopbackWithoutChrome`, se
+  a documentação o aceitar. O resultado vira a regra pura `podeCompartilharSom` (§10), registrada
+  aqui ao fim da verificação: o som só é oferecido onde uma das opções exclui o som do próprio app.
+  Onde nenhuma funcionar (decisão D1 do Sergio), a opção "Compartilhar o som do computador" não
+  aparece, o seletor mostra o aviso `avisoWindowsSemSom` e só a imagem vai; a US2 segue normalmente.
   `loopbackWithMute` foi descartado: silencia o computador de quem compartilha.
 - **Minimizadas**: janela sem miniatura (miniatura vazia) mostra o ícone da janela
   (`appIcon`), ou só o nome (edge case).
@@ -82,10 +95,13 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   pelo portal do sistema (PipeWire). **Decision**: o app roda nativo no Wayland
   (`--ozone-platform-hint=auto`) com a captura por PipeWire (`WebRTCPipeWireCapturer`, padrão no
   Chromium atual); quando a sessão é Wayland (`XDG_SESSION_TYPE=wayland`), o tratador **não** abre
-  o seletor do Telão: na primeira vez mostra o aviso "No seu sistema, a escolha da tela é feita
-  pela janela do próprio Linux." (caixa de mensagem com "Entendi") e então chama `getSources`, que
-  abre o seletor do sistema e devolve a fonte escolhida. Cancelar no seletor do sistema devolve
-  lista vazia → `callback({})` (edge case "permissão negada").
+  o seletor do Telão: na primeira vez mostra o aviso único "No seu sistema, a escolha da tela é
+  feita pela janela do próprio Linux, e o som do computador não vai junto com a tela." (caixa de
+  mensagem com "Entendi"; o aviso de som do seletor do Telão não aparece no Wayland, então os dois
+  vão juntos) e então chama `getSources({ types: ["screen"] })`, que abre o seletor do sistema e
+  devolve a fonte escolhida (com `"window"` junto, o Chromium pode abrir o portal duas vezes; se o
+  portal com `"screen"` não oferecer janelas, isso é anotado no quickstart, passo L). Cancelar no
+  seletor do sistema devolve lista vazia → `callback({})` (edge case "permissão negada").
 - **X11**: seletor do Telão normal, com o aviso de som do Linux.
 
 ## 6. Ícone na bandeja (US4)
@@ -106,17 +122,23 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
 ## 7. Atalho global do microfone (US3)
 
 - **Decision**: `globalShortcut.register("CommandOrControl+Shift+M")` ao abrir o app (fixo,
-  clarify Q3). `register` devolve `false` quando outro programa tem o atalho → aviso FR-011 uma vez
-  (caixa de mensagem). Ao apertar: se a ponte informou que a pessoa está numa sala, o app pede à
+  clarify Q3). `register` devolve `false` quando o atalho não pode ser ativado (em geral, outro
+  programa já o usa) → aviso FR-011 uma vez a cada abertura (caixa de mensagem, chave
+  `atalhoIndisponivel`; o texto não afirma a causa). Ao apertar: se a ponte informou que a pessoa está numa sala, o app pede à
   página para alternar o microfone (§8); fora de sala, nada.
 - **Conflito conhecido**: `Ctrl+Shift+M` é também o atalho de mudo do **Discord** e do **Microsoft
   Teams**, mas nesses programas ele só vale com o programa em foco, então não registram atalho
   global e não bloqueiam o nosso. Com o Discord configurado com atalho global igual, o registro
   falha e vale o FR-011. Registrado só aqui; a spec já cobre o conflito.
-- **Wayland**: atalhos globais não funcionam pelo X11 no Wayland; o Chromium usa o portal
-  `GlobalShortcuts` (o sistema pode pedir confirmação da pessoa na primeira vez). Onde o portal não
-  existe, `register` falha e aparece o aviso do FR-011 (texto genérico o bastante: o microfone
-  continua pelo botão da sala). Verificado no quickstart.
+- **Wayland**: atalhos globais não funcionam pelo X11 no Wayland; o Chromium pode usar o portal
+  `GlobalShortcuts` quando o recurso `GlobalShortcutsPortal` está ligado. **Decision**: o app liga
+  `enable-features=GlobalShortcutsPortal` ao iniciar (junto com os demais recursos, numa única
+  opção `enable-features`), depois de confirmar na documentação/notas da versão fixada do Electron
+  que o recurso existe. Mesmo com o portal, `register` pode devolver `true` sem que o atalho
+  funcione em segundo plano (o sistema pode pedir confirmação ou não ter o portal). Por isso, no
+  Wayland, o app mostra uma vez (guardado em `avisoAtalhoWaylandMostrado`), independentemente do
+  retorno de `register`, o aviso `avisoAtalhoWayland` (FR-011a); se `register` falhar, vale também
+  o FR-011. Verificado no quickstart.
 - **Avisos (FR-012)**: `Notification` do sistema com "Microfone ligado"/"Microfone desligado". No
   Windows, o app define o `AppUserModelId` para as notificações aparecerem.
 
@@ -128,6 +150,8 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   - informa ao app quando a pessoa entra/sai de uma sala e quando o microfone muda;
   - registra uma função que o app chama no atalho/menu para alternar o microfone; ela faz o mesmo
     que um clique no botão do microfone (mesmas regras e mensagens, FR-010).
+  `saiuDaSala()` é chamado dentro de `encerrarMidia()` de `app.js`, a saída comum a fechar a
+  conexão, erro da sala, `encerrarConexao` e `pagehide`.
   No navegador, `window.telaoDesktop` não existe e o módulo não faz nada (FR-003). Contrato em
   [contracts/ponte-desktop.md](contracts/ponte-desktop.md).
 - **Rationale**: o estado já vive no site; o app só espelha. Uma ponte com 2 funções de ida e 1 de
@@ -136,9 +160,9 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   do microfone: frágil a qualquer mudança visual (T09); o app conversar com o servidor: exigiria
   mudar o protocolo da sala.
 
-## 9. "Entrar pelo link" e links externos
+## 9. "Entrar pelo link…" e links externos
 
-- **"Entrar pelo link" (FR-004)**: item no menu da janela (menu "Telão") e no menu da bandeja; abre
+- **"Entrar pelo link…" (FR-004)**: item no menu da janela (menu "Telão") e no menu da bandeja; abre
   uma janela local pequena (`desktop/src/entrar-link/`) com um campo e "Entrar"/"Cancelar". A
   função pura `caminhoDaSala(texto, enderecoSite)` aceita só links do próprio site no formato
   `/sala/<id>` (id de 22 caracteres base64url, como `src/ids.js`), devolve o caminho, e o app
@@ -162,12 +186,16 @@ Módulos em `desktop/src/logica/`, sem `electron`, testados com `node --test`:
 | `link-sala.js` | `ehDoSite(url, enderecoSite)` | FR-017 |
 | `versao.js` | `versaoMaisNova(instalada, tag)` | FR-020 (§11) |
 | `fontes.js` | `agruparFontes(fontes, idPropria)` | FR-006, edge cases (sem janelas, minimizada, própria janela) |
-| `captura.js` | `respostaDaCaptura({ plataforma, escolha })` | FR-007/FR-008: com som só no Windows e se marcado |
+| `captura.js` | `respostaDaCaptura({ plataforma, somPermitido, escolha })` | FR-007/FR-008: com som só no Windows, onde permitido, e se marcado |
+| `captura.js` | `podeCompartilharSom({ plataforma, versaoSistema })` | FR-007/D1: regra definida pela verificação do §4 |
 | `captura.js` | `usarSeletorDoSistema({ plataforma, tipoSessao })` | FR-009: Linux + Wayland |
-| `estado-sala.js` | `criarEstadoSala()` | espelho do estado informado pela ponte (data-model "Estado na sala") |
+| `estado-sala.js` | `criarEstadoSala()` | espelho do estado informado pela ponte (data-model "Estado na sala"); testado em `estado-sala.test.js` |
 | `atalho.js` | `acaoDoAtalho({ naSala })` | FR-010 (fora de sala → nada) |
-| `avisos.js` | `avisoPendente(preferencias, qual)` / `marcarAviso` | avisos de "primeira vez" (FR-009, FR-014) |
+| `atalho.js` | `avisosDoAtalho({ registrado, wayland, preferencias })` | FR-011, FR-011a |
+| `avisos.js` | `lerPreferencias(texto)` | preferências ausentes ou inválidas → padrão |
+| `avisos.js` | `avisoPendente(preferencias, qual)` / `marcarAviso` | avisos de "primeira vez" (FR-009, FR-011a, FR-014) |
 | `carregamento.js` | `deveMostrarErro({ codigo, framePrincipal })` | FR-005 (ignora navegação cancelada) |
+| `carregamento.js` | `enderecoDaPaginaDeErro({ enderecoSite, texto, botao })` | FR-005: query da página de erro (sem preload) |
 
 No site, `public/js/ponte-desktop.js` é testado em `tests/unit/ponte-desktop.test.js` com uma ponte
 falsa (sem ponte → nada acontece).
@@ -180,7 +208,11 @@ automatizado: ficam no roteiro manual de [quickstart.md](quickstart.md).
 - **Decision**: ao abrir, o app faz um `GET` sem token em
   `https://api.github.com/repos/Sergio0203/share-screen-sdd/releases/latest` (repositório público;
   limite de 60 pedidos/hora por IP, muito acima de uma consulta por abertura). Compara o
-  `tag_name` (`desktop-vX.Y.Z`) com `app.getVersion()` pela função pura `versaoMaisNova`
+  `tag_name` (`desktop-vX.Y.Z`) com `app.getVersion()` pela função pura `versaoMaisNova`. Pedido
+  com o cabeçalho `Accept: application/vnd.github+json`. **Premissa**: o repositório só publica
+  releases do app desktop (a imagem Docker vai para o GHCR, sem release), então a "mais recente" é
+  sempre do app; se um dia houver releases de outro tipo, `versaoMaisNova` as ignora pelo formato
+  da tag, e a verificação deixa de avisar até a próxima release do app
   (semver sem pré-versões). Se mais nova, caixa de mensagem com "Baixar" (abre o `html_url` da
   release no navegador padrão) e "Agora não". Qualquer falha (sem internet, limite, resposta
   estranha) → silêncio (FR-020).
@@ -191,11 +223,14 @@ automatizado: ficam no roteiro manual de [quickstart.md](quickstart.md).
 ## 12. Instaladores e releases (FR-018, FR-019)
 
 - **Decision**: workflow novo **`.github/workflows/desktop.yml`**, disparado por tag
-  **`desktop-v*`** (ex.: `desktop-v1.0.0`), separado do `build.yml` da imagem:
+  **`desktop-v*`** (ex.: `desktop-v1.0.0`) e por `workflow_dispatch` (montar sem publicar), separado
+  do `build.yml` da imagem:
   1. job `construir` em matriz `windows-latest` e `ubuntu-latest` (cada sistema compila o próprio
      instalador): confere que a tag bate com a versão do `desktop/package.json`, `npm ci` e
      `npx electron-builder --publish never` em `desktop/`; envia os arquivos como artefatos;
-  2. job `publicar` (ubuntu): baixa os artefatos e cria a release com
+  2. job `publicar` (ubuntu): faz `checkout` (o `gh` e as notas precisam do repositório), baixa
+     os artefatos (um padrão de arquivo por linha no `path` do upload: o upload-artifact não
+     expande `{}`) e cria a release com
      `gh release create <tag> --title "Telão <versão>" --notes-file desktop/NOTAS-DA-VERSAO.md`
      anexando os três arquivos (permissão `contents: write`, `GITHUB_TOKEN`).
 - **Nomes dos arquivos** (sistema no nome, edge case da spec): `Telao-<versão>-Windows-instalador.exe`,
@@ -206,8 +241,10 @@ automatizado: ficam no roteiro manual de [quickstart.md](quickstart.md).
   permissão de execução; explicado nas notas).
 - **Notas da versão** (`desktop/NOTAS-DA-VERSAO.md`, pt-BR, FR-019): qual arquivo baixar por
   sistema; aviso "editor desconhecido" do Windows e como continuar ("Mais informações" →
-  "Executar assim mesmo"); Linux sem som do computador; Wayland usa a janela do próprio Linux;
-  como dar permissão ao `.AppImage`.
+  "Executar assim mesmo"); som do computador no Windows só onde o sistema permitir tirar o som do
+  próprio Telão (senão vai só a imagem, com aviso); Linux sem som do computador; Wayland usa a
+  janela do próprio Linux e o atalho pode não funcionar em segundo plano; como dar permissão ao
+  `.AppImage`.
 - **Alternatives considered**: `electron-builder --publish always` (cria a release com tag `v*`
   própria e corre risco de duas releases concorrentes da matriz); disparo a cada push na `main`
   (gera releases demais; a versão do app só muda quando o app muda).

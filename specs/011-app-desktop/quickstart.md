@@ -56,16 +56,18 @@ Marque cada item em Windows (W), Linux X11 (X) e Linux Wayland (L).
 2. W: executar o `.exe`; aparece o aviso do SmartScreen; seguir as notas; o Telão aparece no menu
    Iniciar e na área de trabalho e abre na página inicial. X: instalar o `.deb` (aparece no menu)
    e rodar o `.AppImage`. Tempo total ≤ 3 min (SC-001).
-3. Criar uma sala no app; o amigo entra pelo navegador; voz, câmera, tela, qualidade, destaque,
-   tela cheia e recados funcionam nos dois sentidos (SC-002).
-4. Menu **Telão → Entrar pelo link…**: colar o link de outra sala → tela de nome dela; colar
+3. Criar uma sala no app; o amigo entra pelo navegador; voz, câmera e recados funcionam nos dois
+   sentidos, e o compartilhamento do amigo aparece no app com qualidade, destaque e tela cheia
+   (SC-002; compartilhar pelo app é a US2).
+4. Abrir a mesma sala no app e no navegador do mesmo computador → aparecem como duas pessoas.
+5. Menu **Telão → Entrar pelo link…**: colar o link de outra sala → tela de nome dela; colar
    `https://exemplo.com` → mensagem de link inválido.
-5. Desligar a internet e abrir o app → mensagem de erro com "Tentar de novo"; religar e clicar →
+6. Desligar a internet e abrir o app → mensagem de erro com "Tentar de novo"; religar e clicar →
    o site abre.
-6. Publicar uma mudança visível no site; reabrir o app → mudança aparece (SC-003).
-7. Abrir o app de novo com ele aberto → só a janela existente vem para a frente.
-8. Clicar num link externo do site → abre no navegador padrão.
-9. Com uma release mais nova que a versão instalada → caixa "Há uma versão nova do Telão.";
+7. Publicar uma mudança visível no site; reabrir o app → mudança aparece (SC-003).
+8. Abrir o app de novo com ele aberto → só a janela existente vem para a frente.
+9. Clicar num link externo do site → abre no navegador padrão.
+10. Com uma release mais nova que a versão instalada → caixa "Há uma versão nova do Telão.";
    "Baixar" abre a página da release.
 
 ### US2 · Seletor e som (W, X, L)
@@ -75,12 +77,16 @@ Marque cada item em Windows (W), Linux X11 (X) e Linux Wayland (L).
 2. Escolher uma janela → o amigo vê em até 5 s; fechar a janela compartilhada → o
    compartilhamento para.
 3. Cancelar o seletor e fechá-lo no X → nada é compartilhado, sem mensagem.
-4. **W, som**: com um vídeo tocando e o amigo falando, compartilhar a tela com "Compartilhar o som
-   do computador" marcado → o amigo ouve o vídeo **e não ouve a própria voz de volta**; quem
-   compartilha não ouve eco (SC-005). Desmarcado → só imagem.
+4. **W, som** (Windows 10 e Windows 11): onde o som é permitido (resultado da verificação do eco,
+   research §4), com um vídeo tocando e o amigo falando, compartilhar a tela com "Compartilhar o
+   som do computador" marcado → o amigo ouve o vídeo **e não ouve a própria voz de volta**; quem
+   compartilha não ouve eco (SC-005). Desmarcado → só imagem. Onde não é permitido → a caixa não
+   aparece, o aviso `avisoWindowsSemSom` aparece e vai só a imagem.
 5. X: o seletor mostra o aviso de que o som não vai junto; o amigo não recebe som da tela.
-6. L: na primeira vez, aviso do Wayland → "Entendi" → seletor do próprio sistema; escolher →
-   compartilha; da segunda vez, sem aviso. Cancelar o seletor do sistema → nada, sem erro.
+6. L: na primeira vez, o aviso único do Wayland (escolha da tela e som) → "Entendi" → seletor do
+   próprio sistema; escolher → compartilha só a imagem; da segunda vez, sem aviso. Cancelar o
+   seletor do sistema → nada, sem erro. Anotar se o seletor do sistema oferece janelas além de
+   telas (o app pede só `screen`, research §5) e se abre uma vez só.
 
 ### US3 · Atalho (W, X, L)
 
@@ -89,9 +95,11 @@ Marque cada item em Windows (W), Linux X11 (X) e Linux Wayland (L).
    o estado em até 3 s (SC-006). Apertar de novo → liga.
 2. Fora de sala → o atalho não faz nada.
 3. Com outro programa registrando `Ctrl+Shift+M` como atalho global (ex.: Discord com atalho
-   global configurado) aberto antes → ao abrir o Telão, aviso do FR-011; o botão do microfone
-   continua funcionando.
-4. L: conferir se o sistema pede para autorizar o atalho; sem suporte, aparece o aviso do FR-011.
+   global configurado) aberto antes → ao abrir o Telão, aviso `atalhoIndisponivel` (uma vez a cada
+   abertura); o botão do microfone continua funcionando.
+4. L: na primeira abertura, aviso `avisoAtalhoWayland` (uma vez só, mesmo que o atalho funcione);
+   conferir se o sistema pede para autorizar o atalho e se ele funciona com o Telão em segundo
+   plano; anotar o resultado por ambiente (GNOME, KDE).
 
 ### US4 · Bandeja (W, X; L conforme o ambiente)
 

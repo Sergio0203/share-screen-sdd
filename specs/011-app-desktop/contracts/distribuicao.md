@@ -7,6 +7,9 @@ Research: [§11](../research.md#11-versão-nova-do-app-fr-020) e
 
 - Fonte única: campo `version` de `desktop/package.json` (semver `X.Y.Z`, sem pré-versão). Começa
   em `1.0.0`.
+- O `desktop/package.json` também tem `description` em pt-BR, `author` (`name`, `email`),
+  `homepage` (o repositório) e `build.executableName: "telao"`, exigidos pelo electron-builder para
+  o `.deb`.
 - Tag de release: `desktop-vX.Y.Z`. O workflow falha se a tag não bater com o `package.json`.
 
 ## Workflow `.github/workflows/desktop.yml`
@@ -14,8 +17,11 @@ Research: [§11](../research.md#11-versão-nova-do-app-fr-020) e
 - Gatilho: `push` de tag `desktop-v*` (e `workflow_dispatch` para testar a montagem sem publicar).
 - Job `construir` (matriz `windows-latest`, `ubuntu-latest`): Node 22, `npm ci` e
   `npx electron-builder --publish never` em `desktop/`; artefatos enviados com
-  `actions/upload-artifact`.
-- Job `publicar` (só em tag, depois de `construir`): `actions/download-artifact` e
+  `actions/upload-artifact`, com um padrão por linha no `path` (`desktop/dist/Telao-*.exe`,
+  `desktop/dist/Telao-*.AppImage`, `desktop/dist/Telao-*.deb`; o upload não expande `{}`) e
+  `if-no-files-found: ignore` (cada sistema gera só os seus).
+- Job `publicar` (só em tag, depois de `construir`): `actions/checkout` (o `gh` e as notas precisam
+  do repositório), `actions/download-artifact` e
   `gh release create desktop-vX.Y.Z --title "Telão X.Y.Z" --notes-file desktop/NOTAS-DA-VERSAO.md`
   com os três arquivos. Permissão `contents: write`.
 - `build.yml` (imagem Docker) ganha `paths-ignore: ["desktop/**"]`, e `.dockerignore` ganha
@@ -30,13 +36,15 @@ Research: [§11](../research.md#11-versão-nova-do-app-fr-020) e
 | Debian, Ubuntu e derivadas | `Telao-X.Y.Z-Linux-Debian-Ubuntu.deb` |
 
 Página de downloads = página da release no GitHub, com o texto de `desktop/NOTAS-DA-VERSAO.md`
-(pt-BR, FR-019): qual baixar, aviso "editor desconhecido" e como continuar, Linux sem som do
-computador, Wayland com o seletor do sistema, permissão de execução do `.AppImage`.
+(pt-BR, FR-019): qual baixar, aviso "editor desconhecido" e como continuar, som do computador no
+Windows só onde o sistema permitir, Linux sem som do computador, Wayland com o seletor do sistema
+e atalho que pode não funcionar em segundo plano, permissão de execução do `.AppImage`.
 
 ## Verificação de versão nova (no app)
 
 - `GET https://api.github.com/repos/Sergio0203/share-screen-sdd/releases/latest`, cabeçalho
   `Accept: application/vnd.github+json`, sem token, tempo limite de 5 s, uma vez por abertura.
+- Premissa: o repositório só publica releases do app desktop (a imagem Docker vai para o GHCR).
 - Usa `tag_name` e `html_url` da resposta. `versaoMaisNova(app.getVersion(), tag_name)`:
   - `true` só se `tag_name` tem o formato `desktop-vX.Y.Z` e `X.Y.Z` > versão instalada;
   - qualquer outra coisa (formato estranho, igual, menor) → `false`.

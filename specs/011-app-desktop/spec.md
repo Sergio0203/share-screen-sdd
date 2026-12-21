@@ -21,17 +21,28 @@ sistema; no Windows, sem certificado, o SmartScreen avisa 'editor desconhecido' 
 ### Session 2026-12-21
 
 - Q: Como a pessoa entra na sala de um amigo pelo app, já que o link abre no navegador? → A: Colando
-  o link no app, pela opção "Entrar pelo link" (menu da janela e da bandeja); o site não muda e os
+  o link no app, pela opção "Entrar pelo link…" (menu da janela e da bandeja); o site não muda e os
   links continuam abrindo no navegador.
 - Q: O que acontece ao fechar a janela do app estando numa sala? → A: O app fica na bandeja e a
   pessoa segue na sala; fora de sala, fechar a janela fecha o app; sair de vez é pelo "Sair" do ícone.
 - Q: O atalho global do microfone pode ser trocado? → A: Não; é fixo em `Ctrl+Shift+M`. Se outro
   programa já usa o atalho, o app avisa e o botão da sala continua funcionando.
 - Q: O que o app faz quando sai uma versão nova do próprio app? → A: Ao abrir, avisa "Há uma versão
-  nova do Telão" com um botão que leva à página de downloads; a pessoa baixa e instala. O app não se
+  nova do Telão." com um botão que leva à página de downloads; a pessoa baixa e instala. O app não se
   atualiza sozinho.
 - Q: Onde fica a página de downloads? → A: Na página de versões (releases) do repositório do
   projeto, com os instaladores e as instruções em pt-BR; o site não ganha página nova.
+
+### Session 2026-12-21 (revisão do /speckit-analyze)
+
+- Q: E se o Windows não permitir tirar o som do próprio Telão da captura do som do computador? →
+  A: Nesse computador a opção "Compartilhar o som do computador" não aparece, a imagem vai sozinha
+  e o seletor mostra um aviso em pt-BR; FR-007 e SC-005 valem onde o sistema permitir.
+- Q: A mesma pessoa no app e no navegador, na mesma sala, conta como quem? → A: Como duas pessoas
+  diferentes: o app tem armazenamento próprio, separado do navegador.
+- Q: E o atalho global no Linux com Wayland, que pode não funcionar em segundo plano? → A: Na
+  primeira vez, o app avisa que o atalho pode não funcionar em segundo plano; se o atalho não puder
+  ser ativado, vale o aviso do FR-011, com texto que não afirma a causa.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -55,7 +66,9 @@ não têm onde existir.
 
 **Independent Test**: num Windows e num Linux sem nada do Telão instalado, baixar o instalador da
 página de downloads (página de versões do repositório), instalar, abrir o app, criar uma sala e, de um navegador em outro computador,
-entrar pelo link; conversar por voz, ligar a câmera e compartilhar a tela nos dois sentidos.
+entrar pelo link; conversar por voz, ligar a câmera, mandar recados e assistir ao
+compartilhamento de quem está no navegador (compartilhar a própria tela pelo app depende da US2,
+porque o app não tem o seletor genérico do navegador).
 Publicar uma mudança visível no site e reabrir o app: a mudança aparece sem reinstalar.
 
 **Acceptance Scenarios**:
@@ -67,9 +80,10 @@ Publicar uma mudança visível no site e reabrir o app: a mudança aparece sem r
    `.deb` (e o instala), **Then** o Telão abre na página inicial do site; com o `.deb`, ele aparece
    no menu de aplicativos.
 3. **Given** o app aberto, **When** a pessoa cria uma sala, entra numa sala, usa voz, câmera,
-   compartilhamento, qualidade, destaque, tela cheia e recados, **Then** tudo funciona como no site
-   (T01–T10), com os mesmos textos e tempos, inclusive com pessoas que estão no navegador.
-4. **Given** um amigo mandou o link de uma sala, **When** a pessoa escolhe "Entrar pelo link" (no
+   recados e assiste ao compartilhamento dos outros (destaque, qualidade, tela cheia), **Then** tudo
+   funciona como no site (T01–T10), com os mesmos textos e tempos, inclusive com pessoas que estão
+   no navegador. Compartilhar a própria tela pelo app é a US2.
+4. **Given** um amigo mandou o link de uma sala, **When** a pessoa escolhe "Entrar pelo link…" (no
    menu da janela ou da bandeja), cola o link e confirma, **Then** ela vai para a tela de nome
    daquela sala, como no navegador (T02); se o texto colado não for um link de sala do Telão, ela
    vê "Esse link não é de uma sala do Telão. Confira o link e tente de novo."
@@ -99,8 +113,8 @@ aparecer para os amigos e compartilhar o som do jogo, que o navegador nem sempre
 
 **Independent Test**: no app em Windows, com duas janelas abertas e um vídeo tocando, clicar em
 "Compartilhar tela"; conferir as miniaturas e os nomes; escolher a tela inteira; do outro lado,
-ver a tela e ouvir o som do vídeo. Repetir escolhendo uma janela. No Linux, repetir e conferir o
-aviso de que o som não vai junto.
+ver a tela e ouvir o som do vídeo (onde o Windows permitir, ver cenário 5). Repetir escolhendo
+uma janela. No Linux, repetir e conferir o aviso de que o som não vai junto.
 
 **Acceptance Scenarios**:
 
@@ -112,16 +126,21 @@ aviso de que o som não vai junto.
    qualidade escolhida.
 3. **Given** o seletor aberto, **When** a pessoa clica em "Cancelar" ou fecha o seletor, **Then**
    nada é compartilhado e nenhuma mensagem de erro aparece (como T05).
-4. **Given** o app no Windows, **When** a pessoa marca "Compartilhar o som do computador" (marcado
-   por padrão) e compartilha, **Then** quem assiste ouve o som do computador junto com a imagem, e
-   quem compartilha não ouve o próprio som de volta nem a voz dos amigos repetida para eles.
-5. **Given** o app no Linux, **When** o seletor é exibido, **Then** ele mostra o aviso "No Linux, o
-   som do computador não vai junto com a tela." e o compartilhamento segue só com a imagem.
-6. **Given** o app no Linux com Wayland, **When** a pessoa clica em "Compartilhar tela", **Then** a
-   escolha é feita pelo seletor do próprio sistema; antes dele, o app mostra uma vez "No seu
-   sistema, a escolha da tela é feita pela janela do próprio Linux." e depois o compartilhamento
-   segue como no site.
-7. **Given** uma janela compartilhada, **When** ela é fechada, **Then** o compartilhamento para como
+4. **Given** o app num Windows que permite tirar o som do próprio Telão da captura, **When** a
+   pessoa marca "Compartilhar o som do computador" (marcado por padrão) e compartilha, **Then** quem
+   assiste ouve o som do computador junto com a imagem, e quem compartilha não ouve o próprio som
+   de volta nem a voz dos amigos repetida para eles.
+5. **Given** o app num Windows que não permite tirar o som do próprio Telão da captura, **When** o
+   seletor é exibido, **Then** a opção "Compartilhar o som do computador" não aparece, o seletor
+   mostra "Neste computador, o som não pode ir junto com a tela sem repetir as vozes da sala. Só a
+   imagem será compartilhada." e o compartilhamento segue só com a imagem.
+6. **Given** o app no Linux (X11), **When** o seletor é exibido, **Then** ele mostra o aviso "No
+   Linux, o som do computador não vai junto com a tela." e o compartilhamento segue só com a imagem.
+7. **Given** o app no Linux com Wayland, **When** a pessoa clica em "Compartilhar tela", **Then** a
+   escolha é feita pelo seletor do próprio sistema; antes dele, na primeira vez, o app mostra "No
+   seu sistema, a escolha da tela é feita pela janela do próprio Linux, e o som do computador não
+   vai junto com a tela." e depois o compartilhamento segue como no site, só com a imagem.
+8. **Given** uma janela compartilhada, **When** ela é fechada, **Then** o compartilhamento para como
    quando a pessoa clica em "Parar de compartilhar" (T05).
 
 ---
@@ -149,9 +168,14 @@ cheia; apertar o atalho e conferir que os outros deixam de ouvir e o ícone da s
    indicar microfone ligado ou desligado e aparece um aviso curto do sistema "Microfone ligado" ou
    "Microfone desligado".
 4. **Given** a pessoa fora de uma sala, **When** aperta o atalho, **Then** nada acontece.
-5. **Given** outro programa já usa o mesmo atalho, **When** o app abre, **Then** o app avisa uma vez
-   "O atalho Ctrl+Shift+M já está em uso por outro programa. O microfone continua funcionando pelo
+5. **Given** o atalho não pode ser ativado (ex.: outro programa já usa o mesmo atalho), **When** o
+   app abre, **Then** o app avisa uma vez a cada abertura "Não foi possível ativar o atalho
+   Ctrl+Shift+M. Ele pode estar em uso por outro programa. O microfone continua funcionando pelo
    botão da sala." e o resto do app funciona normalmente.
+6. **Given** o app no Linux com Wayland, **When** ele abre pela primeira vez, **Then** mostra uma
+   vez "No seu sistema, o atalho Ctrl+Shift+M pode não funcionar com o Telão em segundo plano. O
+   microfone continua funcionando pelo botão da sala." (independentemente de o atalho ter sido
+   ativado).
 
 ---
 
@@ -173,7 +197,7 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 2. **Given** o ícone da bandeja, **When** a pessoa clica nele, **Then** a janela do Telão aparece em
    primeiro plano.
 3. **Given** o menu do ícone, **When** a pessoa o abre, **Then** vê "Abrir o Telão", "Entrar
-   pelo link", "Ligar microfone"/"Desligar microfone" (só numa sala) e "Sair".
+   pelo link…", "Ligar microfone"/"Desligar microfone" (só numa sala) e "Sair".
 4. **Given** a pessoa numa sala, **When** fecha a janela do app, **Then** o app continua aberto na
    bandeja, ela continua na sala com voz e compartilhamento, e na primeira vez aparece o aviso "O
    Telão continua aberto na bandeja. Para sair, use 'Sair' no ícone."
@@ -186,8 +210,9 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 
 - **Sistema sem bandeja** (alguns ambientes Linux): o app funciona sem o ícone; fechar a janela
   fecha o app e a pessoa sai da sala.
-- **Pessoa no navegador e no app ao mesmo tempo na mesma sala**: vale a regra de "aberta em outra
-  aba" da T02.
+- **Pessoa no navegador e no app ao mesmo tempo na mesma sala**: o app e o navegador contam como
+  duas pessoas diferentes na sala (o app tem armazenamento próprio, sem os dados guardados pelo
+  navegador); a regra de "aberta em outra aba" da T02 vale só entre abas do mesmo navegador.
 - **Seletor sem janelas** (só a tela aberta): o seletor mostra só a aba "Telas".
 - **Janela minimizada no seletor**: aparece com o nome e uma miniatura vazia ou com o ícone dela.
 - **Permissão do sistema para gravar a tela negada** (ex.: Linux com Wayland quando a pessoa cancela
@@ -199,7 +224,7 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 - **Página de downloads**: cada instalador tem no nome o sistema a que se destina, e o texto da
   página diz em pt-BR qual baixar (Windows: `.exe`; Debian/Ubuntu: `.deb`; outros Linux: `.AppImage`).
 - **Sem internet para verificar a versão nova**: o app não mostra aviso nem erro sobre isso.
-- **"Entrar pelo link" já estando numa sala**: a pessoa sai da sala atual e vai para a outra, como
+- **"Entrar pelo link…" já estando numa sala**: a pessoa sai da sala atual e vai para a outra, como
   ao abrir outro link no navegador.
 
 ## Requirements *(mandatory)*
@@ -213,7 +238,7 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
   tempos, e pessoas no app e no navegador MUST conseguir usar a mesma sala juntas.
 - **FR-003**: Quem usa o navegador MUST continuar com tudo o que tem hoje; o site MUST NOT exigir o
   app nem mostrar recursos do app a quem está no navegador.
-- **FR-004**: O app MUST ter a opção "Entrar pelo link" (no menu da janela e no menu da bandeja),
+- **FR-004**: O app MUST ter a opção "Entrar pelo link…" (no menu da janela e no menu da bandeja),
   que pede para colar o link de uma sala e leva à tela de nome daquela sala; um texto que não seja
   link de sala do Telão MUST mostrar "Esse link não é de uma sala do Telão. Confira o link e tente
   de novo." Os links de sala MUST continuar abrindo no navegador quando clicados fora do app.
@@ -222,25 +247,33 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 - **FR-006**: Ao compartilhar pelo app, o app MUST mostrar o seletor próprio "Escolha o que
   compartilhar", com as telas e as janelas abertas, cada uma com miniatura e nome, e os botões
   "Compartilhar" e "Cancelar"; cancelar MUST NOT compartilhar nada nem mostrar erro.
-- **FR-007**: No Windows, o seletor MUST ter a opção "Compartilhar o som do computador", marcada por
-  padrão; marcada, o som do computador MUST ir junto com a imagem para quem assiste, sem que quem
-  compartilha ouça o próprio som de volta e sem repetir para a sala a voz das outras pessoas.
-- **FR-008**: No Linux, o seletor MUST avisar "No Linux, o som do computador não vai junto com a
+- **FR-007**: No Windows, onde o sistema permitir tirar o som do próprio Telão da captura, o
+  seletor MUST ter a opção "Compartilhar o som do computador", marcada por padrão; marcada, o som do
+  computador MUST ir junto com a imagem para quem assiste, sem que quem compartilha ouça o próprio
+  som de volta e sem repetir para a sala a voz das outras pessoas. Onde o sistema não permitir, a
+  opção MUST NOT aparecer, o seletor MUST mostrar "Neste computador, o som não pode ir junto com a
+  tela sem repetir as vozes da sala. Só a imagem será compartilhada." e só a imagem MUST ir.
+- **FR-008**: No Linux (X11), o seletor MUST avisar "No Linux, o som do computador não vai junto com a
   tela." e compartilhar só a imagem.
-- **FR-009**: No Linux com Wayland, a escolha MUST ser feita pelo seletor do próprio sistema; o app
-  MUST mostrar antes, na primeira vez, "No seu sistema, a escolha da tela é feita pela janela do
-  próprio Linux."
+- **FR-009**: No Linux com Wayland, a escolha MUST ser feita pelo seletor do próprio sistema, só
+  com a imagem; o app MUST mostrar antes, na primeira vez, "No seu sistema, a escolha da tela é
+  feita pela janela do próprio Linux, e o som do computador não vai junto com a tela."
 - **FR-010**: O app MUST oferecer um atalho global fixo, `Ctrl+Shift+M` (não configurável), que liga e desliga o
   microfone numa sala, mesmo com o app em segundo plano ou outro programa em tela cheia; o efeito
   MUST ser o mesmo dos botões "Ligar microfone"/"Desligar microfone", com as mesmas mensagens de
   erro; fora de uma sala, o atalho MUST NOT fazer nada.
-- **FR-011**: Se o atalho não puder ser registrado, o app MUST avisar uma vez "O atalho Ctrl+Shift+M
-  já está em uso por outro programa. O microfone continua funcionando pelo botão da sala."
+- **FR-011**: Se o atalho não puder ser ativado, o app MUST avisar uma vez a cada abertura "Não foi
+  possível ativar o atalho Ctrl+Shift+M. Ele pode estar em uso por outro programa. O microfone
+  continua funcionando pelo botão da sala."
+- **FR-011a**: No Linux com Wayland, o app MUST avisar uma vez (na primeira abertura, guardado entre
+  aberturas), independentemente de o atalho ter sido ativado, "No seu sistema, o atalho
+  Ctrl+Shift+M pode não funcionar com o Telão em segundo plano. O microfone continua funcionando
+  pelo botão da sala."
 - **FR-012**: A cada troca de estado do microfone pelo atalho, o app MUST mostrar um aviso curto do
   sistema "Microfone ligado" ou "Microfone desligado".
 - **FR-013**: Enquanto aberto, o app MUST mostrar um ícone na bandeja do sistema, com variações para
   "fora de sala", "microfone ligado" e "microfone desligado", e um menu com "Abrir o Telão",
-  "Entrar pelo link", "Ligar microfone"/"Desligar microfone" (só numa sala) e "Sair".
+  "Entrar pelo link…", "Ligar microfone"/"Desligar microfone" (só numa sala) e "Sair".
 - **FR-014**: Fechar a janela numa sala MUST manter o app aberto na bandeja e a pessoa na sala; na
   primeira vez, o app MUST avisar "O Telão continua aberto na bandeja. Para sair, use 'Sair' no
   ícone." Fora de uma sala, fechar a janela MUST fechar o app. Onde não houver bandeja, fechar a
@@ -254,9 +287,10 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
   na página de versões (releases) do repositório do projeto, que é a página de downloads; o site
   MUST NOT ganhar página nova para isso.
 - **FR-019**: A página de downloads (página de versões do repositório) MUST explicar em pt-BR, antes do download, as limitações
-  conhecidas: no Windows, o aviso de "editor desconhecido" na instalação e como continuar; no
-  Linux, que o som do computador não vai junto e que, no Wayland, a escolha da tela é feita pela
-  janela do próprio Linux.
+  conhecidas: no Windows, o aviso de "editor desconhecido" na instalação e como continuar, e que
+  o som do computador só vai junto onde o Windows permitir tirar o som do próprio Telão; no Linux,
+  que o som do computador não vai junto e que, no Wayland, a escolha da tela é feita pela janela do
+  próprio Linux e o atalho Ctrl+Shift+M pode não funcionar com o Telão em segundo plano.
 - **FR-020**: Ao abrir, se houver versão do app mais nova que a instalada, o app MUST mostrar "Há
   uma versão nova do Telão." com os botões "Baixar" (abre a página de downloads no navegador
   padrão) e "Agora não"; o app MUST NOT baixar nem instalar nada sozinho, e a falta de internet
@@ -286,8 +320,10 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 - **SC-003**: Uma mudança publicada no site aparece no app na próxima abertura em 100% dos casos,
   sem reinstalar.
 - **SC-004**: O seletor abre em até 2 s e mostra 100% das telas e janelas visíveis abertas.
-- **SC-005**: No Windows, compartilhando com o som do computador, quem assiste ouve o som em 100%
-  dos testes, e quem compartilha não ouve eco da própria voz nem do som compartilhado.
+- **SC-005**: No Windows, onde o sistema permitir tirar o som do próprio Telão da captura,
+  compartilhando com o som do computador, quem assiste ouve o som em 100% dos testes, e quem
+  compartilha não ouve eco da própria voz nem do som compartilhado; onde não permitir, 100% dos
+  compartilhamentos saem só com a imagem e com o aviso do FR-007.
 - **SC-006**: O atalho muda o microfone em até 1 s em 100% das tentativas com o app em segundo
   plano, inclusive com um jogo em tela cheia.
 - **SC-007**: A cada nova versão do app, os três instaladores ficam disponíveis para download sem
@@ -305,7 +341,13 @@ bandeja, que a voz continua, e que o menu do ícone abre a janela, alterna o mic
 - Os instaladores não são assinados com certificado pago; o aviso de "editor desconhecido" no
   Windows é aceito e explicado na página de downloads.
 - No Linux não há som do computador no compartilhamento; no Wayland, a escolha da tela é do
-  sistema. São limitações aceitas e comunicadas (FR-008, FR-009, FR-019).
+  sistema e o atalho global pode não funcionar com o app em segundo plano. São limitações aceitas e
+  comunicadas (FR-008, FR-009, FR-011a, FR-019).
+- No Windows, o som do computador só vai junto onde o sistema permitir tirar da captura o som do
+  próprio Telão (as vozes da sala); onde não permitir, vai só a imagem, com aviso (FR-007). É uma
+  limitação aceita e comunicada nas notas da versão.
+- O app e o navegador têm armazenamentos separados: a mesma pessoa no app e no navegador conta
+  como duas pessoas na sala.
 - O app não se atualiza sozinho: as telas vêm do site (sempre atuais); uma versão nova do próprio
   app (ex.: novo recurso do seletor) é avisada ao abrir (FR-020) e baixada pela pessoa na página de
   downloads.

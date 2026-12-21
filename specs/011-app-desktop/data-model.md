@@ -40,14 +40,19 @@ Vem de `desktopCapturer.getSources`; `agruparFontes(fontes, idPropria)` devolve
 
 ## Escolha no seletor
 
-`{ id: string, comSom: boolean } | null` (`null` = cancelou). `respostaDaCaptura({ plataforma,
-escolha })` decide o que o app responde ao pedido de captura:
+`{ id: string, comSom: boolean } | null` (`null` = cancelou). `somPermitido` vem de
+`podeCompartilharSom({ plataforma, versaoSistema })`, regra fixada pela verificação do eco
+(research §4; decisão D1). `respostaDaCaptura({ plataforma, somPermitido, escolha })` decide o que
+o app responde ao pedido de captura:
 
 | Situação | Resposta |
 |---|---|
 | `escolha = null` | nada (cancelamento) |
-| Windows e `comSom` | vídeo da fonte + som do computador |
-| Windows sem `comSom`, ou Linux | só vídeo da fonte |
+| Windows, `somPermitido` e `comSom` | vídeo da fonte + som do computador |
+| Windows sem `somPermitido` ou sem `comSom`, ou Linux | só vídeo da fonte |
+
+No seletor, a caixa "Compartilhar o som do computador" só aparece com `somPermitido`; no Windows
+sem `somPermitido`, aparece o aviso `avisoWindowsSemSom`.
 
 ## Preferências (arquivo)
 
@@ -58,8 +63,9 @@ inválido = valores padrão; nada sensível.
 |---|---|---|---|
 | `avisoBandejaMostrado` | boolean | `false` | aviso de primeira vez do FR-014 |
 | `avisoWaylandMostrado` | boolean | `false` | aviso de primeira vez do FR-009 |
+| `avisoAtalhoWaylandMostrado` | boolean | `false` | aviso de primeira vez do FR-011a |
 
-O aviso do atalho ocupado (FR-011) é por abertura e não fica no arquivo.
+O aviso de atalho indisponível (FR-011) é uma vez a cada abertura e não fica no arquivo.
 
 ## Versão
 

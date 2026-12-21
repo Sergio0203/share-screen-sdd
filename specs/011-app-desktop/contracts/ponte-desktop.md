@@ -29,7 +29,7 @@ Canais IPC (internos ao app, entre preload e processo principal):
 Regras:
 
 - Valores que não sejam `boolean` são ignorados pelo processo principal.
-- Ao carregar outra página na janela (recarregar, "Entrar pelo link", erro de carregamento), o
+- Ao carregar outra página na janela (recarregar, "Entrar pelo link…", erro de carregamento), o
   processo principal volta ao estado "fora de sala" até a página informar de novo.
 - `telao:alternar-microfone` só é enviado quando o estado é "numa sala" (`acaoDoAtalho`, research
   §10).
@@ -43,8 +43,9 @@ export function criarPonteDesktop(ponte = globalThis.telaoDesktop)
 
 - Sem `ponte` (navegador), todas as funções existem e não fazem nada.
 - `app.js` chama:
-  - `entrouNaSala()` ao mostrar a tela da sala (`mostrarTelaSala`) e `saiuDaSala()` ao encerrar a
-    conexão (`encerrarConexao`) ou mostrar uma tela de erro da sala;
+  - `entrouNaSala()` ao mostrar a tela da sala (`mostrarTelaSala`) e `saiuDaSala()` dentro de
+    `encerrarMidia()`, a saída comum a fechar a conexão, erro da sala, `encerrarConexao` e
+    `pagehide`;
   - `microfoneMudou(ligado)` dentro do `aoMudar` do botão do microfone (cobre clique, atalho e
     dispositivo desconectado);
   - `aoPedirAlternarMicrofone(() => microfone.botao.click())` ao montar a sala: o atalho faz
