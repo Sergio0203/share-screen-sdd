@@ -62,6 +62,42 @@ O Caddy obtém o certificado HTTPS sozinho e divide a porta 443 entre o site e o
 para a voz e o vídeo funcionarem também em redes que só liberam navegação (empresa, faculdade). Cada
 sala cheia (6 pessoas, tela em 1080p e 6 câmeras) usa cerca de 60 Mbit/s de saída no servidor.
 
+## App desktop (Windows e Linux)
+
+Opcional: quem usa o navegador não perde nada. O app abre o site já implantado (e por isso se
+atualiza junto com ele) e acrescenta o que o navegador não dá:
+
+- seletor próprio de tela ou janela, com miniaturas, e o som do computador no Windows, onde o
+  sistema permitir;
+- ícone na bandeja do sistema, com o estado do microfone; fechar a janela numa sala mantém você
+  na sala;
+- atalho `Ctrl+Shift+M` para ligar e desligar o microfone com o app em segundo plano.
+
+Para baixar, use a página de
+[versões do GitHub](https://github.com/Sergio0203/share-screen-sdd/releases): instalador `.exe`
+no Windows, `.AppImage` ou `.deb` no Linux.
+
+Limitações:
+
+- Windows: sem certificado de assinatura, o instalador mostra o aviso de editor desconhecido
+  ("Mais informações" → "Executar assim mesmo"). O som do computador só aparece onde o sistema
+  permite captá-lo.
+- Linux: não há som do computador.
+- Linux com Wayland: a escolha da tela passa pelo seletor do próprio sistema, e o atalho pode não
+  funcionar com o app em segundo plano.
+- O app e o navegador, abertos na mesma sala, contam como duas pessoas.
+
+Para rodar em desenvolvimento (o site precisa estar no ar no endereço escolhido):
+
+```bash
+cd desktop && npm install && npm start
+TELAO_ENDERECO=http://localhost:3000 npm start   # usa o site local
+```
+
+Para publicar uma versão, suba `version` em `desktop/package.json`, faça o commit e crie a tag
+`desktop-vX.Y.Z` com o mesmo número: o workflow `.github/workflows/desktop.yml` gera os
+instaladores e publica a versão no GitHub.
+
 ## Desenvolvimento
 
 ```bash

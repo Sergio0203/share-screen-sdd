@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:"
+    />
+    <title></title>
+    <link rel="stylesheet" href="seletor.css" />
+  </head>
+  <body>
+    <main>
+      <h1 id="titulo"></h1>
+      <section id="grupo-telas" hidden>
+        <h2 id="titulo-telas"></h2>
+        <div class="grade" id="lista-telas"></div>
+      </section>
+      <section id="grupo-janelas" hidden>
+        <h2 id="titulo-janelas"></h2>
+        <div class="grade" id="lista-janelas"></div>
+      </section>
+    </main>
+    <footer>
+      <div class="opcoes">
+        <label id="opcao-som" hidden>
+          <input type="checkbox" id="compartilhar-som" checked />
+          <span id="texto-som"></span>
+        </label>
+        <p id="aviso-som" class="aviso" hidden></p>
+      </div>
+      <div class="botoes">
+        <button type="button" id="cancelar"></button>
+        <button type="button" id="compartilhar" class="principal" disabled></button>
+      </div>
+    </footer>
+    <script src="seletor.js"></script>
+  </body>
+</html>

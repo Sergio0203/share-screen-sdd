@@ -11,6 +11,7 @@ import { Room } from "./livekit-client.js";
 import { QUALIDADES, descreverQualidadeAtiva, qualidadePorId } from "./qualidades.js";
 import { classificarErroCaptura, classificarErroCompartilhamento } from "./midia-regras.js";
 import { criarIcone } from "./icones.js";
+import { criarPonteDesktop } from "./ponte-desktop.js";
 import {
   animarEntrada,
   ordenarFilhos,
@@ -19,6 +20,8 @@ import {
 } from "./entrada-saida.js";
 
 const DURACAO_CONFIRMACAO_MS = 2500;
+// No app desktop avisa a sala e o microfone ao app; no navegador não faz nada (T11).
+const ponteDesktop = criarPonteDesktop();
 const CHAVE_NOME = "nomeExibicao";
 const CHAVE_QUALIDADE = "qualidadeCompartilhamento";
 
@@ -335,6 +338,7 @@ function mostrarTelaNome(idSala) {
 // ---------- Tela da sala ----------
 
 function mostrarTelaSala(idSala, nome) {
+  ponteDesktop.entrouNaSala();
   const link = `${location.origin}/sala/${idSala}`;
 
   const titulo = criarElemento("h1", { textContent: TEXTOS.tituloSala });
@@ -461,8 +465,13 @@ function mostrarTelaSala(idSala, nome) {
     classe: "microfone",
     ligar: () => midia.ligarMicrofone(),
     desligar: () => midia.desligarMicrofone(),
-    aoMudar: (ligado) => sala.enviar({ tipo: "microfone", ligado }),
+    aoMudar: (ligado) => {
+      sala.enviar({ tipo: "microfone", ligado });
+      ponteDesktop.microfoneMudou(ligado);
+    },
   });
+  // O atalho e a bandeja do app fazem exatamente o que o clique faz.
+  ponteDesktop.aoPedirAlternarMicrofone(() => microfone.botao.click());
   const camera = criarBotaoDispositivo(CAMERA, {
     classe: "camera",
     ligar: () => midia.ligarCamera(),
@@ -850,6 +859,7 @@ function encerrarConexao() {
 function encerrarMidia() {
   midiaAtual?.encerrar();
   midiaAtual = null;
+  ponteDesktop.saiuDaSala();
 }
 
 // Ao recarregar ou fechar a aba, o fechamento da conexão é esperado: não mostrar erro.
