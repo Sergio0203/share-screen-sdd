@@ -162,7 +162,9 @@ Módulos em `desktop/src/logica/`, sem `electron`, testados com `node --test`:
 | `link-sala.js` | `ehDoSite(url, enderecoSite)` | FR-017 |
 | `versao.js` | `versaoMaisNova(instalada, tag)` | FR-020 (§11) |
 | `fontes.js` | `agruparFontes(fontes, idPropria)` | FR-006, edge cases (sem janelas, minimizada, própria janela) |
-| `captura.js` | `respostaDaCaptura({ plataforma, wayland, escolha })` | FR-007/FR-008: com som só no Windows e se marcado |
+| `captura.js` | `respostaDaCaptura({ plataforma, escolha })` | FR-007/FR-008: com som só no Windows e se marcado |
+| `captura.js` | `usarSeletorDoSistema({ plataforma, tipoSessao })` | FR-009: Linux + Wayland |
+| `estado-sala.js` | `criarEstadoSala()` | espelho do estado informado pela ponte (data-model "Estado na sala") |
 | `atalho.js` | `acaoDoAtalho({ naSala })` | FR-010 (fora de sala → nada) |
 | `avisos.js` | `avisoPendente(preferencias, qual)` / `marcarAviso` | avisos de "primeira vez" (FR-009, FR-014) |
 | `carregamento.js` | `deveMostrarErro({ codigo, framePrincipal })` | FR-005 (ignora navegação cancelada) |

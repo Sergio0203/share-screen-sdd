@@ -41,7 +41,7 @@ Vem de `desktopCapturer.getSources`; `agruparFontes(fontes, idPropria)` devolve
 ## Escolha no seletor
 
 `{ id: string, comSom: boolean } | null` (`null` = cancelou). `respostaDaCaptura({ plataforma,
-wayland, escolha })` decide o que o app responde ao pedido de captura:
+escolha })` decide o que o app responde ao pedido de captura:
 
 | Situação | Resposta |
 |---|---|

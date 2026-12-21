@@ -113,12 +113,13 @@ desktop/                         # NOVO: pacote próprio, fora da imagem Docker
     ├── captura.js               # setDisplayMediaRequestHandler, seletor, Wayland
     ├── bandeja.js               # Tray + menu
     ├── atalho.js                # globalShortcut + notificações
+    ├── entrar-link.js           # janela "Entrar pelo link" (processo principal)
     ├── versao.js                # consulta da release mais nova
     ├── preferencias.js          # leitura/escrita de preferencias.json
     ├── preload.cjs              # window.telaoDesktop (contextBridge)
     ├── logica/                  # funções puras, sem electron (research §10)
     │   ├── bandeja.js  janela.js  link-sala.js  versao.js  fontes.js
-    │   └── captura.js  atalho.js  avisos.js  carregamento.js
+    │   └── captura.js  atalho.js  avisos.js  carregamento.js  estado-sala.js
     ├── seletor/                 # seletor.html, seletor.js, seletor.css, preload-seletor.cjs
     ├── entrar-link/             # entrar-link.html, entrar-link.js, preload-entrar-link.cjs
     └── erro/                    # erro.html, erro.js, preload-erro.cjs
