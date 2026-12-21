@@ -24,18 +24,31 @@ Página local `desktop/src/recados/recados.html`, `lang="pt-BR"`, CSP
 
 ## Marca do teste
 
-Janela de 96×48 sobre o canto da área de conteúdo do Telão, metade pintada e metade transparente, sem
-texto, por menos de 1 s e uma vez por abertura do app (research §2).
+Duas janelas sobrepostas, a maior de 96×48, no canto superior esquerdo da área de trabalho do monitor
+transmitido, sem texto, por no máximo 1,5 s, a cada compartilhamento e antes de a transmissão começar
+(research §2; exceção do FR-010). Não aceitam clique nem foco.
 
 ## Sem mensagens de erro
 
 Se o teste ou a proteção falhar, os recados continuam no Telão e só o log do app registra. A spec trata o
 caso como "funciona como hoje", e nenhuma ação da pessoa foi impedida.
 
-## Notas da versão e README (FR-014)
+## Notas da versão (FR-014)
 
-Devem dizer, em pt-BR: os recados aparecem sobre a tela de quem transmite pelo app e onde desligar; vale
-no Windows 10 versão 2004 ou mais novo e no Linux com X11, não no Wayland; no X11, quem assiste pode ver o
-recado em dobro, e desligar a opção evita isso; **no X11, só ao transmitir a tela inteira** (enquanto o
-ponto em aberto do plan não for decidido); em jogos em tela cheia exclusiva pode não aparecer, e o modo
-"janela sem bordas" resolve.
+Texto final, em `desktop/NOTAS-DA-VERSAO.md`:
+
+> **Recados sobre a sua tela**
+>
+> - Ao compartilhar a tela pelo app, os recados que os amigos escrevem aparecem também por cima da sua tela, no
+>   lugar que eles apontaram. Cliques e teclas continuam indo para o programa que você está usando.
+> - Para desligar, desmarque "Mostrar recados sobre a minha tela" no menu Telão ou no ícone do Telão perto do
+>   relógio. Os amigos continuam vendo os recados normalmente.
+> - Funciona no Windows 10 versão 2004 ou mais novo, no Windows 11 e no Linux com X11. No Linux com Wayland, os
+>   recados ficam só dentro do Telão.
+> - No Linux com X11, os recados aparecem sobre a tela só quando você compartilha a tela inteira. Ao compartilhar
+>   uma janela, eles ficam só dentro do Telão.
+> - No Linux com X11, quem assiste pode ver cada recado em dobro. Desligar a opção evita isso.
+> - Em jogos em tela cheia exclusiva, o recado pode não aparecer por cima do jogo. Se acontecer, experimente
+>   usar o jogo em "janela sem bordas".
+
+O README resume o mesmo e a ordem de publicação.

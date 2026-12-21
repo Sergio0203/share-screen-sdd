@@ -21,8 +21,8 @@ cd desktop && npm install
 cd desktop && TELAO_ENDERECO=http://localhost:3000 npm start
 ```
 
-O recurso só age no Windows 10 2004 ou mais novo e no Linux com X11. No macOS, só dá para conferir que
-nada mudou.
+O recurso só age no Windows 10 2004 ou mais novo (tela inteira e janela) e no Linux com X11 (só tela inteira).
+No macOS, só dá para conferir que nada mudou.
 
 ## 3. Cenário básico (US1 e US2)
 
@@ -34,6 +34,8 @@ nada mudou.
 4. Parar de escrever. **Esperado**: some após 8 s, com 1 s de fade.
 5. Com um recado na tela, parar de compartilhar. **Esperado**: some em até 1 s.
 6. Repetir desligando a internet. **Esperado**: some em até 3 s.
+
+7. No Linux com X11, compartilhar uma janela. **Esperado**: recados só dentro do Telão; a opção continua no menu.
 
 ## 4. Roteiro completo
 

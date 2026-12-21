@@ -34,36 +34,60 @@ manual. Links do Electron apontam para a tag `v45.8.2`.
   partir do Windows 10 2004 (build 19041); antes, ela sai preta. Vale na composição **seguinte**.
   ([Electron](https://github.com/electron/electron/blob/v45.8.2/docs/api/base-window.md),
   [Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity))
-- **Risco achado**: [#47834](https://github.com/electron/electron/issues/47834) está **aberta** e descreve
-  a nossa combinação (transparente, sem foco, `setIgnoreMouseEvents(true)`): a janela protegida aparece
-  na captura em Windows 10 19045 e Windows 11 22000. Não há confirmação de correção para a 45.8.2.
-  `isContentProtected()` só devolve o que foi pedido
-  ([código](https://github.com/electron/electron/blob/v45.8.2/shell/browser/native_window_views.cc)), e
-  no #29085 a captura saía preta mesmo com a proteção ligada. Ler o estado, sozinho, não basta.
-- **Decision**: três barreiras; se uma falhar, não há recado sobre a tela, só um registro no log.
+- **Risco achado**: [#47834](https://github.com/electron/electron/issues/47834) continua **aberta** e descreve
+  a nossa combinação (transparente, sem foco, `setIgnoreMouseEvents(true)`): a janela protegida aparece na
+  captura, confirmado no Windows 10 19045 e relatado no Windows 11 22000; do 22621 em diante, não.
+  - `setIgnoreMouseEvents(true)` põe `WS_EX_LAYERED` na janela, que é parte da combinação com defeito.
+  - A mitigação do PR [#47856](https://github.com/electron/electron/pull/47856) **não está** no código da 45.8.2
+    ([arquivo](https://github.com/electron/electron/blob/v45.8.2/shell/browser/ui/win/electron_desktop_window_tree_host_win.cc)).
+  - `isContentProtected()` só devolve o que foi pedido, e no #29085 a captura saía preta com a proteção
+    ligada. Ler o estado, sozinho, não basta.
+- **Decision**: três barreiras; se uma falhar, **ou se houver dúvida**, não há recado sobre a tela nessa
+  transmissão, só um registro no log.
   1. **Build**: `suportaRecadosNaTela` exige 19041 ou mais novo.
-  2. **Teste de verdade, antes de a transmissão começar** (uma vez por abertura do app, refeito no próximo
-     compartilhamento se falhou): depois da escolha no seletor e antes de responder ao pedido de captura,
-     o app abre por um instante uma janela de 96×48 com as mesmas opções, sobre o canto do **próprio
-     Telão**, com a metade esquerda pintada e a direita transparente. Captura a tela com
-     `desktopCapturer` e olha as duas metades (`avaliarTeste`). Marca visível ou preto = falhou. Ninguém
-     assiste ainda, então nada vaza.
+  2. **Teste de verdade, a cada compartilhamento**, depois da escolha no seletor e antes de responder ao
+     pedido de captura; ninguém assiste ainda. No canto da área de trabalho do monitor transmitido abrem duas
+     janelas criadas pela **mesma função** da janela dos recados: um **controle sem proteção**, de cor
+     uniforme, e por cima dele a **protegida**, metade pintada e metade transparente. Uma captura só, e
+     `avaliarTeste` ([data-model](data-model.md)) exige que o controle **apareça** e que, no Windows, a
+     protegida **suma por inteiro**. O controle prova que a captura enxerga janelas assim; sem ele, uma
+     captura que não mostrasse nada passaria por sucesso. No Windows, a proteção da janela também é lida.
   3. **A cada janela**: ela abre **vazia**. Depois de dois quadros desenhados, a página avisa; o app lê
      `GetWindowDisplayAffinity` com o `koffi` e só com `0x11` envia os recados. Como a janela já foi
      composta protegida, nenhum pixel de recado aparece antes da proteção.
-- **Se o teste falhar no Windows 10 22H2**: o contorno citado na #47834 é uma opacidade menor que 1 na
-  criação (`opacity: 0.99`). Os relatos divergem, então não entra de saída: é a primeira tarefa
-  **[decide]** do roteiro manual, e o teste automático protege quem assiste enquanto isso.
-- **Limite**: o `desktopCapturer` e a transmissão usam os capturadores do Chromium, mas podem escolher
-  métodos diferentes. O roteiro confere o que o amigo vê, em tela inteira e em janela.
-- **Alternatives considered**: confiar só no `setContentProtection` (defeito aberto); só na leitura do
-  estado (idem).
+- **Quando o teste roda**: só com suporte e com uma fonte que pode ter área (`precisaDeTeste`): nunca em
+  Windows antigo, macOS, Wayland ou XWayland, nem com janela no X11. Roda mesmo com a opção desligada, para ela
+  poder ser ligada no meio da transmissão. Nada fica guardado: repete a cada compartilhamento, porque monitor,
+  placa e programa em tela cheia mudam. Prazo total de **1,5 s** (em geral, menos de 1 s); passou, reprovou.
+  Falhar nunca impede o compartilhamento.
+- **Monitor do teste**: o transmitido; com janela, o mais próximo dos limites dela; sem saber, o do Telão.
+- **Privacidade da captura do teste**: `desktopCapturer` devolve a imagem de **todos** os monitores. Ela fica
+  só na memória do processo principal, nunca em arquivo, log ou IPC; o app lê só a região da marca e solta a
+  referência em `finally`.
+- **Contorno num ponto só**: `OPACIDADE_DOS_RECADOS`, em `desktop/src/config.js` (vazio por padrão; variável
+  `TELAO_RECADOS_OPACIDADE` para testar sem gerar outro instalador), usado pela função que cria as janelas. A
+  #47834 cita uma opacidade menor que 1 na criação, mas os relatos divergem; por isso não entra de saída.
+- **Limites**: o `desktopCapturer` e a transmissão usam os capturadores do Chromium, mas podem escolher métodos
+  diferentes, e o teste vale para o instante em que roda: uma mudança de placa, driver ou modo de tela no meio
+  da transmissão não é percebida. O roteiro confere o que o amigo vê. Com HDR, as cores da captura podem fugir
+  da tolerância e reprovar sem vazamento.
+- **Alternatives considered**: confiar só no `setContentProtection` (defeito aberto); só na leitura do estado
+  (idem); testar uma vez por abertura do app (aprova uma situação que pode já ter mudado); aprovar na dúvida
+  (vazaria justamente no caso que o FR-004 proíbe).
 
 ## 3. Linux com X11
 
 - `setContentProtection` não existe no Linux; o recado em dobro é aceito (FR-004a).
 - **Risco**: sem compositor, uma janela transparente fica opaca e taparia a tela inteira de preto. O mesmo
-  teste do §2 cobre: a metade transparente não pode sair preta. Se sair, não há recado sobre a tela.
+  teste do §2 cobre: a metade transparente não pode sair preta, e a marca precisa aparecer. Se não, não há
+  recado sobre a tela.
+- **O que o teste não cobre**: alguns ambientes suspendem o compositor quando um jogo entra em tela cheia. Se
+  isso acontecer **depois** do teste, a janela dos recados pode abrir preta sobre o jogo, por até 9 s.
+  - **Plano B**: limitar a janela à área ocupada pelos recados (`setShape`, ou janela do tamanho da união
+    deles), para o preto ficar do tamanho do recado. Não entrou agora: não é simples. A página teria de medir
+    e devolver os retângulos a cada quadro do deslize, e no Linux a forma da janela pode brigar com a área que
+    deixa o clique passar. Só vale se o roteiro mostrar o problema.
+  - **Enquanto isso**: desligar a opção resolve na hora.
 - **Sessão real** (FR-013): `XDG_SESSION_TYPE` diferente de `wayland`, sem `WAYLAND_DISPLAY` e com
   `DISPLAY`. O XWayland tem `WAYLAND_DISPLAY`, então conta como Wayland. Quem usa `startx` tem
   `XDG_SESSION_TYPE=tty` e conta como X11.
@@ -82,17 +106,15 @@ manual. Links do Electron apontam para a tag `v45.8.2`.
     Conferir o 1% do SC-002 no roteiro.
   - **Quando consulta**: a cada 100 ms, só com recado para mostrar e janela transmitida. Sem recado, nada
     roda.
-- **X11. Decision: não adotar agora; ponto em aberto para o Sergio.** O Electron não informa posição nem
-  foco de janelas de outros programas. Os caminhos achados:
+- **X11. Decision (Sergio, 2026-12-21)**: no X11, recados sobre a tela só ao transmitir a **tela inteira**;
+  com uma janela, ficam só dentro do Telão. O Electron não informa posição nem foco de janelas de outros
+  programas, e os caminhos achados são frágeis; seguir a janela no X11 fica para uma tarefa futura:
 
   | Caminho | Por que não entrou |
   |---|---|
-  | `koffi` + `libxcb` | Levaria ao Linux o `koffi`, hoje excluído de propósito e conferido no `desktop.yml`; estruturas C lidas à mão, bordas que variam por ambiente, sem como testar aqui. É o caminho mais leve se o Sergio quiser |
+  | `koffi` + `libxcb` | Levaria ao Linux o `koffi`, hoje excluído de propósito e conferido no `desktop.yml`; estruturas C lidas à mão, bordas que variam por ambiente, sem como testar aqui |
   | `koffi` + `libX11` | O tratador de erros padrão da Xlib encerra o programa se a janela fechar entre duas consultas |
   | `xprop` / `xwininfo` | Programas que podem não estar instalados; o AppImage não os garante |
-
-  Até a decisão, no X11 os recados aparecem só ao transmitir a **tela inteira**; com uma janela, ficam só
-  dentro do Telão. Isso deixa a US3 e o FR-008 sem atender no X11.
 
 ## 5. Quem calcula o quê
 
@@ -130,15 +152,21 @@ manual. Links do Electron apontam para a tag `v45.8.2`.
 - **Rationale**: uma regra só cobre conexão caída, site travado e página morta, dentro dos 3 s do FR-009.
   Não há mensagem nova no protocolo: a lista já é o estado completo, e desenhá-la de novo não muda nada.
   O tráfego extra existe só enquanto há recado, numa sala de até 6 pessoas.
+- **Testes existentes**: dois testes de `websocket.test.js` supunham que a próxima mensagem `recados` seria
+  diferente da anterior. Passam a esperar **por condição** (`esperarRecados(cliente, condicao)`), com as
+  mesmas verificações de conteúdo e de tempo.
 - **Custo**: muda `src/salas.js` e `src/servidor.js`, que a T11 não tocava. O navegador não percebe.
 - **Alternatives considered**: prazo de 9,5 s no app, sem mexer no servidor (não cumpre os 3 s); evento
   `offline` do navegador (só vê cabo ou Wi-Fi desligado); mensagem de pulso própria (protocolo novo).
 
-**Ponto único de limpeza**: `limpar()` destrói a janela, esquece a fonte e cancela os timers.
+**Ponto único de limpeza**: `limpar()` destrói a janela, esquece a fonte e a lista e cancela os timers. Só ele
+esquece a fonte. `null` destrói a janela e esquece a lista, mas lembra a fonte: entre a escolha no seletor e o
+site se considerar transmitindo, um recado sobre a tela de outra pessoa faz a página mandar `null`, e a
+transmissão que está começando não pode perder a fonte por isso.
 
 | Evento | Quem chama |
 |---|---|
-| Parar de compartilhar, ou a fonte fechar | site → `informarRecados(null)` |
+| Parar de compartilhar, ou a fonte fechar | site → `informarRecados(null)`: apaga, mas lembra a fonte até o próximo pedido |
 | Sair da sala, conexão fechada, `pagehide` | site → `informarSala(false)` (já existe) |
 | Novo pedido de captura (troca) | `captura.js`, no início do pedido |
 | Recarregar ou navegar | `did-navigate` |

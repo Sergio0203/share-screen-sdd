@@ -6,12 +6,18 @@ Amplia a [ponte da T11](../../011-app-desktop/contracts/ponte-desktop.md). Nada 
 
 | Valor | Quando |
 |---|---|
-| `null` | a pessoa parou de transmitir |
+| `null` | a pessoa não está transmitindo. O app apaga o que houver, mas lembra a fonte ([data-model](../data-model.md)) |
 | `[]` | transmite, sem recados de outros sobre a transmissão dela |
 | `[{ id, nome, texto, x, y, apagando }]` | recados visíveis agora ([data-model](../data-model.md)) |
 
 - É sempre o estado completo; repetir a mesma lista renova o prazo de silêncio.
 - Existe em todos os sistemas; onde não há suporte, o app ignora.
+
+## Captura do teste
+
+Antes de cada transmissão, o app captura as telas para conferir a proteção (research §2). Essa imagem tem
+todos os monitores: fica só na memória do processo principal, nunca vai para arquivo, log ou IPC (nem para o
+site, nem para a janela dos recados). O app lê só a região da marca e descarta o resto em `finally`.
 
 ## Canais internos do app
 
@@ -41,7 +47,8 @@ recadosParaATelaReal(lista, idProprio, compartilhando) // → null | recado[]
 ## Servidor
 
 Enquanto uma sala tem recados, `{ tipo: "recados", lista }` é reenviada a cada `intervaloPingMs` (1 s) a
-todos da sala. Sem recados, nada é reenviado. O formato não muda
+todos da sala. Sem recados, nada é reenviado. Quem recebe não pode supor
+que a próxima mensagem é diferente da anterior. O formato não muda
 ([T08](../../008-recado-segue-cursor/contracts/websocket.md)).
 
 ## Compatibilidade

@@ -26,6 +26,9 @@ usa outro programa ou joga.
   à janela do Telão, como hoje.
 - Q: O Linux, que não garante esconder o recado da transmissão, fica fora? → A: Não: entra o Linux com
   X11, aceitando que quem assiste possa ver o recado em dobro. O Linux com Wayland fica fora.
+- Q: No Linux com X11, o app não consegue saber onde está a janela transmitida sem uma peça frágil. Como
+  fica? → A: No X11, os recados aparecem sobre a tela só ao transmitir a **tela inteira**. Ao transmitir uma
+  janela, ficam só dentro do Telão, como hoje; a opção do menu continua aparecendo.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -107,21 +110,21 @@ conferir que o recado some no prazo e que nada mais aparece depois.
 
 ---
 
-### User Story 3 - Ver os recados sobre a janela que estou transmitindo (Priority: P2)
+### User Story 3 - Ver os recados sobre a janela que estou transmitindo, no Windows (Priority: P2)
 
-A pessoa transmite só a janela do jogo, para que os amigos ouçam só o som dele (T11). Os recados
+No Windows, a pessoa transmite só a janela do jogo, para que os amigos ouçam só o som dele (T11). Os recados
 aparecem sobre essa janela, no lugar apontado, mesmo que ela mude de lugar ou de tamanho.
 
 **Why this priority**: transmitir a janela é o jeito de mandar só o som do jogo, então é um uso comum;
 mas acompanhar uma janela que se move depende de a US1 já funcionar.
 
-**Independent Test**: transmitir uma janela que não ocupa a tela toda; escrever um recado sobre um
+**Independent Test**: no Windows, transmitir uma janela que não ocupa a tela toda; escrever um recado sobre um
 detalhe dela; conferir que ele aparece sobre o detalhe na janela real. Com o recado visível, mover,
 redimensionar, passar para outro monitor, cobrir e minimizar a janela.
 
 **Acceptance Scenarios**:
 
-1. **Given** uma janela transmitida, **When** alguém escreve um recado sobre a imagem, **Then** ele
+1. **Given** uma janela transmitida no Windows, **When** alguém escreve um recado sobre a imagem, **Then** ele
    aparece sobre o mesmo ponto da janela real, com o texto inteiro dentro da área dela.
 2. **Given** um recado sobre a janela, **When** ela é movida, redimensionada, maximizada ou levada a
    outro monitor, **Then** em até 0,5 s depois de ela parar o recado está de novo sobre o mesmo ponto.
@@ -131,6 +134,8 @@ redimensionar, passar para outro monitor, cobrir e minimizar a janela.
    **Then** nenhum aparece sobre a tela até ela voltar para a janela transmitida.
 5. **Given** a janela transmitida é fechada, **When** a transmissão para (T11), **Then** os recados
    somem em até 1 s.
+6. **Given** uma janela transmitida no Linux com X11, **When** alguém escreve um recado, **Then** ele
+   aparece só dentro do Telão, como hoje, e nada aparece sobre a tela; a opção da US4 continua no menu.
 
 ---
 
@@ -161,8 +166,8 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
 
 ### Edge Cases
 
-- **Mais de um monitor**: os recados aparecem só no monitor transmitido (ou sobre a janela transmitida,
-  esteja onde estiver); os outros monitores ficam limpos.
+- **Mais de um monitor**: os recados aparecem só no monitor transmitido (ou, no Windows, sobre a janela
+  transmitida, esteja onde estiver); os outros monitores ficam limpos.
 - **Escala do sistema diferente de 100%**, inclusive monitores com escalas diferentes: o recado
   continua no ponto apontado, com texto de tamanho legível.
 - **Resolução muda ou o monitor é desligado durante a transmissão**: o recado se ajusta à tela nova;
@@ -173,6 +178,8 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
 - **Telas protegidas do sistema** (bloqueio, senha de administrador): o recado não aparece por cima.
 - **O Windows não deixa tirar o recado da captura** (versão antiga ou falha): nesse computador não há
   recados sobre a tela, porque quem assiste veria uma área preta ou uma cópia; o resto funciona como hoje.
+- **Janela transmitida no Linux com X11**: os recados ficam só dentro do Telão. Se a pessoa trocar para a
+  tela inteira, passam a aparecer sobre ela.
 - **Recado em dobro no Linux com X11**: a cópia que vai na imagem chega com o atraso da transmissão, então
   pode aparecer um pouco atrás da outra enquanto o recado se move, e some junto com o recado da tela real.
 - **Quem transmite também está vendo o Telão**: vê o recado na imagem dentro do Telão, como hoje, e
@@ -196,12 +203,14 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
 
 ### Functional Requirements
 
-- **FR-001**: Enquanto uma pessoa transmite pelo app num sistema compatível (FR-013), cada recado
+- **FR-001**: Enquanto uma pessoa transmite pelo app num caso atendido (FR-013: tela inteira ou janela no
+  Windows; só tela inteira no Linux com X11), cada recado
   escrito por outra pessoa sobre essa transmissão MUST aparecer também por cima da tela real, na frente
   do programa em uso, em até 1 s, com o nome de quem escreveu, mesmo com o Telão atrás, minimizado ou
   na bandeja.
 - **FR-002**: O recado sobre a tela MUST apontar para o mesmo ponto apontado na imagem, em qualquer
-  monitor, resolução e escala do sistema, com o texto inteiro dentro da tela ou janela transmitida.
+  monitor, resolução e escala do sistema, com o texto inteiro dentro da tela transmitida ou, no Windows, da
+  janela transmitida.
 - **FR-003**: O recado sobre a tela MUST seguir a T07 e a T08: texto puro, atualização ao vivo,
   movimento contínuo com atraso de no máximo 0,5 s, 8 s após a última tecla mais 1 s de fade, Esc de
   quem escreveu, vários recados ao mesmo tempo e o mais recente por cima.
@@ -216,26 +225,31 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
 - **FR-006**: Quem transmite só **vê** os recados sobre a tela real. Escrever continua sendo na janela
   do Telão (T07 US4), e a tecla `/` em outros programas MUST continuar sendo deles.
 - **FR-007**: Ao transmitir a tela inteira, os recados MUST aparecer só no monitor transmitido.
-- **FR-008**: Ao transmitir uma janela, os recados MUST aparecer sobre ela, acompanhando-a em até 0,5 s
-  quando é movida, redimensionada ou muda de monitor, e só enquanto ela é a janela em uso. Com ela
-  minimizada ou com outra janela em uso, MUST NOT aparecer nenhum recado sobre a tela.
+- **FR-008**: Ao transmitir uma janela no Windows, os recados MUST aparecer sobre ela, acompanhando-a em até
+  0,5 s quando é movida, redimensionada ou muda de monitor, e só enquanto ela é a janela em uso. Com ela
+  minimizada ou com outra janela em uso, MUST NOT aparecer nenhum recado sobre a tela. No Linux com X11, ao
+  transmitir uma janela, os recados MUST continuar só dentro do Telão.
 - **FR-009**: Os recados sobre a tela MUST sumir em até 1 s quando a pessoa para de compartilhar, troca
   o que compartilha, sai da sala, recarrega a página ou sai do app, e em até 3 s quando a conexão com
   a sala cai. Se o app fechar de forma inesperada, nada MUST continuar na tela.
-- **FR-010**: Sem recado visível, MUST NOT haver nada do Telão por cima da tela real.
+- **FR-010**: Sem recado visível, MUST NOT haver nada do Telão por cima da tela real. Única exceção: uma
+  marca pequena, sem texto, no canto do monitor, por no máximo 1,5 s, entre a escolha do que compartilhar e o
+  começo da transmissão, para o app conferir o FR-004. Ela MUST NOT aparecer na transmissão.
 - **FR-011**: O app MUST ter a opção "Mostrar recados sobre a minha tela", marcada por padrão, no menu
   "Telão" da janela e no menu do ícone da bandeja. Mudá-la MUST valer em até 1 s, inclusive durante a
   transmissão, e a escolha MUST ser lembrada nas próximas aberturas.
 - **FR-012**: A opção desmarcada MUST NOT mudar nada para as outras pessoas nem na janela do Telão de
   quem transmite.
 - **FR-013**: O recurso MUST funcionar no app no Windows 10 versão 2004 ou mais novo, no Windows 11 e no
-  Linux com X11. No Windows anterior e no Linux com Wayland, os recados MUST continuar só dentro do
-  Telão, como hoje, e a opção do FR-011 MUST NOT aparecer.
-- **FR-014**: A página de downloads MUST explicar em pt-BR: que os recados aparecem sobre a tela de
-  quem transmite pelo app e como desligar; que isso vale no Windows 10 versão 2004 ou mais novo e no
-  Linux com X11, e não no Linux com Wayland; que, no Linux com X11, quem assiste pode ver o recado em
-  dobro, e que desligar a opção evita isso; e que, em jogos em tela cheia exclusiva, o recado pode não
-  aparecer, sugerindo usar o jogo em "janela sem bordas".
+  Linux com X11; neste, só ao transmitir a tela inteira. A opção do FR-011 MUST aparecer nesses sistemas,
+  inclusive no X11 ao transmitir uma janela. No Windows anterior e no Linux com Wayland, os recados MUST
+  continuar só dentro do Telão, como hoje, e a opção do FR-011 MUST NOT aparecer.
+- **FR-014**: A página de downloads MUST explicar em pt-BR: que os recados aparecem sobre a tela de quem
+  transmite pelo app e como desligar; que isso vale no Windows 10 versão 2004 ou mais novo e no Linux com
+  X11, e não no Linux com Wayland; que, no Linux com X11, quem assiste pode ver o recado em dobro, e que
+  desligar a opção evita isso; que, no Linux com X11, os recados aparecem sobre a tela só ao compartilhar a
+  tela inteira, e com uma janela ficam só dentro do Telão; e que, em jogos em tela cheia exclusiva, o recado
+  pode não aparecer, sugerindo usar o jogo em "janela sem bordas".
 - **FR-015**: Quem transmite pelo navegador MUST continuar exatamente como hoje, e o site MUST NOT
   mostrar a essa pessoa nenhuma opção nem aviso sobre este recurso.
 - **FR-016**: Mostrar recados sobre a tela MUST NOT interromper nem piorar de forma perceptível a
@@ -254,10 +268,11 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
 
 ### Measurable Outcomes
 
-- **SC-001**: Em 100% dos testes em sistema compatível, com um programa comum ou um jogo em janela sem
+- **SC-001**: Em 100% dos testes nos casos atendidos (FR-013), com um programa comum ou um jogo em janela sem
   bordas na frente, o recado aparece sobre a tela real em até 1 s.
 - **SC-002**: O ponto indicado na tela real difere do apontado na imagem em no máximo 1% da largura e
-  da altura da área transmitida, com escalas de 100%, 125%, 150% e 200% e com um ou dois monitores.
+  da altura da área transmitida, com escalas de 100%, 125%, 150% e 200% e com um ou dois monitores: tela
+  inteira no Windows e no Linux com X11, janela no Windows.
 - **SC-003**: Em 100% dos testes no Windows, quem assiste vê cada recado uma vez só, sem área preta ou
   borrada.
 - **SC-004**: Em 100% dos testes, cliques e teclas feitos com recados na tela chegam ao programa de
@@ -288,5 +303,5 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
 - Quem pode escrever sobre a tela são as pessoas da sala, as mesmas que já podem escrever recados hoje;
   não há permissão nem bloqueio por pessoa.
 - Ficam para tarefas futuras: escrever direto sobre a tela real, atalho global para ligar e desligar os
-  recados, desenhar ou apontar sem texto, mudar cor, tamanho ou posição dos recados, evitar o recado
-  em dobro no X11, e Linux com Wayland.
+  recados, seguir a janela transmitida no X11, desenhar ou apontar sem texto, mudar cor, tamanho ou posição
+  dos recados, evitar o recado em dobro no X11, e Linux com Wayland.

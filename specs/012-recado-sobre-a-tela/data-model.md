@@ -25,7 +25,9 @@ Nada é guardado, exceto a preferência. No servidor, o recado não muda (T07, T
 | `id` | string | `screen:…` ou `window:…`, do seletor |
 | `displayId` | string | `display_id` da fonte; pode vir vazio |
 
-Nasce quando o app responde ao pedido de captura e morre em `limpar()`.
+Nasce quando o app responde ao pedido de captura e só é esquecida em `limpar()`. `informarRecados(null)`
+**não** a esquece: a página ainda não se considera transmitindo por um instante depois de a fonte ser
+escolhida, e manda `null` se chegar um recado sobre a tela de outra pessoa nesse intervalo.
 
 ## Área (DIP)
 
@@ -39,16 +41,28 @@ Nasce quando o app responde ao pedido de captura e morre em `limpar()`.
 
 ## Teste da janela
 
-`avaliarTeste({ marca, vazio, exigeExclusao })` → boolean, com as cores médias das duas metades:
+Duas janelas pequenas, criadas pela mesma função da janela dos recados (research §2):
 
-| Condição | Resultado |
-|---|---|
-| `vazio` é preto puro (canais ≤ 2) | falhou (sem transparência, ou captura preta) |
-| `exigeExclusao` e `marca` é preto puro ou a cor da marca (±40 por canal) | falhou (vazou) |
-| demais | passou |
+| Janela | Tamanho | Conteúdo | Proteção |
+|---|---|---|---|
+| controle | 96×48 | toda na cor A `rgb(0, 160, 80)` | **não** |
+| protegida, por cima, a 16×8 do canto | 64×32 | metade esquerda na cor B `rgb(220, 0, 120)`; direita transparente | como a dos recados |
 
-O fundo do Telão é `#0a0a0a`, por isso não se confunde com preto puro. Estado por abertura do app:
-`não testado → passou` (vale até fechar) ou `falhou` (repete no próximo compartilhamento).
+`avaliarTeste({ controle, marca, vazio, exigeExclusao })` → boolean. Recebe as cores médias `{ r, g, b }` da
+margem do controle e das duas metades da protegida, ou `null` se não deu para ler. "≈" é até 60 de diferença
+por canal.
+
+| Condição | Windows (`exigeExclusao`) | X11 |
+|---|---|---|
+| `controle` ≈ A (a captura mostra janelas como estas) | exigido | exigido |
+| `marca` | ≈ A (a protegida sumiu) | ≈ B (a janela foi desenhada) |
+| `vazio` ≈ A (a parte transparente deixa ver o fundo) | exigido | exigido |
+
+Qualquer outra cor, inclusive preto, ou leitura ausente → **reprovado**. O resultado vale só para aquela
+transmissão; nada é guardado.
+
+`precisaDeTeste({ suporta, plataforma, fonteId })` → boolean: com suporte e fonte que pode ter área, isto é,
+`screen:…` ou, só no Windows, `window:…`. Não depende da opção estar ligada.
 
 ## Controle dos recados
 
@@ -59,14 +73,15 @@ O fundo do Telão é `#0a0a0a`, por isso não se confunde com preto puro. Estado
 | `definirFonte(fonte, aprovada)` | guarda a fonte; `aprovada` é o resultado do teste |
 | `receber(entrada)` | valida, guarda a lista, reinicia o prazo de silêncio e chama `revisar()` |
 | `revisar()` | compara o que deveria estar na tela com o que está |
+| `receber(null)` | destrói a janela e esquece a lista; **a fonte continua** |
 | `limpar()` | destrói a janela, esquece fonte e lista, cancela timers |
 
 ```text
 sem janela ──há recados + fonte aprovada + ligado + área──▶ abrindo (vazia)
 abrindo ──página pronta e proteção confirmada──▶ mostrando
-abrindo ──proteção não confirmada──▶ sem janela (e fonte reprovada)
+abrindo ──proteção não confirmada──▶ sem janela (e fonte reprovada até a próxima escolha)
 mostrando ──novos recados ou nova área──▶ mostrando
-abrindo | mostrando ──faltou uma condição, ou 2,5 s sem mensagem──▶ sem janela
+abrindo | mostrando ──faltou uma condição, `null`, ou 2,5 s sem mensagem──▶ sem janela (lembra a fonte)
 qualquer ──limpar()──▶ sem janela, sem fonte
 ```
 

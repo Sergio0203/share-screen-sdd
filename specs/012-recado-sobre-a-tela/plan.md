@@ -11,8 +11,9 @@ real dela. O site filtra e repassa a lista pela ponte da T11. O app valida, calc
 recados numa janela transparente, sem foco, que deixa os cliques passarem.
 
 A janela existe só enquanto há recado e é destruída em seguida (research §1), o que resolve "nada preso" e
-"nada por cima sem recado". No Windows, um teste de captura feito antes de a transmissão começar e a
-leitura da proteção a cada janela garantem que o recado não vaza (§2). O servidor reenvia a lista a cada
+"nada por cima sem recado". No Windows, um teste de captura antes de cada transmissão, com um
+controle que precisa aparecer na captura, e a leitura da proteção a cada janela garantem que o recado não
+vaza; na dúvida, não há recado sobre a tela (§2). O servidor reenvia a lista a cada
 segundo enquanto há recados; 2,5 s de silêncio apagam tudo (§7). Nenhuma dependência nova.
 
 ## Technical Context
@@ -26,7 +27,7 @@ segundo enquanto há recados; 2,5 s de silêncio apagam tudo (§7). Nenhuma depe
 **Testing**: `node:test` pelo `npm test` da raiz, sem Electron; `roteiro-teste-manual.md` para o que
 depende do sistema
 
-**Target Platform**: Windows 10 2004+ e 11 (64 bits); Linux com X11. Windows anterior e Wayland: como hoje
+**Target Platform**: Windows 10 2004+ e 11 (64 bits), tela inteira e janela; Linux com X11, só tela inteira. Windows anterior e Wayland: como hoje
 
 **Project Type**: app desktop + pequenas mudanças no site e no servidor
 
@@ -55,9 +56,6 @@ até 1 s, ou 3 s na queda de conexão (FR-009); acompanhar a janela em até 0,5 
 
 **Re-check pós-design**: ✅ sem violações novas.
 
-**Pendência de spec, não da constituição**: a US3 e o FR-008 não são atendidos no Linux com X11 (ver
-"Pontos em aberto").
-
 **Mudanças em código de tarefas anteriores**:
 
 - T07/T08 (`src/salas.js`, `src/servidor.js`): reenvio da lista enquanto há recados.
@@ -83,6 +81,7 @@ specs/012-recado-sobre-a-tela/
 
 ```text
 desktop/src/
+├── config.js                  # OPACIDADE_DOS_RECADOS, o contorno do #47834 num ponto só
 ├── recados-na-tela.js         # NOVO: cria a janela, liga eventos do Electron ao controle
 ├── teste-da-janela.js         # NOVO: teste de captura antes de transmitir (§2)
 ├── janelas-windows.js         # NOVO: user32/dwmapi pelo koffi (proteção; US3: posição e foco)
@@ -113,19 +112,18 @@ raiz; módulos de sistema finos ao lado.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
-| Teste de captura antes da primeira transmissão | FR-004 exige garantia, e o defeito [#47834](https://github.com/electron/electron/issues/47834), aberto, atinge esta combinação de opções no Windows 10 22H2. No X11, o mesmo teste evita tapar a tela de preto sem compositor | Confiar no `setContentProtection`, ou só ler o estado: há relatos de captura errada com a proteção ligada |
+| Teste de captura antes de cada transmissão, com controle positivo | FR-004 exige garantia, e o defeito [#47834](https://github.com/electron/electron/issues/47834), aberto, foi confirmado nesta combinação de opções no Windows 10 22H2. No X11, o mesmo teste evita tapar a tela de preto sem compositor | Confiar no `setContentProtection`, ou só ler o estado: há relatos de captura errada com a proteção ligada. Sem o controle, uma captura que não mostrasse janela nenhuma passaria por sucesso |
 | Mudança no servidor (reenvio de 1 s) | Os 3 s do FR-009 numa queda silenciosa | Só no cliente, o navegador não percebe a queda a tempo |
 
 ## Ordem de publicação
 
-O site e o servidor vão ao ar antes da release `desktop-v1.2.0`. O 1.1.0 ignora a novidade.
+O site e o servidor vão ao ar **antes** da release `desktop-v1.2.0`: o 1.1.0 ignora a novidade, e o 1.2.0 com
+o servidor antigo não teria o reenvio de 1 s. É o contrário da T11, em que o site oferecia um arquivo da
+release (botão "Baixar o app") e por isso a release vinha antes. O README explica quando vale cada ordem.
 
-## Pontos em aberto
+## A confirmar em máquina real
 
-1. **US3 no Linux com X11 (decisão do Sergio).** Sem uma dependência frágil, o app não sabe onde está a
-   janela transmitida (research §4). **Recomendação**: no X11, recados só ao transmitir a tela inteira
-   nesta versão, ajustando FR-008, FR-013 e FR-014. Alternativa: levar o `koffi` ao Linux com `libxcb`. As
-   tasks seguem a recomendação e não mudam a spec até a decisão.
-2. **Proteção no Windows 10 22H2.** Só um Windows real mostra se a 45.8.2 tem o defeito. Se tiver, tentar o
-   contorno do research §2; se não resolver, esse Windows fica sem recados sobre a tela, e a decisão volta
-   ao Sergio.
+Só um Windows 10 22H2 real mostra se a 45.8.2 tem o defeito da proteção. Se tiver, o teste da janela reprova e
+não há recado sobre a tela, sem vazar. O contorno a experimentar fica num ponto só
+(`OPACIDADE_DOS_RECADOS`, em `desktop/src/config.js`, trocável por variável de ambiente). Se não resolver, a
+decisão volta ao Sergio.
