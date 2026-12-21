@@ -33,8 +33,8 @@ escolhida, e manda `null` se chegar um recado sobre a tela de outra pessoa nesse
 
 `{ x, y, width, height }` ou `null` (nada a mostrar).
 
-- `areaDaTela({ displayId, monitores })`: o monitor de mesmo id; sem correspondência, o único monitor;
-  senão `null`.
+- `monitorDaTela({ displayId, monitores })`: o monitor de mesmo id; sem correspondência, o único monitor;
+  senão `null`. A área é o `bounds` dele.
 - `areaDaJanela({ existe, minimizada, emUso, limites })`: `limites` só se existe, não está minimizada,
   está em uso e tem largura e altura maiores que zero; senão `null`.
 - No Linux, fonte `window:…` → `null` (research §4).
@@ -48,7 +48,8 @@ Duas janelas pequenas, criadas pela mesma função da janela dos recados (resear
 | controle | 96×48 | toda na cor A `rgb(0, 160, 80)` | **não** |
 | protegida, por cima, a 16×8 do canto | 64×32 | metade esquerda na cor B `rgb(220, 0, 120)`; direita transparente | como a dos recados |
 
-`avaliarTeste({ controle, marca, vazio, exigeExclusao })` → boolean. Recebe as cores médias `{ r, g, b }` da
+`avaliarTeste({ controle, marca, vazio, exigeExclusao })` → `{ passou, motivo }`, em que
+`motivo` é a parte que reprovou (`controle`, `marca` ou `vazio`). Recebe as cores médias `{ r, g, b }` da
 margem do controle e das duas metades da protegida, ou `null` se não deu para ler. "≈" é até 60 de diferença
 por canal.
 
@@ -74,6 +75,7 @@ transmissão; nada é guardado.
 | `receber(entrada)` | valida, guarda a lista, reinicia o prazo de silêncio e chama `revisar()` |
 | `revisar()` | compara o que deveria estar na tela com o que está |
 | `receber(null)` | destrói a janela e esquece a lista; **a fonte continua** |
+| `reprovar()` | sem recados até a próxima escolha: proteção não confirmada, ou a janela dos recados caiu |
 | `limpar()` | destrói a janela, esquece fonte e lista, cancela timers |
 
 ```text

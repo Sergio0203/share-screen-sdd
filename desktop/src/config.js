@@ -1,4 +1,5 @@
 // Configuração do app desktop (specs/011-app-desktop/research.md §3, §7 e §15).
+import { opacidadeDosRecados } from "./logica/recados.js";
 import { regraDoSomWindows } from "./logica/som-windows.js";
 
 // O app abre o site implantado; em desenvolvimento, TELAO_ENDERECO aponta para outro (ex.:
@@ -16,3 +17,10 @@ export const ATALHO_MICROFONE = "CommandOrControl+Shift+M";
 export const SOM_DO_COMPUTADOR_WINDOWS = Object.freeze(
   regraDoSomWindows(process.env.TELAO_SOM_WINDOWS),
 );
+
+// PONTO ÚNICO DE AJUSTE da proteção dos recados sobre a tela no Windows (T12; research §2). Em
+// alguns Windows 10 a janela protegida aparece na captura (electron#47834), e uma opacidade menor
+// que 1 na criação é o contorno citado, com relatos divergentes. Padrão: sem contorno (o teste antes
+// de transmitir impede o vazamento). Para testar sem gerar outro instalador, abra o app com
+// TELAO_RECADOS_OPACIDADE=0.99.
+export const OPACIDADE_DOS_RECADOS = opacidadeDosRecados(process.env.TELAO_RECADOS_OPACIDADE);

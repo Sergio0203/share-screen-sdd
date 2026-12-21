@@ -88,6 +88,18 @@ jobs:
               "uint32_t __stdcall GetWindowThreadProcessId(uintptr_t hWnd, _Out_ uint32_t *lpdwProcessId)",
             );
             if (typeof pidDe !== "function") throw new Error("koffi sem a função");
+            // Recados sobre a tela (T12): as mesmas declarações de src/janelas-windows.js.
+            user32.func("bool __stdcall GetWindowDisplayAffinity(uintptr_t hWnd, _Out_ uint32_t *pdwAffinity)");
+            user32.func("bool __stdcall IsWindow(uintptr_t hWnd)");
+            user32.func("bool __stdcall IsIconic(uintptr_t hWnd)");
+            user32.func("uintptr_t __stdcall GetForegroundWindow()");
+            user32.func("uintptr_t __stdcall GetAncestor(uintptr_t hWnd, uint32_t gaFlags)");
+            koffi.struct("RECT", { left: "int32_t", top: "int32_t", right: "int32_t", bottom: "int32_t" });
+            koffi
+              .load("dwmapi.dll")
+              .func(
+                "int32_t __stdcall DwmGetWindowAttribute(uintptr_t hwnd, uint32_t dwAttribute, _Out_ RECT *pvAttribute, uint32_t cbAttribute)",
+              );
             console.log("Módulos nativos do som carregados no Electron", process.versions.electron);
           '
 
@@ -106,6 +118,19 @@ jobs:
             if (sobras.length > 0) {
               console.error("Módulos do som do Windows no pacote do Linux:", sobras);
               process.exit(1);
+            }
+          '
+
+      - name: Conferir a página dos recados no pacote (T12)
+        run: |
+          node -e '
+            const asar = require("@electron/asar");
+            const base = process.env.RUNNER_OS === "Windows" ? "dist/win-unpacked" : "dist/linux-unpacked";
+            const arquivos = asar
+              .listPackage(base + "/resources/app.asar")
+              .map((caminho) => caminho.replaceAll("\\", "/"));
+            for (const nome of ["recados.html", "recados.css", "recados.js", "preload-recados.cjs"]) {
+              if (!arquivos.includes("/src/recados/" + nome)) throw new Error("Falta src/recados/" + nome);
             }
           '
 

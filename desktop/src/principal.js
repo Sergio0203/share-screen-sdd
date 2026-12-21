@@ -8,6 +8,7 @@ import { acompanharSala, controlarFechamento, criarJanelaPrincipal } from "./jan
 import { modoDeAtualizacao } from "./logica/atualizacao.js";
 import { criarEstadoSala } from "./logica/estado-sala.js";
 import { carregarPreferencias } from "./preferencias.js";
+import { configurarRecadosNaTela } from "./recados-na-tela.js";
 import { configurarSomWindows } from "./som-windows.js";
 import { verificarVersaoNova } from "./versao.js";
 
@@ -33,7 +34,8 @@ if (!app.requestSingleInstanceLock()) {
     const preferencias = carregarPreferencias();
     janelaPrincipal = criarJanelaPrincipal();
     const somWindows = process.platform === "win32" ? configurarSomWindows(janelaPrincipal) : null;
-    configurarCaptura(janelaPrincipal, preferencias, somWindows);
+    const recados = configurarRecadosNaTela(janelaPrincipal, { ligado: () => true });
+    configurarCaptura(janelaPrincipal, preferencias, { somWindows, recados });
     const estadoSala = criarEstadoSala();
     acompanharSala(janelaPrincipal, estadoSala);
     configurarAtalho(janelaPrincipal, estadoSala, preferencias);

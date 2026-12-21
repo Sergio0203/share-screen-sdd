@@ -82,7 +82,8 @@ specs/012-recado-sobre-a-tela/
 ```text
 desktop/src/
 ├── config.js                  # OPACIDADE_DOS_RECADOS, o contorno do #47834 num ponto só
-├── recados-na-tela.js         # NOVO: cria a janela, liga eventos do Electron ao controle
+├── recados-na-tela.js         # NOVO: liga eventos do Electron ao controle
+├── janela-dos-recados.js      # NOVO: cria a janela; usada pelos recados e pelo teste
 ├── teste-da-janela.js         # NOVO: teste de captura antes de transmitir (§2)
 ├── janelas-windows.js         # NOVO: user32/dwmapi pelo koffi (proteção; US3: posição e foco)
 ├── recados/                   # NOVO: recados.html, recados.css, recados.js, preload-recados.cjs

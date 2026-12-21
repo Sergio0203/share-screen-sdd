@@ -59,3 +59,9 @@ const textoEntre = (valor, maximo) =>
   typeof valor === "string" && valor.length >= 1 && valor.length <= maximo;
 
 const fracao = (valor) => Number.isFinite(valor) && valor >= 0 && valor <= 1;
+
+// Contorno da proteção no Windows (config.js): número entre 0 e 1, ou null para não usar.
+export function opacidadeDosRecados(variavel) {
+  const valor = Number(variavel);
+  return valor > 0 && valor < 1 ? valor : null;
+}

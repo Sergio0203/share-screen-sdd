@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { suportaRecadosNaTela, validarRecados } from "../../../desktop/src/logica/recados.js";
+import {
+  opacidadeDosRecados,
+  suportaRecadosNaTela,
+  validarRecados,
+} from "../../../desktop/src/logica/recados.js";
 
 const noWindows = (versaoSistema) =>
   suportaRecadosNaTela({ plataforma: "win32", versaoSistema, ambiente: {} });
@@ -88,4 +92,10 @@ test("cada item com campo inválido é descartado, sem derrubar os outros", () =
 
 test("um id repetido vale só na primeira vez", () => {
   assert.deepEqual(validarRecados([recado(), recado({ texto: "de novo" })]), [recado()]);
+});
+
+test("o contorno da opacidade só vale entre 0 e 1; ausente ou inválido, não há contorno", () => {
+  assert.equal(opacidadeDosRecados("0.99"), 0.99);
+  for (const valor of [undefined, "", "0", "1", "2", "-1", "abc"])
+    assert.equal(opacidadeDosRecados(valor), null, String(valor));
 });
