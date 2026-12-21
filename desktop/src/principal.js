@@ -1,0 +1,31 @@
+// Ponto de entrada do app desktop (specs/011-app-desktop/plan.md).
+import { app } from "electron";
+import { criarJanelaPrincipal } from "./janela.js";
+
+// Textos internos do Chromium em pt-BR e Wayland nativo quando houver (research §5, §13). O portal
+// de atalhos globais do Wayland (GlobalShortcutsPortal) já vem ligado no Electron 45: nada a
+// ligar aqui (research §7).
+app.commandLine.appendSwitch("lang", "pt-BR");
+app.commandLine.appendSwitch("ozone-platform-hint", "auto");
+
+if (process.platform === "win32") app.setAppUserModelId("br.com.sergiocesarjr.telao");
+
+// Uma instância só (FR-016): a segunda sai e a primeira vem para a frente.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  let janelaPrincipal = null;
+
+  app.on("second-instance", () => {
+    if (!janelaPrincipal) return;
+    if (janelaPrincipal.isMinimized()) janelaPrincipal.restore();
+    janelaPrincipal.show();
+    janelaPrincipal.focus();
+  });
+
+  app.whenReady().then(() => {
+    janelaPrincipal = criarJanelaPrincipal();
+  });
+
+  app.on("window-all-closed", () => app.quit());
+}

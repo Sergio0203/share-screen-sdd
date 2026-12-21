@@ -82,6 +82,21 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   Onde nenhuma funcionar (decisão D1 do Sergio), a opção "Compartilhar o som do computador" não
   aparece, o seletor mostra o aviso `avisoWindowsSemSom` e só a imagem vai; a US2 segue normalmente.
   `loopbackWithMute` foi descartado: silencia o computador de quem compartilha.
+- **Resultado da verificação na documentação (T012, 2026-12-21)**: na versão fixada, **Electron
+  45.8.2**, a documentação de `ses.setDisplayMediaRequestHandler`
+  ([docs/api/session.md](https://github.com/electron/electron/blob/v45.8.2/docs/api/session.md))
+  e o tipo `Streams` de `electron.d.ts` aceitam em `audio` só `"loopback"`, `"loopbackWithMute"`
+  ou um `WebFrameMain`; **`"loopbackWithoutChrome"` não existe**, e nada indica que o
+  `restrictOwnAudio` do site seja respeitado quando o tratador escolhe `loopback`. Cancelar a
+  escolha deve responder `callback(null)` (o site recebe `AbortError`, que a T05 já trata como
+  cancelamento); `callback({})` não está documentado. **Decisão aplicada**: o app implementa as
+  duas saídas da D1, com a escolha num ponto único, `SOM_DO_COMPUTADOR_WINDOWS` em
+  `desktop/src/config.js`: **por padrão `permitido: false`** (sem a opção de som, com
+  `avisoWindowsSemSom`), até o teste prático no Windows 10 e no 11 (roteiro manual) mostrar que,
+  com `loopback`, o amigo não ouve a própria voz. Para esse teste, abrir o app com a variável
+  `TELAO_SOM_WINDOWS=loopback` liga o som sem gerar outro instalador. Se funcionar, basta mudar o
+  padrão para `permitido: true` (e `buildMinimo`, se só valer a partir de um build do Windows).
+  **Pendente de verificação manual.**
 - **Minimizadas**: janela sem miniatura (miniatura vazia) mostra o ícone da janela
   (`appIcon`), ou só o nome (edge case).
 - **Alternatives considered**: `useSystemPicker` (só macOS); deixar o seletor do Chromium (é o que
@@ -130,11 +145,18 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   Teams**, mas nesses programas ele só vale com o programa em foco, então não registram atalho
   global e não bloqueiam o nosso. Com o Discord configurado com atalho global igual, o registro
   falha e vale o FR-011. Registrado só aqui; a spec já cobre o conflito.
-- **Wayland**: atalhos globais não funcionam pelo X11 no Wayland; o Chromium pode usar o portal
-  `GlobalShortcuts` quando o recurso `GlobalShortcutsPortal` está ligado. **Decision**: o app liga
-  `enable-features=GlobalShortcutsPortal` ao iniciar (junto com os demais recursos, numa única
-  opção `enable-features`), depois de confirmar na documentação/notas da versão fixada do Electron
-  que o recurso existe. Mesmo com o portal, `register` pode devolver `true` sem que o atalho
+- **Wayland**: atalhos globais não funcionam pelo X11 no Wayland; o Chromium usa o portal
+  `GlobalShortcuts`. **Verificado na documentação da versão fixada** (Electron 45.8.2,
+  [docs/api/global-shortcut.md](https://github.com/electron/electron/blob/v45.8.2/docs/api/global-shortcut.md),
+  "Usage on Linux"): os recursos `GlobalShortcutsPortal` e `GlobalShortcutsPortalPreferredTrigger`
+  **já vêm ligados por padrão**, então o app **não** passa `enable-features` (desvio do T011,
+  que previa ligar o recurso). A mesma página exige uma identidade de portal válida: `desktopName`
+  no `package.json` igual ao `.desktop` instalado (o app usa `"telao.desktop"`, o nome que o
+  electron-builder dá ao arquivo a partir de `executableName`); o GNOME mostra um pedido de
+  confirmação na primeira vez, e com um id inválido o GNOME 50 recusa o atalho sem avisar. Se o
+  GNOME recusar `telao.desktop` por não ser um id em DNS reverso, o ponto de ajuste é
+  `desktopName` (e o nome do `.desktop`) em `desktop/package.json`. **Pendente de verificação
+  manual.** Mesmo com o portal, `register` pode devolver `true` sem que o atalho
   funcione em segundo plano (o sistema pode pedir confirmação ou não ter o portal). Por isso, no
   Wayland, o app mostra uma vez (guardado em `avisoAtalhoWaylandMostrado`), independentemente do
   retorno de `register`, o aviso `avisoAtalhoWayland` (FR-011a); se `register` falhar, vale também
