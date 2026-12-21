@@ -1,6 +1,8 @@
 // Ponto de entrada do app desktop (specs/011-app-desktop/plan.md).
 import { app } from "electron";
+import { configurarCaptura } from "./captura.js";
 import { criarJanelaPrincipal } from "./janela.js";
+import { carregarPreferencias } from "./preferencias.js";
 import { verificarVersaoNova } from "./versao.js";
 
 // Textos internos do Chromium em pt-BR e Wayland nativo quando houver (research §5, §13). O portal
@@ -25,7 +27,9 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
+    const preferencias = carregarPreferencias();
     janelaPrincipal = criarJanelaPrincipal();
+    configurarCaptura(janelaPrincipal, preferencias);
     verificarVersaoNova(janelaPrincipal);
   });
 

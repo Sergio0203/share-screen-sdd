@@ -1,0 +1,157 @@
+// Pedido de captura de tela do site (getDisplayMedia) atendido pelo app: seletor do Telão, som do
+// computador no Windows onde permitido e seletor do sistema no Wayland (research §4, §5).
+// Sem este tratador o Electron recusaria todo compartilhamento.
+import { BrowserWindow, desktopCapturer, dialog, ipcMain, session } from "electron";
+import os from "node:os";
+import { caminhoEmSrc } from "./caminhos.js";
+import { ENDERECO_SITE, SOM_DO_COMPUTADOR_WINDOWS } from "./config.js";
+import { podeCompartilharSom, respostaDaCaptura, usarSeletorDoSistema } from "./logica/captura.js";
+import { agruparFontes } from "./logica/fontes.js";
+import { ehDoSite } from "./logica/link-sala.js";
+import { TEXTOS } from "./textos.js";
+import { manterTitulo } from "./titulo.js";
+
+const TAMANHO_MINIATURA = { width: 320, height: 180 };
+
+export function configurarCaptura(janelaPrincipal, preferencias) {
+  let seletorAberto = false;
+
+  session.defaultSession.setDisplayMediaRequestHandler(async (pedido, callback) => {
+    // Só o site pede captura; um segundo pedido com o seletor aberto é recusado.
+    if (!ehDoSite(pedido.securityOrigin, ENDERECO_SITE) || seletorAberto) {
+      callback(null);
+      return;
+    }
+    seletorAberto = true;
+    try {
+      const sistema = usarSeletorDoSistema({
+        plataforma: process.platform,
+        tipoSessao: process.env.XDG_SESSION_TYPE,
+      });
+      callback(
+        sistema
+          ? await capturarPeloSeletorDoSistema(janelaPrincipal, preferencias)
+          : await capturarPeloSeletorDoTelao(janelaPrincipal, pedido),
+      );
+    } catch {
+      // Cancelado no seletor do sistema ou falha ao listar as fontes: o site recebe AbortError e
+      // trata como cancelamento (T05), sem mensagem.
+      callback(null);
+    } finally {
+      seletorAberto = false;
+    }
+  });
+}
+
+// Wayland (FR-009): aviso único na primeira vez e o seletor do próprio sistema, só com a imagem.
+async function capturarPeloSeletorDoSistema(janelaPrincipal, preferencias) {
+  if (preferencias.avisoPendente("wayland")) {
+    await dialog.showMessageBox(janelaPrincipal, {
+      type: "info",
+      title: TEXTOS.nomeApp,
+      message: TEXTOS.avisoWayland,
+      buttons: [TEXTOS.entendi],
+      noLink: true,
+    });
+    preferencias.marcarAviso("wayland");
+  }
+  // Só "screen": o portal do PipeWire oferece telas e janelas no mesmo seletor e devolve uma fonte.
+  const [fonte] = await desktopCapturer.getSources({ types: ["screen"] });
+  return fonte ? { video: fonte } : null;
+}
+
+async function capturarPeloSeletorDoTelao(janelaPrincipal, pedido) {
+  const fontes = await desktopCapturer.getSources({
+    types: ["screen", "window"],
+    thumbnailSize: TAMANHO_MINIATURA,
+    fetchWindowIcons: true,
+  });
+  const convertidas = fontes.map((fonte) => ({
+    id: fonte.id,
+    name: fonte.name,
+    thumbnailVazia: fonte.thumbnail.isEmpty(),
+    miniatura: fonte.thumbnail.isEmpty() ? null : fonte.thumbnail.toDataURL(),
+    icone: fonte.appIcon && !fonte.appIcon.isEmpty() ? fonte.appIcon.toDataURL() : null,
+  }));
+  const grupos = agruparFontes(convertidas, janelaPrincipal.getMediaSourceId());
+  const somPermitido = podeCompartilharSom({
+    plataforma: process.platform,
+    versaoSistema: os.release(),
+    regra: SOM_DO_COMPUTADOR_WINDOWS,
+  });
+
+  const escolha = await abrirSeletor(janelaPrincipal, {
+    textos: TEXTOS_DO_SELETOR,
+    plataforma: process.platform,
+    somPermitido,
+    ...grupos,
+  });
+  const resposta = respostaDaCaptura({ plataforma: process.platform, somPermitido, escolha });
+  if (resposta.cancelar) return null;
+
+  const fonte = fontes.find((item) => item.id === resposta.id);
+  if (!fonte) return null;
+  // O som vai só se o site pediu som (ele pede: T05) e a pessoa deixou marcado.
+  return resposta.comSom && pedido.audioRequested
+    ? { video: fonte, audio: SOM_DO_COMPUTADOR_WINDOWS.audio }
+    : { video: fonte };
+}
+
+const TEXTOS_DO_SELETOR = Object.freeze({
+  tituloSeletor: TEXTOS.tituloSeletor,
+  grupoTelas: TEXTOS.grupoTelas,
+  grupoJanelas: TEXTOS.grupoJanelas,
+  compartilharSom: TEXTOS.compartilharSom,
+  avisoWindowsSemSom: TEXTOS.avisoWindowsSemSom,
+  avisoLinuxSemSom: TEXTOS.avisoLinuxSemSom,
+  compartilhar: TEXTOS.compartilhar,
+  cancelar: TEXTOS.cancelar,
+});
+
+// Abre o seletor como janela modal e espera a escolha ({ id, comSom }) ou o cancelamento (null).
+function abrirSeletor(janelaPrincipal, dados) {
+  return new Promise((resolver) => {
+    const janela = new BrowserWindow({
+      parent: janelaPrincipal,
+      modal: true,
+      width: 860,
+      height: 620,
+      minWidth: 560,
+      minHeight: 420,
+      minimizable: false,
+      title: TEXTOS.tituloSeletor,
+      backgroundColor: "#0a0a0a",
+      autoHideMenuBar: true,
+      show: false,
+      webPreferences: {
+        preload: caminhoEmSrc("seletor", "preload-seletor.cjs"),
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false,
+      },
+    });
+    janela.setMenu(null);
+    manterTitulo(janela, TEXTOS.tituloSeletor);
+
+    let respondido = false;
+    const responder = (escolha) => {
+      if (respondido) return;
+      respondido = true;
+      ipcMain.removeListener("telao:seletor-escolha", aoEscolher);
+      resolver(escolha);
+      if (!janela.isDestroyed()) janela.close();
+    };
+    const aoEscolher = (evento, escolha) => {
+      if (evento.sender === janela.webContents) responder(escolha);
+    };
+    ipcMain.on("telao:seletor-escolha", aoEscolher);
+    // Fechar a janela do seletor é o mesmo que cancelar.
+    janela.on("closed", () => responder(null));
+
+    janela.webContents.once("did-finish-load", () => {
+      janela.webContents.send("telao:seletor-fontes", dados);
+      janela.show();
+    });
+    janela.loadFile(caminhoEmSrc("seletor", "seletor.html"));
+  });
+}
