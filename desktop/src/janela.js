@@ -30,6 +30,9 @@ export function criarJanelaPrincipal() {
       nodeIntegration: false,
       // Escondida na bandeja, a pessoa continua na sala: a página não pode ser freada.
       backgroundThrottling: false,
+      // O som da tela no Windows passa por um AudioContext (research §15), que não pode nascer
+      // suspenso.
+      autoplayPolicy: "no-user-gesture-required",
     },
   });
   manterTitulo(janela, TEXTOS.nomeApp);

@@ -6,6 +6,7 @@ import { configurarCaptura } from "./captura.js";
 import { acompanharSala, controlarFechamento, criarJanelaPrincipal } from "./janela.js";
 import { criarEstadoSala } from "./logica/estado-sala.js";
 import { carregarPreferencias } from "./preferencias.js";
+import { configurarSomWindows } from "./som-windows.js";
 import { verificarVersaoNova } from "./versao.js";
 
 // Textos internos do Chromium em pt-BR e Wayland nativo quando houver (research §5, §13). O portal
@@ -29,7 +30,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     const preferencias = carregarPreferencias();
     janelaPrincipal = criarJanelaPrincipal();
-    configurarCaptura(janelaPrincipal, preferencias);
+    const somWindows = process.platform === "win32" ? configurarSomWindows(janelaPrincipal) : null;
+    configurarCaptura(janelaPrincipal, preferencias, somWindows);
     const estadoSala = criarEstadoSala();
     acompanharSala(janelaPrincipal, estadoSala);
     configurarAtalho(janelaPrincipal, estadoSala, preferencias);

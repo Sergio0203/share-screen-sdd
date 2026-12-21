@@ -27,6 +27,10 @@
       "src/**",
       "recursos/**"
     ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "npmRebuild": false,
     "directories": {
       "output": "dist"
     },
@@ -74,5 +78,9 @@
     "deb": {
       "artifactName": "Telao-${version}-Linux-Debian-Ubuntu.${ext}"
     }
+  },
+  "optionalDependencies": {
+    "koffi": "3.5.1",
+    "loopback-capture": "5.0.0"
   }
 }

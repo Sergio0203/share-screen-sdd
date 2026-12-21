@@ -29,6 +29,7 @@ export const TEXTOS = Object.freeze({
   avisoWindowsSemSom:
     "Neste computador, o som não pode ir junto com a tela sem repetir as vozes da sala. Só a imagem será compartilhada.",
   avisoLinuxSemSom: "No Linux, o som do computador não vai junto com a tela.",
+  somNaoCaptado: "Não foi possível levar o som junto. Só a imagem está sendo compartilhada.",
   avisoWayland:
     "No seu sistema, a escolha da tela é feita pela janela do próprio Linux, e o som do computador não vai junto com a tela.",
   entendi: "Entendi",

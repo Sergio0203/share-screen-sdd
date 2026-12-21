@@ -18,6 +18,9 @@ if (argumento && location.origin === origemDoSite()) {
   // Só a última função registrada é chamada: o site registra uma por sala.
   let alternarMicrofone = null;
   ipcRenderer.on("telao:alternar-microfone", () => alternarMicrofone?.());
+  // Som da tela captado no Windows (research §15): PCM do processo principal para o site.
+  let receberSom = null;
+  ipcRenderer.on("telao:som-pcm", (_evento, pcm) => receberSom?.(pcm));
 
   contextBridge.exposeInMainWorld(
     "telaoDesktop",
@@ -26,6 +29,14 @@ if (argumento && location.origin === origemDoSite()) {
       informarMicrofone: (ligado) => ipcRenderer.send("telao:microfone", ligado === true),
       aoPedirAlternarMicrofone: (funcao) => {
         alternarMicrofone = typeof funcao === "function" ? funcao : null;
+      },
+      somDaTela: (aoReceber) => {
+        receberSom = typeof aoReceber === "function" ? aoReceber : null;
+        return ipcRenderer.invoke("telao:som-iniciar");
+      },
+      pararSomDaTela: () => {
+        receberSom = null;
+        ipcRenderer.send("telao:som-parar");
       },
     }),
   );

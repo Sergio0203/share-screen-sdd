@@ -18,7 +18,8 @@ import { manterTitulo } from "./titulo.js";
 
 const TAMANHO_MINIATURA = { width: 320, height: 180 };
 
-export function configurarCaptura(janelaPrincipal, preferencias) {
+// somWindows: o som por processo (som-windows.js), só no Windows; null nos demais.
+export function configurarCaptura(janelaPrincipal, preferencias, somWindows = null) {
   let seletorAberto = false;
 
   session.defaultSession.setDisplayMediaRequestHandler(async (pedido, callback) => {
@@ -36,7 +37,7 @@ export function configurarCaptura(janelaPrincipal, preferencias) {
       callback(
         sistema
           ? await capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencias)
-          : await capturarPeloSeletorDoTelao(janelaPrincipal, pedido),
+          : await capturarPeloSeletorDoTelao(janelaPrincipal, pedido, somWindows),
       );
     } catch {
       // Cancelado no seletor do sistema ou falha ao listar as fontes: o site recebe AbortError e
@@ -67,11 +68,11 @@ async function capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencia
   if (resposta.usar === "fonte") return { video: resposta.fonte };
   // Várias telas sem o portal (XWayland): a pessoa escolhe no seletor do Telão.
   if (resposta.usar === "seletorDoTelao")
-    return capturarPeloSeletorDoTelao(janelaPrincipal, pedido);
+    return capturarPeloSeletorDoTelao(janelaPrincipal, pedido, null);
   return null;
 }
 
-async function capturarPeloSeletorDoTelao(janelaPrincipal, pedido) {
+async function capturarPeloSeletorDoTelao(janelaPrincipal, pedido, somWindows) {
   const fontes = await desktopCapturer.getSources({
     types: ["screen", "window"],
     thumbnailSize: TAMANHO_MINIATURA,
@@ -103,9 +104,13 @@ async function capturarPeloSeletorDoTelao(janelaPrincipal, pedido) {
   const fonte = fontes.find((item) => item.id === resposta.id);
   if (!fonte) return null;
   // O som vai só se o site pediu som (ele pede: T05) e a pessoa deixou marcado.
-  return resposta.comSom && pedido.audioRequested
-    ? { video: fonte, audio: "loopback" }
-    : { video: fonte };
+  if (!resposta.comSom || !pedido.audioRequested) return { video: fonte };
+  // Plano B (research §15): o loopback do Electron; com o restrictOwnAudio do site, ele deixa o
+  // Telão de fora onde o Chromium suporta.
+  if (SOM_DO_COMPUTADOR_WINDOWS.modo === "loopback") return { video: fonte, audio: "loopback" };
+  // Padrão: só a imagem aqui; o som por processo fica pendente e a página o pede pela ponte.
+  await somWindows?.prepararSom(fonte.id);
+  return { video: fonte };
 }
 
 const TEXTOS_DO_SELETOR = Object.freeze({
