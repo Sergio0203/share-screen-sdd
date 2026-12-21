@@ -67,8 +67,10 @@ Marque cada item em Windows (W), Linux X11 (X) e Linux Wayland (L).
 7. Publicar uma mudança visível no site; reabrir o app → mudança aparece (SC-003).
 8. Abrir o app de novo com ele aberto → só a janela existente vem para a frente.
 9. Clicar num link externo do site → abre no navegador padrão.
-10. Com uma release mais nova que a versão instalada → caixa "Há uma versão nova do Telão.";
-   "Baixar" abre a página da release.
+10. Com uma release mais nova que a versão instalada: no `.deb` (e no 1.0.0), caixa "Há uma
+   versão nova do Telão." e "Baixar" abre a página da release; no Windows e no `.AppImage`
+   (1.1.0 em diante), a versão nova é baixada e o app pergunta "Reiniciar agora" ou "Depois", só
+   fora de uma sala (roteiro manual, seção 6).
 
 ### US2 · Seletor e som (W, X, L)
 

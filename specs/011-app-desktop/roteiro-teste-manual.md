@@ -36,7 +36,8 @@ Sem push, dá para gerar localmente em cada sistema: `cd desktop && npm ci && np
 | Com o site fora do ar atrás do proxy (parar o container do site; o proxy responde 502), abrir o app ou apertar Ctrl+R. | Aparece a mesma página de erro em pt-BR, não uma página em branco ou "Bad Gateway". | `erroHttpDoSite` em `desktop/src/logica/carregamento.js` e o `did-navigate` em `mostrarErroSemInternet` (`desktop/src/janela.js`) |
 | Com o app aberto, abrir o Telão de novo. | Só a janela que já existe vem para a frente. | `requestSingleInstanceLock` em `desktop/src/principal.js` |
 | Clicar num link do site que leve para fora dele. | Abre no navegador padrão. | `abrirLinksExternosNoNavegador` em `desktop/src/janela.js` e `ehDoSite` em `desktop/src/logica/link-sala.js` |
-| Com uma release `desktop-v…` mais nova publicada, abrir o app. | Aparece a caixa "Há uma versão nova do Telão.". "Baixar" abre a página da release e "Agora não" fecha. Sem internet, nada aparece. | `versaoMaisNova` em `desktop/src/logica/versao.js` e `desktop/src/versao.js` |
+| Com o **1.0.0** instalado e a release `desktop-v1.1.0` publicada, abrir o app. | Aparece uma vez a caixa "Há uma versão nova do Telão.". "Baixar" abre a página da release e "Agora não" fecha. Sem internet, nada aparece. | `versaoMaisNova` em `desktop/src/logica/versao.js` e `desktop/src/versao.js` (código do 1.0.0) |
+| Com o 1.1.0 instalado, ver a seção 6 (atualização automática). | | |
 
 ### 1.2 Seletor e som (US2)
 
@@ -117,7 +118,35 @@ Conferir antes: `echo $XDG_SESSION_TYPE` deve mostrar `wayland`.
 
 | Passo | Resultado esperado | Se falhar, ajustar em |
 |---|---|---|
-| Repetir 1.1 (a sala com o amigo) só com navegadores (Chrome, Firefox). | Nada mudou e não há texto novo. O console não mostra erro de `telaoDesktop`. | `criarPonteDesktop` em `public/js/ponte-desktop.js` (sem ponte, tudo vira função vazia) |
+| Repetir 1.1 (a sala com o amigo) só com navegadores (Chrome, Firefox). | Nada mudou além do botão "Baixar o app" na tela inicial (seção 7). O console não mostra erro de `telaoDesktop`. | `criarPonteDesktop` em `public/js/ponte-desktop.js` (sem ponte, tudo vira função vazia) |
+
+## 6. Atualização automática (FR-020, research §16)
+
+Preparo: publicar a `desktop-v1.1.0` pelo workflow e instalar. Depois subir `version` para
+`1.1.1` (só para o teste), criar a tag `desktop-v1.1.1` e esperar o workflow terminar. Para não
+esperar 4 horas, fechar e abrir o app depois da publicação.
+
+| Passo | Resultado esperado | Se falhar, ajustar em |
+|---|---|---|
+| Página da release `desktop-v1.1.1`. | Tem os três instaladores, o `Telao-1.1.1-Windows-instalador.exe.blockmap`, o `latest.yml` e o `latest-linux.yml`. A release só apareceu como "latest" com tudo enviado. | Passos "Conferir os metadados da atualização" e "Criar a release" em `.github/workflows/desktop.yml` |
+| **Windows, fora de uma sala**: abrir o 1.1.0 e esperar 1 a 2 min. | Aparece "Há uma versão nova do Telão pronta para instalar." com "Reiniciar agora" e "Depois". Só esse aviso, nunca o de "Baixar". | `configurarAtualizacao` em `desktop/src/atualizacao.js`; `modoDeAtualizacao` em `desktop/src/logica/atualizacao.js` |
+| "Reiniciar agora". | O app fecha, instala sem mostrar o instalador e abre de novo; "Sobre"/título ou `%LOCALAPPDATA%\Programs\…` mostram o 1.1.1. Sem aviso do SmartScreen. | `quitAndInstall(true, true)` em `desktop/src/atualizacao.js` |
+| Repetir com "Depois" e então "Sair" pela bandeja. | O app fecha e, ao abrir de novo, já é o 1.1.1. | `autoInstallOnAppQuit` |
+| **Windows, numa sala**: entrar numa sala com um amigo, compartilhando a tela, e então publicar a versão seguinte (ou abrir o app já na sala antes do download terminar). | Nada aparece nem é interrompido: voz, tela e câmera seguem. Ao sair da sala, aparece a pergunta. | `deveAvisarAtualizacao` e `estadoSala.aoMudar` em `desktop/src/atualizacao.js` |
+| **Windows instalado "para todos os usuários"**. | "Reiniciar agora" pede a permissão de administrador e instala. Anotar. | Research §16 |
+| **AppImage**: os mesmos quatro passos acima (fora e dentro de uma sala). | Igual ao Windows. O arquivo `.AppImage` é trocado pelo novo no mesmo lugar e continua executável. | `AppImageUpdater` do `electron-updater` (variável `APPIMAGE`) |
+| **`.deb`** com o 1.1.0 instalado e o 1.1.1 publicado. | Só a caixa "Há uma versão nova do Telão." com "Baixar"; nada é baixado nem instalado sozinho. | `modoDeAtualizacao` (sem `APPIMAGE` → `aviso`) |
+| Sem internet (desligar a rede) ao abrir o app no Windows e no AppImage. | Nenhum aviso nem erro; o app abre a página de erro do site, como antes. | `autoUpdater.on("error")` só registra no log |
+
+## 7. Botão "Baixar o app" no site (FR-022)
+
+Implantar o site **depois** de a release `desktop-v1.1.0` estar publicada (research §16).
+
+| Passo | Resultado esperado | Se falhar, ajustar em |
+|---|---|---|
+| Tela inicial no Chrome e no Firefox do Windows e do Linux. | Abaixo de "Criar sala", o link "Baixar o app" com o ícone de download, menos destacado que "Criar sala". | `.baixar-app` em `public/estilos.css`; `criarLinkBaixarApp` em `public/js/app.js` |
+| Clicar em "Baixar o app". | Abre a página da release mais nova numa aba nova; a aba do Telão continua. | `ENDERECO_DOWNLOADS` em `public/js/baixar-app.js` |
+| Tela inicial no celular (Android e iPhone), no macOS e dentro do app desktop. | O botão não aparece. | `deveMostrarBaixarApp` em `public/js/baixar-app.js` |
 
 ## Pendências conhecidas
 

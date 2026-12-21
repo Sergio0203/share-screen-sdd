@@ -233,6 +233,24 @@ label {
   flex: 1 1 12rem;
 }
 
+/* "Baixar o app" (FR-022): secundário, abaixo de "Criar sala". */
+.baixar-app {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+  text-decoration: none;
+  border-radius: 0.4rem;
+  transition: color var(--rapido) var(--suave);
+}
+
+.baixar-app:hover,
+.baixar-app:focus-visible {
+  color: var(--texto);
+  text-decoration: underline;
+}
+
 /* ---------- Campos e botões ---------- */
 
 input,

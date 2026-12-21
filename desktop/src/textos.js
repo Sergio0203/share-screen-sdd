@@ -52,8 +52,14 @@ export const TEXTOS = Object.freeze({
     "No seu sistema, o atalho Ctrl+Shift+M pode não funcionar com o Telão em segundo plano. O microfone continua funcionando pelo botão da sala.",
   ok: "OK",
 
-  // Versão nova (FR-020)
+  // Versão nova no .deb e em desenvolvimento (FR-020)
   versaoNova: "Há uma versão nova do Telão.",
   baixar: "Baixar",
   agoraNao: "Agora não",
+
+  // Atualização baixada no Windows e no .AppImage (FR-020)
+  atualizacaoPronta: "Há uma versão nova do Telão pronta para instalar.",
+  atualizacaoDetalhe: "Ela será instalada quando você sair do Telão.",
+  reiniciarAgora: "Reiniciar agora",
+  depois: "Depois",
 });

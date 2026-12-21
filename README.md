@@ -75,7 +75,13 @@ atualiza junto com ele) e acrescenta o que o navegador não dá:
 
 Para baixar, use a página de
 [versões do GitHub](https://github.com/Sergio0203/share-screen-sdd/releases): instalador `.exe`
-no Windows, `.AppImage` ou `.deb` no Linux.
+no Windows, `.AppImage` ou `.deb` no Linux. No site, a tela inicial mostra "Baixar o app" a quem
+está num computador com Windows ou Linux.
+
+A partir da versão 1.1.0, o app se atualiza sozinho no Windows e no `.AppImage`
+(`electron-updater`): procura ao abrir e a cada 4 horas, baixa em segundo plano e instala ao sair,
+sem nunca interromper quem está numa sala. No `.deb`, que pediria a senha do sistema, ele só avisa
+e leva à página de downloads.
 
 Limitações:
 
@@ -96,7 +102,10 @@ TELAO_ENDERECO=http://localhost:3000 npm start   # usa o site local
 
 Para publicar uma versão, suba `version` em `desktop/package.json`, faça o commit e crie a tag
 `desktop-vX.Y.Z` com o mesmo número: o workflow `.github/workflows/desktop.yml` gera os
-instaladores e publica a versão no GitHub.
+instaladores e os metadados da atualização (`latest.yml`, `latest-linux.yml`, `.blockmap`) e
+publica a versão no GitHub (rascunho primeiro, "latest" só com todos os arquivos). Publique a
+release antes de implantar um site que dependa dela: o botão "Baixar o app" leva a
+`releases/latest`.
 
 ## Desenvolvimento
 

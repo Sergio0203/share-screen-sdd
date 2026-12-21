@@ -8,6 +8,7 @@ export const TEXTOS = {
   fraseApresentacao: "Compartilhe sua tela com os amigos, com voz e câmera.",
   seuNome: "Seu nome",
   criarSala: "Criar sala",
+  baixarApp: "Baixar o app",
   criandoSala: "Criando sala…",
   erroCriar: "Não foi possível criar a sala. Verifique sua conexão e tente novamente.",
   nomeVazio: "Digite seu nome para continuar.",

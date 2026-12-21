@@ -1,7 +1,7 @@
 {
   "name": "telao-desktop",
   "productName": "Telão",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "App desktop do Telão: compartilhe a tela com os amigos, com voz e câmera.",
   "author": {
     "name": "Sergio0203",
@@ -35,6 +35,13 @@
     "directories": {
       "output": "dist"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Sergio0203",
+        "repo": "share-screen-sdd"
+      }
+    ],
     "icon": "recursos/icone.png",
     "win": {
       "target": [
@@ -90,5 +97,8 @@
   "optionalDependencies": {
     "koffi": "3.4.1",
     "loopback-capture": "5.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

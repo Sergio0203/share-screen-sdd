@@ -12,6 +12,7 @@ import { QUALIDADES, descreverQualidadeAtiva, qualidadePorId } from "./qualidade
 import { classificarErroCaptura, classificarErroCompartilhamento } from "./midia-regras.js";
 import { criarIcone } from "./icones.js";
 import { criarPonteDesktop } from "./ponte-desktop.js";
+import { ENDERECO_DOWNLOADS, deveMostrarBaixarApp } from "./baixar-app.js";
 import { criarSomDoDesktop } from "./som-desktop.js";
 import {
   animarEntrada,
@@ -254,6 +255,23 @@ async function verificarSala(idSala) {
 
 // ---------- Página inicial ----------
 
+// "Baixar o app" (FR-022): só em computador com Windows ou Linux, fora do app.
+function mostrarBaixarApp() {
+  return deveMostrarBaixarApp({
+    userAgent: navigator.userAgent,
+    userAgentData: navigator.userAgentData,
+    noApp: Boolean(globalThis.telaoDesktop),
+  });
+}
+
+function criarLinkBaixarApp() {
+  return criarElemento(
+    "a",
+    { className: "baixar-app", href: ENDERECO_DOWNLOADS, target: "_blank", rel: "noopener" },
+    [criarIcone("baixar"), criarElemento("span", { textContent: TEXTOS.baixarApp })],
+  );
+}
+
 function mostrarTelaInicio() {
   telaSala.hidden = true;
   telaSala.replaceChildren();
@@ -271,6 +289,7 @@ function mostrarTelaInicio() {
   });
   const linha = criarElemento("div", { className: "linha-nome" }, [campo, botao]);
   telaInicio.replaceChildren(frase, rotulo, linha);
+  if (mostrarBaixarApp()) telaInicio.append(criarLinkBaixarApp());
   telaInicio.hidden = false;
   reiniciarAnimacao(telaInicio);
 }

@@ -24,7 +24,8 @@ bandeja e o atalho espelham o estado da sala e do microfone que o site informa p
 `window.telaoDesktop` (preload) e `public/js/ponte-desktop.js` (§6–§8,
 [contracts/ponte-desktop.md](contracts/ponte-desktop.md)). Toda regra fica em funções puras em
 `desktop/src/logica/`, testadas pelo `npm test` da raiz (§10). Ao abrir, o app consulta a última
-release no GitHub e avisa se há versão nova (§11). Um workflow disparado por tag `desktop-v*` gera
+release no GitHub e avisa se há versão nova (§11); a partir do 1.1.0, no Windows e no
+`.AppImage`, o `electron-updater` baixa e instala sozinho (§16). Um workflow disparado por tag `desktop-v*` gera
 `.exe`, `.AppImage` e `.deb` em runners Windows e Linux e publica a release com as notas em pt-BR
 (§12, [contracts/distribuicao.md](contracts/distribuicao.md)).
 
@@ -53,9 +54,10 @@ do site (`tests/unit/ponte-desktop.test.js`), no `npm test` da raiz; roteiro man
 **Performance Goals**: seletor aberto em ≤ 2 s (SC-004); atalho muda o microfone em ≤ 1 s (SC-006);
 mesmos tempos do navegador para T01–T10 (SC-002)
 
-**Constraints**: o navegador continua completo e sem mudança visível (FR-003); o app não embute
-servidor nem cópia do site (FR-001); sem assinatura de código (aviso do SmartScreen aceito); sem
-atualização automática (FR-020); textos em pt-BR (FR-021)
+**Constraints**: o navegador continua completo, e a única mudança visível é o botão "Baixar o
+app" (FR-003, FR-022); o app não embute servidor nem cópia do site (FR-001); sem assinatura de
+código (aviso do SmartScreen aceito); atualização automática só no Windows e no `.AppImage`, sem
+interromper quem está numa sala (FR-020, §16); textos em pt-BR (FR-021)
 
 **Scale/Scope**: `desktop/` com ~1 processo principal dividido em ~6 módulos, 1 preload, 3 janelas
 locais pequenas (seletor, entrar pelo link, erro), ~15 funções puras em 10 módulos; no site, 1 módulo novo (~25
