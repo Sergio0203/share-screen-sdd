@@ -41,6 +41,15 @@ jobs:
 
       - run: npm run dist
 
+      # Som do Windows por processo (research §15): os binários prontos do loopback-capture e do
+      # koffi precisam estar fora do app.asar, senão o som falha só na máquina de quem instala.
+      - name: Conferir os módulos nativos do som no pacote do Windows
+        if: runner.os == 'Windows'
+        run: |
+          base=dist/win-unpacked/resources/app.asar.unpacked/node_modules
+          test -f "$base/loopback-capture/prebuilds/win32-x64/loopback_capture_addon.node"
+          find "$base/@koromix" -name "*.node" | grep -q .
+
       - uses: actions/upload-artifact@v4
         with:
           name: instaladores-${{ matrix.os }}

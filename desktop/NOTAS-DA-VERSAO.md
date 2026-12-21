@@ -18,8 +18,13 @@ no navegador, sem instalar nada.
 - Ao abrir o instalador, o Windows pode mostrar "O Windows protegeu o computador" e "Editor
   desconhecido". Isso é esperado: o app não tem um certificado pago. Clique em **Mais
   informações** e depois em **Executar assim mesmo**.
-- O som do computador (jogo, vídeo) só vai junto com a tela onde o Windows permite tirar dele as
-  vozes da sala. Onde não permite, vai só a imagem, e a janela de escolha avisa.
+- O som vai junto com a imagem, como no Discord, a partir do Windows 10 versão 2004:
+  - compartilhando uma **janela**, vai só o som daquele programa;
+  - compartilhando a **tela inteira**, vai o som do computador, menos as vozes da sala.
+
+  Ninguém ouve a própria voz de volta. Em Windows mais antigos vai só a imagem, e a janela de
+  escolha avisa. Alguns programas tocam o som por outro processo (por exemplo, apps da Microsoft
+  Store). Nesse caso, compartilhe a tela inteira para o som ir junto.
 
 ### Linux
 

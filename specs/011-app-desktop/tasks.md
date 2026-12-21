@@ -246,10 +246,10 @@ suporte); `npm test` cobre as regras puras.
 - [X] T060 [US2] `desktop/package.json`: `optionalDependencies` exatas `loopback-capture` 5.0.0 e `koffi` 3.5.1; `build.asarUnpack: ["**/*.node"]` e `build.npmRebuild: false`; atualizar `package-lock.json`
 - [X] T061 [US2] `desktop/src/som-windows.js`: `pidDaJanela(hwnd)` (koffi + `GetWindowThreadProcessId`), `prepararSom(fonteId)` (guarda o alvo pendente), canais `telao:som-iniciar`/`telao:som-parar` (só do frame principal da janela principal), envio de `telao:som-pcm`, parada em `did-navigate`, `closed` e `will-quit`; falhas → notificação `somNaoCaptado` (FR-007a). Módulos nativos carregados com `import()` só no Windows
 - [X] T062 [US2] `desktop/src/captura.js`: no modo `processo`, responder só com o vídeo e preparar o som; no modo `loopback`, `audio: "loopback"` como antes. `desktop/src/preload.cjs`: `somDaTela`/`pararSomDaTela`. `desktop/src/janela.js`: `autoplayPolicy: "no-user-gesture-required"`. `desktop/src/textos.js`: `somNaoCaptado`
-- [ ] T063 [US2] `.github/workflows/desktop.yml`: passo no Windows que confere os `.node` do `loopback-capture` e do `koffi` em `dist/win-unpacked/resources/app.asar.unpacked`
-- [ ] T064 [US2] `specs/011-app-desktop/roteiro-teste-manual.md` (som da janela, da tela, Windows sem suporte, plano B, falha), `desktop/NOTAS-DA-VERSAO.md`, `README.md`
-- [ ] T065 Rodar `npm test` e `npm run format:check`
-- [ ] T066 **Manual**: roteiro §1.2 e §2 no Windows 10 22H2 e no Windows 11
+- [X] T063 [US2] `.github/workflows/desktop.yml`: passo no Windows que confere os `.node` do `loopback-capture` e do `koffi` em `dist/win-unpacked/resources/app.asar.unpacked`
+- [X] T064 [US2] `specs/011-app-desktop/roteiro-teste-manual.md` (som da janela, da tela, Windows sem suporte, plano B, falha), `desktop/NOTAS-DA-VERSAO.md`, `README.md`
+- [X] T065 Rodar `npm test` e `npm run format:check`
+- [ ] T066 **Pendente (manual)**:: roteiro §1.2 e §2 no Windows 10 22H2 e no Windows 11
 
 ---
 
