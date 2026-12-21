@@ -173,6 +173,42 @@ jobs:
             desktop/dist/latest-linux.yml
           if-no-files-found: ignore
 
+  # Informativo (T12): a janela dos recados fica fora da captura neste Windows? O windows-2022 é o
+  # build 20348, anterior ao 22621, onde a electron#47834 pode aparecer. Nunca reprova o workflow nem
+  # segura a publicação: no app, um teste reprovado só deixa os recados dentro do Telão. Motivo
+  # "controle" quer dizer que a máquina do GitHub não capturou janela nenhuma, e nada se conclui.
+  informar-protecao:
+    needs: construir
+    continue-on-error: true
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: instaladores-windows-latest
+
+      - name: Instalar o app e testar a janela dos recados
+        shell: pwsh
+        run: |
+          $instalador = Get-ChildItem Telao-*-Windows-instalador.exe | Select-Object -First 1
+          Start-Process $instalador.FullName -ArgumentList '/S', '/D=C:\telao' -Wait
+          foreach ($opacidade in '', '0.99') {
+            $env:TELAO_RECADOS_OPACIDADE = $opacidade
+            $env:TELAO_TESTE_DA_JANELA = "$PWD\resultado$opacidade.json"
+            $app = Start-Process 'C:\telao\telao.exe' -PassThru
+            if (-not $app.WaitForExit(60000)) { $app.Kill() }
+            $texto = 'sem resultado'
+            if (Test-Path $env:TELAO_TESTE_DA_JANELA) { $texto = Get-Content $env:TELAO_TESTE_DA_JANELA -Raw }
+            "Recados sobre a tela, ${{ matrix.os }}, contorno '$opacidade': $texto" |
+              Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          }
+
   publicar:
     needs: construir
     if: startsWith(github.ref, 'refs/tags/desktop-v')

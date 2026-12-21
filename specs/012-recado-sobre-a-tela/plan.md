@@ -81,6 +81,7 @@ specs/012-recado-sobre-a-tela/
 
 ```text
 desktop/src/
+├── principal.js               # também o diagnóstico TELAO_TESTE_DA_JANELA, usado no CI
 ├── config.js                  # OPACIDADE_DOS_RECADOS, o contorno do #47834 num ponto só
 ├── recados-na-tela.js         # NOVO: liga eventos do Electron ao controle
 ├── janela-dos-recados.js      # NOVO: cria a janela; usada pelos recados e pelo teste

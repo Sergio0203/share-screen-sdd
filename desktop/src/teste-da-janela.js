@@ -1,8 +1,11 @@
 // Antes de cada transmissão, confere de verdade se a janela dos recados fica fora da captura (no
 // Windows) e se não tapa a tela (no X11 sem compositor). Regras em logica/teste-da-janela.js
 // (T12; research §2).
-import { desktopCapturer } from "electron";
+import { app, desktopCapturer, screen } from "electron";
+import { writeFileSync } from "node:fs";
+import os from "node:os";
 import { setTimeout as esperar } from "node:timers/promises";
+import { OPACIDADE_DOS_RECADOS } from "./config.js";
 import { criarJanelaDosRecados } from "./janela-dos-recados.js";
 import { avaliarTeste, corMedia, regiaoNaCaptura } from "./logica/teste-da-janela.js";
 
@@ -91,3 +94,21 @@ async function lerCores(monitor, canto) {
 }
 
 const deslocar = (area, canto) => ({ ...area, x: area.x + canto.x, y: area.y + canto.y });
+
+// Diagnóstico: com TELAO_TESTE_DA_JANELA=<arquivo>, o app só roda o teste no monitor principal, grava
+// o resultado (nunca a imagem) e sai. Usado pelo .github/workflows/desktop.yml e pelo roteiro manual.
+export async function relatarTeste(arquivo) {
+  await app.whenReady();
+  // Sem isto, o app sairia ao fechar as janelas do teste, antes de gravar.
+  app.on("window-all-closed", () => {});
+  const inicio = Date.now();
+  const resultado = await testarJanela(screen.getPrimaryDisplay());
+  const relato = {
+    sistema: `${process.platform} ${os.release()}`,
+    opacidade: OPACIDADE_DOS_RECADOS,
+    ...resultado,
+    ms: Date.now() - inicio,
+  };
+  writeFileSync(arquivo, JSON.stringify(relato));
+  app.exit(0);
+}

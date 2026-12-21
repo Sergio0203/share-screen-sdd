@@ -10,6 +10,7 @@ import { criarEstadoSala } from "./logica/estado-sala.js";
 import { carregarPreferencias } from "./preferencias.js";
 import { configurarRecadosNaTela } from "./recados-na-tela.js";
 import { configurarSomWindows } from "./som-windows.js";
+import { relatarTeste } from "./teste-da-janela.js";
 import { verificarVersaoNova } from "./versao.js";
 
 // Textos internos do Chromium em pt-BR e Wayland nativo quando houver (research §5, §13). O portal
@@ -20,8 +21,11 @@ app.commandLine.appendSwitch("ozone-platform-hint", "auto");
 
 if (process.platform === "win32") app.setAppUserModelId("br.com.sergiocesarjr.telao");
 
-// Uma instância só (FR-016): a segunda sai e a primeira vem para a frente.
-if (!app.requestSingleInstanceLock()) {
+if (process.env.TELAO_TESTE_DA_JANELA) {
+  // Só o diagnóstico dos recados sobre a tela (T12), sem abrir o Telão.
+  relatarTeste(process.env.TELAO_TESTE_DA_JANELA);
+} else if (!app.requestSingleInstanceLock()) {
+  // Uma instância só (FR-016): a segunda sai e a primeira vem para a frente.
   app.quit();
 } else {
   let janelaPrincipal = null;

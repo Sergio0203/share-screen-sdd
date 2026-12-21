@@ -71,7 +71,10 @@ atualiza junto com ele) e acrescenta o que o navegador não dá:
   janela, só o som daquele programa; da tela inteira, o som do computador sem as vozes da sala;
 - ícone na bandeja do sistema, com o estado do microfone; fechar a janela numa sala mantém você
   na sala;
-- atalho `Ctrl+Shift+M` para ligar e desligar o microfone com o app em segundo plano.
+- atalho `Ctrl+Shift+M` para ligar e desligar o microfone com o app em segundo plano;
+- os recados (tecla `/`) que os outros escrevem sobre a sua transmissão aparecem também por cima da
+  sua tela de verdade, no lugar apontado, sem tomar cliques nem teclas. Para desligar, desmarque
+  "Mostrar recados sobre a minha tela" no menu Telão ou no ícone da bandeja.
 
 Para baixar, use a página de
 [versões do GitHub](https://github.com/Sergio0203/share-screen-sdd/releases): instalador `.exe`
@@ -91,6 +94,12 @@ Limitações:
 - Linux: não há som do computador.
 - Linux com Wayland: a escolha da tela passa pelo seletor do próprio sistema, e o atalho pode não
   funcionar com o app em segundo plano.
+- Recados sobre a tela: a partir do Windows 10 versão 2004 e no Linux com X11; não no Wayland.
+  - No Windows, antes de cada transmissão o app confere se o recado fica fora da imagem; se não
+    tiver certeza, os recados continuam só dentro do Telão.
+  - No Linux com X11, só ao compartilhar a tela inteira (com uma janela, ficam só dentro do Telão), e
+    quem assiste pode ver cada recado em dobro.
+  - Em jogos em tela cheia exclusiva, o recado pode não aparecer; "janela sem bordas" pode ajudar.
 - O app e o navegador, abertos na mesma sala, contam como duas pessoas.
 
 Para rodar em desenvolvimento (o site precisa estar no ar no endereço escolhido):
@@ -103,9 +112,15 @@ TELAO_ENDERECO=http://localhost:3000 npm start   # usa o site local
 Para publicar uma versão, suba `version` em `desktop/package.json`, faça o commit e crie a tag
 `desktop-vX.Y.Z` com o mesmo número: o workflow `.github/workflows/desktop.yml` gera os
 instaladores e os metadados da atualização (`latest.yml`, `latest-linux.yml`, `.blockmap`) e
-publica a versão no GitHub (rascunho primeiro, "latest" só com todos os arquivos). Publique a
-release antes de implantar um site que dependa dela: o botão "Baixar o app" leva a
-`releases/latest`.
+publica a versão no GitHub (rascunho primeiro, "latest" só com todos os arquivos).
+
+O que publicar primeiro depende de quem precisa de quem:
+
+- **a release antes do site**, quando o site oferece algo que só existe nela (como na 1.1.0: o botão
+  "Baixar o app" leva a `releases/latest`);
+- **o site e o servidor antes da release**, quando o app novo depende deles. É o caso da **1.2.0**: os
+  recados sobre a tela vêm do site, e o servidor os renova a cada segundo. O app 1.1.0 ignora a
+  novidade, então o site pode ir ao ar antes sem problema.
 
 ## Desenvolvimento
 
