@@ -104,7 +104,7 @@ async function capturarPeloSeletorDoTelao(janelaPrincipal, pedido) {
   if (!fonte) return null;
   // O som vai só se o site pediu som (ele pede: T05) e a pessoa deixou marcado.
   return resposta.comSom && pedido.audioRequested
-    ? { video: fonte, audio: SOM_DO_COMPUTADOR_WINDOWS.audio }
+    ? { video: fonte, audio: "loopback" }
     : { video: fonte };
 }
 

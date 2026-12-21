@@ -7,6 +7,8 @@ export function criarPonteDesktop(ponte = globalThis.telaoDesktop) {
       saiuDaSala() {},
       microfoneMudou() {},
       aoPedirAlternarMicrofone() {},
+      somDaTela: async () => false,
+      pararSomDaTela() {},
     };
   }
   return {
@@ -14,5 +16,8 @@ export function criarPonteDesktop(ponte = globalThis.telaoDesktop) {
     saiuDaSala: () => ponte.informarSala(false),
     microfoneMudou: (ligado) => ponte.informarMicrofone(ligado),
     aoPedirAlternarMicrofone: (funcao) => ponte.aoPedirAlternarMicrofone(funcao),
+    // Som da tela captado pelo app no Windows (research §15): true = o PCM vai chegar em aoReceber.
+    somDaTela: async (aoReceber) => (await ponte.somDaTela?.(aoReceber)) === true,
+    pararSomDaTela: () => ponte.pararSomDaTela?.(),
   };
 }

@@ -38,3 +38,27 @@ test("dentro do app, cada chamada do site chega ao app com o valor certo", () =>
     ["sala", false],
   ]);
 });
+
+test("no navegador, o som da tela responde que não há som", async () => {
+  const ponte = criarPonteDesktop(undefined);
+  assert.equal(await ponte.somDaTela(() => {}), false);
+  ponte.pararSomDaTela();
+});
+
+test("dentro do app, o som da tela repassa a função e a parada", async () => {
+  const chamadas = [];
+  const funcao = () => {};
+  const ponte = criarPonteDesktop({
+    informarSala() {},
+    informarMicrofone() {},
+    aoPedirAlternarMicrofone() {},
+    somDaTela: async (recebida) => {
+      chamadas.push(["som", recebida]);
+      return true;
+    },
+    pararSomDaTela: () => chamadas.push(["parar"]),
+  });
+  assert.equal(await ponte.somDaTela(funcao), true);
+  ponte.pararSomDaTela();
+  assert.deepEqual(chamadas, [["som", funcao], ["parar"]]);
+});

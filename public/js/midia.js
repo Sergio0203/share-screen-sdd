@@ -75,6 +75,10 @@ export function criarMidia({
   // Pede ao app uma permissão nova (mensagem `pedir-midia`); a resposta chama `conectar` de novo.
   pedirPermissao = () => {},
   aoMudarEstadoMidia = () => {},
+  // App desktop no Windows (T11 research §15): quando o getDisplayMedia volta sem som, o app pode
+  // fornecer o som da tela como faixa à parte; no navegador não há som extra.
+  somExtraDaTela = async () => null,
+  aoPararTela = () => {},
   agendar = setTimeout,
   cancelar = clearTimeout,
 }) {
@@ -277,9 +281,12 @@ export function criarMidia({
       video: restricoesDeCaptura(qualidade),
     });
     const [video] = fluxo.getVideoTracks();
-    const [som = null] = fluxo.getAudioTracks();
+    const [somDoFluxo = null] = fluxo.getAudioTracks();
+    const som = somDoFluxo ?? (await somExtraDaTela().catch(() => null));
     if (encerrada()) {
       for (const trilha of fluxo.getTracks()) trilha.stop();
+      if (som !== somDoFluxo) som?.stop();
+      aoPararTela();
       return { som: false };
     }
     // Prioriza a fluidez: com pouca banda, o navegador reduz a resolução antes dos quadros/s.
@@ -311,6 +318,7 @@ export function criarMidia({
     trilhas.tela = null;
     trilhas.somTela = null;
     qualidadeTela = null;
+    aoPararTela();
     if (previaTela) previaTela.srcObject = null;
     previaTela = null;
   }
