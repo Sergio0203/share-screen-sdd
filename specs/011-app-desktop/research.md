@@ -1,0 +1,220 @@
+# Research: T11 · App desktop para Windows e Linux
+
+O Telão é um site (T01–T10) servido em `https://share.sergiocesarjr.com.br`. A T11 cria um app
+desktop opcional que abre esse site numa janela própria e acrescenta só o que o navegador não dá:
+seletor próprio com miniaturas, som do computador no Windows, atalho global do microfone e ícone na
+bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados no plano e nas tarefas.
+
+## 1. Tecnologia do app
+
+- **Decision**: **Electron** (versão estável mais recente no momento da implementação, fixada exata
+  no `package.json`), com **electron-builder** para gerar os instaladores. São as duas únicas
+  dependências novas, ambas de desenvolvimento do pacote `desktop/`.
+- **Rationale**: o Electron traz o mesmo Chromium do Chrome, onde o site já é testado (T05/T06/T10:
+  `getDisplayMedia`, WebRTC e `livekit-client`). Ele expõe exatamente as quatro peças pedidas: a
+  interceptação do pedido de captura (`session.setDisplayMediaRequestHandler`) com a lista de
+  telas e janelas com miniaturas (`desktopCapturer.getSources`) e captura do som do sistema no
+  Windows (`audio: "loopback"`); `Tray`; `globalShortcut`; `Notification`. O electron-builder gera
+  `.exe` (NSIS), `.AppImage` e `.deb` a partir de uma configuração só.
+- **Alternatives considered**:
+  - *Tauri*: app bem menor, mas no Linux usa o WebKitGTK, com suporte fraco a `getDisplayMedia` e
+    WebRTC; o compartilhamento (motivo do app) ficaria pior que no navegador. Descartado antes da
+    spec.
+  - *PWA instalável*: não dá seletor próprio, som do sistema, bandeja nem atalho global.
+  - *Electron Forge* em vez de electron-builder: mais peças (makers separados por formato,
+    plugins) para o mesmo resultado; o `.AppImage` nem é maker oficial.
+
+## 2. Onde o código fica
+
+- **Decision**: pasta **`desktop/`** na raiz, com o próprio `package.json` (`"type": "module"`,
+  `"private": true`) e `package-lock.json`. O servidor (`src/`), o site (`public/`) e a imagem
+  Docker não ganham dependência nenhuma. `desktop` entra no `.dockerignore`, e o workflow da imagem
+  (`build.yml`) ignora mudanças só em `desktop/**`.
+- **Rationale**: o Electron pesa centenas de MB; mantê-lo fora do `package.json` da raiz evita que
+  `npm install` do servidor, a imagem Docker e o CI da imagem fiquem lentos.
+- **Lógica testável**: as regras do app ficam em `desktop/src/logica/*.js`, módulos ES puros, sem
+  importar `electron`. Os testes ficam em `tests/unit/desktop/` e rodam no `npm test` da raiz
+  (`node --test "tests/**/*.test.js"`), sem instalar o Electron.
+
+## 3. Endereço do site
+
+- **Decision**: o app abre `https://share.sergiocesarjr.com.br`, definido numa constante em
+  `desktop/src/config.js`. A variável de ambiente `TELAO_ENDERECO` troca o endereço só para
+  desenvolvimento (ex.: `http://localhost:3000`).
+- **Rationale**: FR-001 (o app não tem cópia do site); um endereço só, sem tela de configuração.
+- O app não guarda cache próprio das páginas: o cache HTTP do Chromium segue os cabeçalhos do
+  servidor, como no navegador, então a versão nova do site aparece ao recarregar ou reabrir
+  (SC-003). Nada é recarregado sozinho no meio de uma sala (edge case da spec).
+
+## 4. Seletor próprio e som do computador (US2)
+
+- **Decision**: no processo principal, `session.defaultSession.setDisplayMediaRequestHandler`
+  intercepta cada `getDisplayMedia` do site (o site não muda: `midia.js` continua chamando
+  `getDisplayMedia` com as mesmas opções). O tratador:
+  1. busca as fontes com `desktopCapturer.getSources({ types: ["screen", "window"],
+     thumbnailSize: 320×180, fetchWindowIcons: true })`;
+  2. tira a própria janela do Telão da lista (equivalente ao `selfBrowserSurface: "exclude"` do
+     site) e agrupa em "Telas" e "Janelas" (função pura `agruparFontes`, §10);
+  3. abre o seletor: uma janela modal local (`desktop/src/seletor/seletor.html`), com preload
+     próprio, que recebe os grupos e devolve `{ id, comSom }` ou `null` (Cancelar / fechar);
+  4. responde ao pedido: `callback({ video: fonte, audio: "loopback" })` no Windows com "Compartilhar
+     o som do computador" marcado; `callback({ video: fonte })` sem som; `callback({})` ao cancelar
+     (o site recebe `NotAllowedError`, tratado como cancelamento pela T05, sem mensagem).
+- **Eco (FR-007)**: o `loopback` do Windows captura tudo o que toca no computador, inclusive as
+  vozes dos amigos que o próprio Telão reproduz. O site já pede `restrictOwnAudio: true` (T05
+  research §5), que no Chromium troca a captura do sistema pela captura **sem o próprio processo do
+  navegador**. **Decision**: confiar nessa restrição e verificá-la logo no início da implementação
+  (tarefa de verificação na Fase 1). Se a versão do Electron não respeitar a restrição ao usar
+  `loopback`, usar o id de dispositivo de captura do sistema sem o próprio app que o Chromium
+  oferece (`loopbackWithoutChrome`), se exposto; se nenhum dos dois funcionar, a tarefa para e o
+  ponto volta para a coordenação (sem isso, FR-007 não é cumprido e o som não deve ser oferecido).
+  `loopbackWithMute` foi descartado: silencia o computador de quem compartilha.
+- **Minimizadas**: janela sem miniatura (miniatura vazia) mostra o ícone da janela
+  (`appIcon`), ou só o nome (edge case).
+- **Alternatives considered**: `useSystemPicker` (só macOS); deixar o seletor do Chromium (é o que
+  o navegador já faz, sem miniaturas por janela nem opção de som).
+
+## 5. Linux: sem som e Wayland
+
+- **Linux sem som (FR-008)**: o Chromium não captura o som do sistema no Linux pelo `loopback`.
+  O seletor mostra o aviso fixo e responde sempre sem `audio`.
+- **Wayland (FR-009)**: no Wayland, um app não pode listar as janelas dos outros; a captura passa
+  pelo portal do sistema (PipeWire). **Decision**: o app roda nativo no Wayland
+  (`--ozone-platform-hint=auto`) com a captura por PipeWire (`WebRTCPipeWireCapturer`, padrão no
+  Chromium atual); quando a sessão é Wayland (`XDG_SESSION_TYPE=wayland`), o tratador **não** abre
+  o seletor do Telão: na primeira vez mostra o aviso "No seu sistema, a escolha da tela é feita
+  pela janela do próprio Linux." (caixa de mensagem com "Entendi") e então chama `getSources`, que
+  abre o seletor do sistema e devolve a fonte escolhida. Cancelar no seletor do sistema devolve
+  lista vazia → `callback({})` (edge case "permissão negada").
+- **X11**: seletor do Telão normal, com o aviso de som do Linux.
+
+## 6. Ícone na bandeja (US4)
+
+- **Decision**: `Tray` com três imagens PNG (`fora`, `microfone-ligado`, `microfone-desligado`),
+  dica (tooltip) e menu montados por uma função pura (`estadoDaBandeja`, §10). Clique no ícone
+  mostra a janela (Windows; no Linux com AppIndicator o clique abre o menu, que tem "Abrir o
+  Telão").
+- **Sem bandeja**: o Electron não informa se a área de notificação existe. **Decision**: função pura
+  `temBandeja({ plataforma, ambiente })`: Windows → sim; Linux → não quando `XDG_CURRENT_DESKTOP`
+  é GNOME puro (sem a extensão de AppIndicator, ex.: Fedora Workstation), sim nos demais (Ubuntu
+  traz `ubuntu:GNOME` com a extensão; KDE, Cinnamon, XFCE têm bandeja). Sem bandeja, o app não cria
+  o ícone e fechar a janela fecha o app (FR-014).
+- **Fechar a janela (FR-014)**: o evento `close` da janela consulta a função pura
+  `acaoAoFecharJanela({ naSala, temBandeja, saindo })` → `"esconder"` ou `"fechar"`. O aviso de
+  primeira vez é um balão do sistema (`Notification`).
+
+## 7. Atalho global do microfone (US3)
+
+- **Decision**: `globalShortcut.register("CommandOrControl+Shift+M")` ao abrir o app (fixo,
+  clarify Q3). `register` devolve `false` quando outro programa tem o atalho → aviso FR-011 uma vez
+  (caixa de mensagem). Ao apertar: se a ponte informou que a pessoa está numa sala, o app pede à
+  página para alternar o microfone (§8); fora de sala, nada.
+- **Conflito conhecido**: `Ctrl+Shift+M` é também o atalho de mudo do **Discord** e do **Microsoft
+  Teams**, mas nesses programas ele só vale com o programa em foco, então não registram atalho
+  global e não bloqueiam o nosso. Com o Discord configurado com atalho global igual, o registro
+  falha e vale o FR-011. Registrado só aqui; a spec já cobre o conflito.
+- **Wayland**: atalhos globais não funcionam pelo X11 no Wayland; o Chromium usa o portal
+  `GlobalShortcuts` (o sistema pode pedir confirmação da pessoa na primeira vez). Onde o portal não
+  existe, `register` falha e aparece o aviso do FR-011 (texto genérico o bastante: o microfone
+  continua pelo botão da sala). Verificado no quickstart.
+- **Avisos (FR-012)**: `Notification` do sistema com "Microfone ligado"/"Microfone desligado". No
+  Windows, o app define o `AppUserModelId` para as notificações aparecerem.
+
+## 8. Ponte entre o site e o app
+
+- **Decision**: um preload (`desktop/src/preload.cjs`, CommonJS porque o preload roda isolado)
+  expõe, com `contextBridge`, o objeto **`window.telaoDesktop`**, só dentro do app. No site, um
+  módulo pequeno novo, `public/js/ponte-desktop.js`, é chamado por `app.js`:
+  - informa ao app quando a pessoa entra/sai de uma sala e quando o microfone muda;
+  - registra uma função que o app chama no atalho/menu para alternar o microfone; ela faz o mesmo
+    que um clique no botão do microfone (mesmas regras e mensagens, FR-010).
+  No navegador, `window.telaoDesktop` não existe e o módulo não faz nada (FR-003). Contrato em
+  [contracts/ponte-desktop.md](contracts/ponte-desktop.md).
+- **Rationale**: o estado já vive no site; o app só espelha. Uma ponte com 2 funções de ida e 1 de
+  volta é o mínimo para bandeja + atalho.
+- **Alternatives considered**: o app ler o DOM da página (`executeJavaScript`) para achar o botão
+  do microfone: frágil a qualquer mudança visual (T09); o app conversar com o servidor: exigiria
+  mudar o protocolo da sala.
+
+## 9. "Entrar pelo link" e links externos
+
+- **"Entrar pelo link" (FR-004)**: item no menu da janela (menu "Telão") e no menu da bandeja; abre
+  uma janela local pequena (`desktop/src/entrar-link/`) com um campo e "Entrar"/"Cancelar". A
+  função pura `caminhoDaSala(texto, enderecoSite)` aceita só links do próprio site no formato
+  `/sala/<id>` (id de 22 caracteres base64url, como `src/ids.js`), devolve o caminho, e o app
+  carrega `enderecoSite + caminho` na janela principal; caso contrário mostra o erro do FR-004 na
+  própria janela. Já numa sala, carregar outra página sai da sala atual (o WebSocket fecha, T02).
+- **Links externos (FR-017)**: `setWindowOpenHandler` e `will-navigate` consultam a função pura
+  `ehDoSite(url, enderecoSite)`; fora do site → `shell.openExternal` e a navegação é cancelada.
+- **Uma instância (FR-016)**: `app.requestSingleInstanceLock()`; a segunda instância sai e a
+  primeira mostra a janela (`second-instance`).
+
+## 10. Lógica em funções puras (Princípio III)
+
+Módulos em `desktop/src/logica/`, sem `electron`, testados com `node --test`:
+
+| Módulo | Função | Regras |
+|---|---|---|
+| `bandeja.js` | `estadoDaBandeja({ naSala, microfone })` | ícone, dica e itens do menu para os 3 estados (FR-013) |
+| `bandeja.js` | `temBandeja({ plataforma, ambiente })` | §6 |
+| `janela.js` | `acaoAoFecharJanela({ naSala, temBandeja, saindo })` | FR-014 |
+| `link-sala.js` | `caminhoDaSala(texto, enderecoSite)` | FR-004 |
+| `link-sala.js` | `ehDoSite(url, enderecoSite)` | FR-017 |
+| `versao.js` | `versaoMaisNova(instalada, tag)` | FR-020 (§11) |
+| `fontes.js` | `agruparFontes(fontes, idPropria)` | FR-006, edge cases (sem janelas, minimizada, própria janela) |
+| `captura.js` | `respostaDaCaptura({ plataforma, wayland, escolha })` | FR-007/FR-008: com som só no Windows e se marcado |
+| `atalho.js` | `acaoDoAtalho({ naSala })` | FR-010 (fora de sala → nada) |
+| `avisos.js` | `avisoPendente(preferencias, qual)` / `marcarAviso` | avisos de "primeira vez" (FR-009, FR-014) |
+| `carregamento.js` | `deveMostrarErro({ codigo, framePrincipal })` | FR-005 (ignora navegação cancelada) |
+
+No site, `public/js/ponte-desktop.js` é testado em `tests/unit/ponte-desktop.test.js` com uma ponte
+falsa (sem ponte → nada acontece).
+
+Partes nativas (seletor real, `loopback`, bandeja, atalho, notificações, instaladores) não têm teste
+automatizado: ficam no roteiro manual de [quickstart.md](quickstart.md).
+
+## 11. Versão nova do app (FR-020)
+
+- **Decision**: ao abrir, o app faz um `GET` sem token em
+  `https://api.github.com/repos/Sergio0203/share-screen-sdd/releases/latest` (repositório público;
+  limite de 60 pedidos/hora por IP, muito acima de uma consulta por abertura). Compara o
+  `tag_name` (`desktop-vX.Y.Z`) com `app.getVersion()` pela função pura `versaoMaisNova`
+  (semver sem pré-versões). Se mais nova, caixa de mensagem com "Baixar" (abre o `html_url` da
+  release no navegador padrão) e "Agora não". Qualquer falha (sem internet, limite, resposta
+  estranha) → silêncio (FR-020).
+- **Alternatives considered**: `electron-updater` (atualização sozinha: descartada no clarify, e
+  sem assinatura o Windows avisaria de novo); arquivo de versão servido pelo próprio site (mais
+  uma rota no servidor para algo que o GitHub já dá).
+
+## 12. Instaladores e releases (FR-018, FR-019)
+
+- **Decision**: workflow novo **`.github/workflows/desktop.yml`**, disparado por tag
+  **`desktop-v*`** (ex.: `desktop-v1.0.0`), separado do `build.yml` da imagem:
+  1. job `construir` em matriz `windows-latest` e `ubuntu-latest` (cada sistema compila o próprio
+     instalador): confere que a tag bate com a versão do `desktop/package.json`, `npm ci` e
+     `npx electron-builder --publish never` em `desktop/`; envia os arquivos como artefatos;
+  2. job `publicar` (ubuntu): baixa os artefatos e cria a release com
+     `gh release create <tag> --title "Telão <versão>" --notes-file desktop/NOTAS-DA-VERSAO.md`
+     anexando os três arquivos (permissão `contents: write`, `GITHUB_TOKEN`).
+- **Nomes dos arquivos** (sistema no nome, edge case da spec): `Telao-<versão>-Windows-instalador.exe`,
+  `Telao-<versão>-Linux.AppImage`, `Telao-<versão>-Linux-Debian-Ubuntu.deb`.
+- **Instalador Windows**: NSIS assistido em pt-BR, com atalhos na área de trabalho e no menu
+  Iniciar (US1 cenário 1), sem assinatura (aviso do SmartScreen aceito).
+- **`.deb`**: instala no menu de aplicativos; **`.AppImage`**: executável único (a pessoa dá
+  permissão de execução; explicado nas notas).
+- **Notas da versão** (`desktop/NOTAS-DA-VERSAO.md`, pt-BR, FR-019): qual arquivo baixar por
+  sistema; aviso "editor desconhecido" do Windows e como continuar ("Mais informações" →
+  "Executar assim mesmo"); Linux sem som do computador; Wayland usa a janela do próprio Linux;
+  como dar permissão ao `.AppImage`.
+- **Alternatives considered**: `electron-builder --publish always` (cria a release com tag `v*`
+  própria e corre risco de duas releases concorrentes da matriz); disparo a cada push na `main`
+  (gera releases demais; a versão do app só muda quando o app muda).
+
+## 13. Textos do Chromium e do sistema
+
+- O menu de contexto, diálogos de permissão do sistema operacional e o seletor do Wayland vêm do
+  sistema, fora do controle do app (Princípio V permite). O app inicia o Chromium com o idioma
+  `pt-BR` (opção de linha de comando `lang`) para os textos internos dele.
+- Mensagens do site que falam do "cadeado ao lado do endereço" (T03/T04) continuam iguais no app
+  (FR-002: mesmos textos); no app, permissões de câmera/microfone são liberadas pelo próprio app,
+  e o erro só aparece quando o **sistema** nega — caso coberto pelas outras mensagens existentes.
