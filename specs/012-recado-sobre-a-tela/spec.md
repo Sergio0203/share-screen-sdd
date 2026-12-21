@@ -12,15 +12,30 @@ do Telão, e quem transmite só o vê se estiver olhando a janela do Telão. No 
 passa a aparecer também por cima da tela real de quem transmite, no lugar apontado, enquanto a pessoa
 usa outro programa ou joga.
 
+## Clarifications
+
+### Session 2026-12-21
+
+- Q: O recado passa a aparecer por cima da tela real de quem transmite pelo app, no lugar apontado, e o
+  navegador fica como hoje? → A: Sim, o entendimento está certo.
+- Q: Vale para tela inteira e janela, ou só tela inteira primeiro? → A: As duas; a tela inteira fica
+  pronta primeiro (US1) e a janela depois (US3).
+- Q: Já vem ligado, e onde se desliga? → A: Ligado; desliga em "Mostrar recados sobre a minha tela", no
+  menu do Telão e no ícone da bandeja, inclusive no meio da transmissão, e o app lembra a escolha.
+- Q: Quem transmite só vê ou também escreve direto sobre a tela real? → A: Só vê; para escrever, volta
+  à janela do Telão, como hoje.
+- Q: O Linux, que não garante esconder o recado da transmissão, fica fora? → A: Não: entra o Linux com
+  X11, aceitando que quem assiste possa ver o recado em dobro. O Linux com Wayland fica fora.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Os recados (T07, T08) existem para apontar um lugar da tela de quem transmite. Só que quem transmite
 costuma estar no jogo ou em outro programa, com o Telão atrás, e é justamente quem não vê o recado.
 Com o app desktop (T11), o recado pode aparecer onde a pessoa está olhando: na própria tela dela.
 
-Nada muda para quem escreve nem para quem assiste. Tudo o que a T07 e a T08 definem (texto, limite de
-100 caracteres, texto puro, nome, movimento, tempos) continua valendo, inclusive no recado sobre a
-tela real.
+Nada muda para quem escreve nem para quem assiste (a exceção é o recado em dobro no Linux com X11,
+FR-004a). Tudo o que a T07 e a T08 definem (texto, limite de 100 caracteres, texto puro, nome,
+movimento, tempos) continua valendo, inclusive no recado sobre a tela real.
 
 Nesta spec, **quem transmite** é quem compartilha a tela pelo app; **tela real** é o que essa pessoa
 vê no monitor dela, fora do Telão; **recado sobre a tela** é o recado desenhado na tela real.
@@ -39,6 +54,7 @@ real são a mesma coisa. Sozinha, já entrega o valor.
 maximizado. De outro computador, escrever um recado sobre um detalhe da imagem e mover o cursor. Na
 tela real, o recado aparece sobre o mesmo detalhe e acompanha o movimento, enquanto quem transmite
 clica e digita no programa de baixo sem perceber diferença. Quem assiste vê o recado uma vez só.
+Repetir no Linux com X11, onde quem assiste pode ver o recado em dobro.
 
 **Acceptance Scenarios**:
 
@@ -53,8 +69,10 @@ clica e digita no programa de baixo sem perceber diferença. Quem assiste vê o 
 4. **Given** quem transmite digitando ou jogando, **When** um recado aparece, muda, se move ou some,
    **Then** o programa em uso continua em foco e recebe todas as teclas, e um programa em tela cheia
    continua em tela cheia.
-5. **Given** um recado sobre a tela, **When** alguém assiste à transmissão, **Then** vê o recado uma
-   vez só, o desenhado pelo site, e nunca uma segunda cópia nem uma mancha no lugar dela.
+5. **Given** um recado sobre a tela no Windows, **When** alguém assiste à transmissão, **Then** vê o
+   recado uma vez só, o desenhado pelo site, e nunca uma segunda cópia nem uma mancha no lugar dela.
+5a. **Given** um recado sobre a tela no Linux com X11, **When** alguém assiste à transmissão, **Then**
+   vê o recado desenhado pelo site e pode ver também a cópia que está na tela real.
 6. **Given** a janela do Telão minimizada ou só na bandeja, **When** chega um recado, **Then** ele
    aparece sobre a tela do mesmo jeito.
 7. **Given** recados de várias pessoas ao mesmo tempo, **When** aparecem sobre a tela, **Then** todos
@@ -153,8 +171,10 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
   aparecer por cima do jogo. O jogo não é afetado e o recado continua no Telão. A página de downloads
   explica e sugere o modo "janela sem bordas" do jogo.
 - **Telas protegidas do sistema** (bloqueio, senha de administrador): o recado não aparece por cima.
-- **O computador não deixa tirar o recado da captura**: nesse computador não há recados sobre a tela,
-  para que ninguém os veja em dobro; o resto funciona como hoje.
+- **O Windows não deixa tirar o recado da captura** (versão antiga ou falha): nesse computador não há
+  recados sobre a tela, porque quem assiste veria uma área preta ou uma cópia; o resto funciona como hoje.
+- **Recado em dobro no Linux com X11**: a cópia que vai na imagem chega com o atraso da transmissão, então
+  pode aparecer um pouco atrás da outra enquanto o recado se move, e some junto com o recado da tela real.
 - **Quem transmite também está vendo o Telão**: vê o recado na imagem dentro do Telão, como hoje, e
   sobre a tela real. Se a janela do Telão estiver dentro da tela transmitida, quem assiste a vê com
   os recados que o site desenha nela, como já acontece hoje.
@@ -166,8 +186,9 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
   transmissão dela.
 - **Trocar a tela ou janela transmitida**: os recados da transmissão anterior somem; os novos
   aparecem sobre a nova.
-- **Gravação ou captura feita por outro programa no computador de quem transmite**: os recados sobre a
-  tela não saem na gravação, pela mesma razão que não saem na transmissão.
+- **Gravação ou captura feita por outro programa no computador de quem transmite**: no Windows, os
+  recados sobre a tela não saem na gravação, pela mesma razão que não saem na transmissão; no Linux com
+  X11, podem sair.
 - **App antigo (até a 1.1.0) com o site novo, ou o contrário**: tudo funciona como hoje, sem recado
   sobre a tela e sem erro.
 
@@ -184,9 +205,11 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
 - **FR-003**: O recado sobre a tela MUST seguir a T07 e a T08: texto puro, atualização ao vivo,
   movimento contínuo com atraso de no máximo 0,5 s, 8 s após a última tecla mais 1 s de fade, Esc de
   quem escreveu, vários recados ao mesmo tempo e o mais recente por cima.
-- **FR-004**: Quem assiste MUST ver cada recado uma vez só. O recado sobre a tela MUST NOT aparecer na
-  imagem transmitida, nem como cópia, nem como área preta ou borrada. Se isso não puder ser garantido
-  num computador, o recado MUST NOT aparecer sobre a tela nele.
+- **FR-004**: No Windows, quem assiste MUST ver cada recado uma vez só: o recado sobre a tela MUST NOT
+  aparecer na imagem transmitida, nem como cópia, nem como área preta ou borrada. Se isso não puder ser
+  garantido num computador com Windows, o recado MUST NOT aparecer sobre a tela nele.
+- **FR-004a**: No Linux com X11, a cópia do recado MAY aparecer na imagem transmitida (recado em dobro);
+  essa limitação é aceita e MUST ser comunicada (FR-014).
 - **FR-005**: O recado sobre a tela MUST NOT receber cliques, rolagem nem teclas, MUST NOT tirar o foco
   do programa em uso nem fazê-lo sair da tela cheia, e MUST NOT aparecer na barra de tarefas nem na
   troca de janelas.
@@ -205,13 +228,14 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
   transmissão, e a escolha MUST ser lembrada nas próximas aberturas.
 - **FR-012**: A opção desmarcada MUST NOT mudar nada para as outras pessoas nem na janela do Telão de
   quem transmite.
-- **FR-013**: O recurso MUST funcionar no app no Windows 10 versão 2004 ou mais novo e no Windows 11.
-  No Windows anterior e no Linux, os recados MUST continuar só dentro do Telão, como hoje, e a opção
-  do FR-011 MUST NOT aparecer.
-- **FR-014**: A página de downloads MUST explicar em pt-BR: que os recados aparecem sobre a tela de quem
-  transmite pelo app e como desligar; que isso vale no Windows 10 versão 2004 ou mais novo e não no
-  Linux; e que, em jogos em tela cheia exclusiva, o recado pode não aparecer, sugerindo usar o jogo em
-  "janela sem bordas".
+- **FR-013**: O recurso MUST funcionar no app no Windows 10 versão 2004 ou mais novo, no Windows 11 e no
+  Linux com X11. No Windows anterior e no Linux com Wayland, os recados MUST continuar só dentro do
+  Telão, como hoje, e a opção do FR-011 MUST NOT aparecer.
+- **FR-014**: A página de downloads MUST explicar em pt-BR: que os recados aparecem sobre a tela de
+  quem transmite pelo app e como desligar; que isso vale no Windows 10 versão 2004 ou mais novo e no
+  Linux com X11, e não no Linux com Wayland; que, no Linux com X11, quem assiste pode ver o recado em
+  dobro, e que desligar a opção evita isso; e que, em jogos em tela cheia exclusiva, o recado pode não
+  aparecer, sugerindo usar o jogo em "janela sem bordas".
 - **FR-015**: Quem transmite pelo navegador MUST continuar exatamente como hoje, e o site MUST NOT
   mostrar a essa pessoa nenhuma opção nem aviso sobre este recurso.
 - **FR-016**: Mostrar recados sobre a tela MUST NOT interromper nem piorar de forma perceptível a
@@ -234,7 +258,8 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
   bordas na frente, o recado aparece sobre a tela real em até 1 s.
 - **SC-002**: O ponto indicado na tela real difere do apontado na imagem em no máximo 1% da largura e
   da altura da área transmitida, com escalas de 100%, 125%, 150% e 200% e com um ou dois monitores.
-- **SC-003**: Em 100% dos testes, quem assiste vê cada recado uma vez só, sem área preta ou borrada.
+- **SC-003**: Em 100% dos testes no Windows, quem assiste vê cada recado uma vez só, sem área preta ou
+  borrada.
 - **SC-004**: Em 100% dos testes, cliques e teclas feitos com recados na tela chegam ao programa de
   baixo, e nenhum recado tira o foco nem a tela cheia dele.
 - **SC-005**: Em 100% dos fins do FR-009, nada do Telão resta sobre a tela depois do prazo.
@@ -243,7 +268,7 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
 - **SC-007**: Uma pessoa desliga os recados sobre a tela em até 10 s, sem ajuda, a partir do ícone da
   bandeja.
 - **SC-008**: Os critérios da T07 e da T08 continuam passando no navegador e no app, sem mudança para
-  quem escreve nem para quem assiste.
+  quem escreve nem para quem assiste, exceto a cópia do FR-004a.
 - **SC-009**: Com 5 recados se movendo ao mesmo tempo sobre a tela, quem transmite não percebe
   travamento no programa em uso, na transmissão nem na voz.
 
@@ -251,14 +276,17 @@ continua desmarcada. Marcar de novo durante a transmissão: os recados voltam.
 
 - Depende da T07 e da T08 (recados), da T05 (compartilhamento) e da T11 (app desktop e seletor).
 - **Altera a T07**, que assumia "não há nada desenhado por cima do jogo ou da tela real de quem
-  compartilha": isso continua verdade só no navegador, no Linux e no Windows anterior ao 10 versão 2004.
+  compartilha": isso continua verdade só no navegador, no Linux com Wayland e no Windows anterior ao 10
+  versão 2004.
 - O navegador não consegue desenhar fora da própria página; por isso o recurso só existe no app. O app
   continua opcional (constituição) e o Telão no navegador continua completo.
 - O Windows 10 versão 2004 é o primeiro que permite deixar o recado fora da imagem transmitida. É a
   mesma versão mínima do som da T11.
-- O Linux fica fora desta versão: não há forma garantida de deixar o recado fora da captura, e no
-  Wayland um programa também não pode escolher onde fica nem ficar por cima dos outros.
+- No Linux não há forma garantida de deixar o recado fora da captura. No X11 o recado em dobro é aceito
+  por decisão do Sergio (Clarifications). No Wayland, além disso, um programa não pode escolher onde fica
+  nem ficar por cima dos outros; por isso ele fica fora desta versão.
 - Quem pode escrever sobre a tela são as pessoas da sala, as mesmas que já podem escrever recados hoje;
   não há permissão nem bloqueio por pessoa.
 - Ficam para tarefas futuras: escrever direto sobre a tela real, atalho global para ligar e desligar os
-  recados, desenhar ou apontar sem texto, mudar cor, tamanho ou posição dos recados, e Linux.
+  recados, desenhar ou apontar sem texto, mudar cor, tamanho ou posição dos recados, evitar o recado
+  em dobro no X11, e Linux com Wayland.

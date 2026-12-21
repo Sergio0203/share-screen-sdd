@@ -33,4 +33,6 @@
 
 - Versões de Windows, Wayland e "tela cheia exclusiva" aparecem como limites do sistema que a pessoa
   percebe, não como escolha de implementação.
+- Clarify (sessão 2026-12-21): 5 perguntas respondidas (entendimento do pedido, tela e janela, ligado por
+  padrão com opção no menu, só ver, Linux com X11 aceitando o recado em dobro).
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
