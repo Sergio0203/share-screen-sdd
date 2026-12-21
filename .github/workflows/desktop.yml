@@ -89,10 +89,10 @@ jobs:
             );
             if (typeof pidDe !== "function") throw new Error("koffi sem a função");
             // Recados sobre a tela (T12): as mesmas declarações de src/janelas-windows.js.
-            user32.func("bool __stdcall GetWindowDisplayAffinity(uintptr_t hWnd, _Out_ uint32_t *pdwAffinity)");
-            user32.func("bool __stdcall IsWindow(uintptr_t hWnd)");
-            user32.func("bool __stdcall IsIconic(uintptr_t hWnd)");
-            user32.func("uintptr_t __stdcall GetForegroundWindow()");
+            user32.func("int32_t __stdcall GetWindowDisplayAffinity(uintptr_t hWnd, _Out_ uint32_t *pdwAffinity)");
+            const IsWindow = user32.func("int32_t __stdcall IsWindow(uintptr_t hWnd)");
+            user32.func("int32_t __stdcall IsIconic(uintptr_t hWnd)");
+            const GetForegroundWindow = user32.func("uintptr_t __stdcall GetForegroundWindow()");
             user32.func("uintptr_t __stdcall GetAncestor(uintptr_t hWnd, uint32_t gaFlags)");
             koffi.struct("RECT", { left: "int32_t", top: "int32_t", right: "int32_t", bottom: "int32_t" });
             koffi
@@ -100,6 +100,9 @@ jobs:
               .func(
                 "int32_t __stdcall DwmGetWindowAttribute(uintptr_t hwnd, uint32_t dwAttribute, _Out_ RECT *pvAttribute, uint32_t cbAttribute)",
               );
+            // Chamadas de verdade. O runner pode não ter janela em primeiro plano (0): só informa.
+            const naFrente = GetForegroundWindow();
+            console.log("Janela em primeiro plano:", naFrente, "IsWindow:", IsWindow(naFrente));
             console.log("Módulos nativos do som carregados no Electron", process.versions.electron);
           '
 

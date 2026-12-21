@@ -54,24 +54,33 @@ export function configurarRecadosNaTela(janelaPrincipal, { ligado }) {
     revisar: controle.revisar,
     // Depois da escolha no seletor e antes de a transmissão começar: ninguém assiste ainda. Roda
     // mesmo com a opção desligada, para ela poder ser ligada no meio da transmissão.
-    async prepararFonte({ id, display_id: displayId }) {
-      const fonte = { id, displayId };
-      const testavel = precisaDeTeste({
-        suporta: TEM_RECADOS_NA_TELA,
-        plataforma: process.platform,
-        fonteId: id,
-      });
-      if (!testavel) return;
-      if (!ehTela(fonte)) await carregarFuncoesDeJanela().catch(() => {});
-      const monitor = ehTela(fonte)
-        ? monitorTransmitido(fonte)
-        : monitorDaJanela(fonte, janelaPrincipal);
-      if (monitor === null) return;
-      const { passou, motivo } = await testarJanela(monitor);
-      if (!passou) console.error("Recados sobre a tela: não serão mostrados. Motivo:", motivo);
-      controle.definirFonte(fonte, passou);
+    // Nunca lança: uma falha dos recados não pode impedir o compartilhamento.
+    async prepararFonte(fonte) {
+      try {
+        await testarFonte({ id: fonte.id, displayId: fonte.display_id });
+      } catch (erro) {
+        console.error("Recados sobre a tela: não serão mostrados. Erro:", erro);
+        controle.limpar();
+      }
     },
   };
+
+  async function testarFonte(fonte) {
+    const testavel = precisaDeTeste({
+      suporta: TEM_RECADOS_NA_TELA,
+      plataforma: process.platform,
+      fonteId: fonte.id,
+    });
+    if (!testavel) return;
+    if (!ehTela(fonte)) await carregarFuncoesDeJanela().catch(() => {});
+    const monitor = ehTela(fonte)
+      ? monitorTransmitido(fonte)
+      : monitorDaJanela(fonte, janelaPrincipal);
+    if (monitor === null) return;
+    const { passou, motivo } = await testarJanela(monitor);
+    if (!passou) console.error("Recados sobre a tela: não serão mostrados. Motivo:", motivo);
+    controle.definirFonte(fonte, passou);
+  }
 }
 
 // Todos os fins do FR-009 (research §7). null, do site, só apaga; os outros esquecem a fonte.

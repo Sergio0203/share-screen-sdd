@@ -23,12 +23,14 @@ export function carregarFuncoesDeJanela() {
     const user32 = koffi.load("user32.dll");
     const dwmapi = koffi.load("dwmapi.dll");
     koffi.struct("RECT", { left: "int32_t", top: "int32_t", right: "int32_t", bottom: "int32_t" });
+    // BOOL é um inteiro de 32 bits, verdadeiro se diferente de zero. Não declarar como `bool`: o koffi
+    // olharia só o bit mais baixo, e um verdadeiro par viraria falso.
     funcoes = {
       GetWindowDisplayAffinity: user32.func(
-        "bool __stdcall GetWindowDisplayAffinity(uintptr_t hWnd, _Out_ uint32_t *pdwAffinity)",
+        "int32_t __stdcall GetWindowDisplayAffinity(uintptr_t hWnd, _Out_ uint32_t *pdwAffinity)",
       ),
-      IsWindow: user32.func("bool __stdcall IsWindow(uintptr_t hWnd)"),
-      IsIconic: user32.func("bool __stdcall IsIconic(uintptr_t hWnd)"),
+      IsWindow: user32.func("int32_t __stdcall IsWindow(uintptr_t hWnd)"),
+      IsIconic: user32.func("int32_t __stdcall IsIconic(uintptr_t hWnd)"),
       GetForegroundWindow: user32.func("uintptr_t __stdcall GetForegroundWindow()"),
       GetAncestor: user32.func("uintptr_t __stdcall GetAncestor(uintptr_t hWnd, uint32_t gaFlags)"),
       DwmGetWindowAttribute: dwmapi.func(
@@ -47,7 +49,8 @@ export async function protegidaDaCaptura(janela) {
     const afinidade = [0];
     const hwnd = janela.getNativeWindowHandle().readBigUInt64LE();
     return (
-      funcoes.GetWindowDisplayAffinity(hwnd, afinidade) && afinidade[0] === WDA_EXCLUDEFROMCAPTURE
+      funcoes.GetWindowDisplayAffinity(hwnd, afinidade) !== 0 &&
+      afinidade[0] === WDA_EXCLUDEFROMCAPTURE
     );
   } catch (erro) {
     console.error("Recados sobre a tela: a proteção da janela não pôde ser lida:", erro);
@@ -60,12 +63,12 @@ export async function protegidaDaCaptura(janela) {
 export function estadoDaJanela(hwnd) {
   if (funcoes === null || hwnd === null) return NAO_EXISTE;
   try {
-    if (!funcoes.IsWindow(hwnd)) return NAO_EXISTE;
+    if (funcoes.IsWindow(hwnd) === 0) return NAO_EXISTE;
     const donaDe = (janela) => Number(funcoes.GetAncestor(janela, GA_ROOTOWNER));
     const naFrente = Number(funcoes.GetForegroundWindow());
     return {
       existe: true,
-      minimizada: funcoes.IsIconic(hwnd),
+      minimizada: funcoes.IsIconic(hwnd) !== 0,
       emUso: naFrente !== 0 && donaDe(naFrente) === donaDe(hwnd),
       limites: limitesVisiveis(hwnd),
     };
