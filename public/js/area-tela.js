@@ -21,6 +21,9 @@ const PRAZO_CAMPO_VAZIO_MS = 8000;
 const INSERCOES_DIGITADAS = new Set(["insertText", "insertReplacementText"]);
 const INSERCOES_COLADAS = new Set(["insertFromPaste", "insertFromDrop"]);
 
+// Em tela cheia, os controles somem depois desse tempo sem uso (T13 research §7).
+const CONTROLES_VISIVEIS_MS = 3000;
+
 const ROTULOS_DO_SOM = {
   silenciar: TEXTOS.silenciarTransmissao,
   ouvir: TEXTOS.ouvirTransmissao,
@@ -110,8 +113,24 @@ export function criarAreaTela({
     botaoTelaCheia.hidden = document.fullscreenElement === destaque;
     // Em tela cheia, o Esc pode sair da tela cheia sem chegar à página: vale como Esc (research §7).
     if (document.fullscreenElement === null && campo !== null) fecharCampo("apagar");
+    if (document.fullscreenElement === null) esconderControles();
     desenharRecados();
   });
+
+  // Só tem efeito em tela cheia (estilos.css). O toque revela no `click`, nunca antes: até lá os
+  // controles escondidos não reagem, então o primeiro toque não aciona nenhum deles.
+  let prazoControles = null;
+  function mostrarControles() {
+    destaque.classList.add("mostrando-controles");
+    clearTimeout(prazoControles);
+    prazoControles = setTimeout(esconderControles, CONTROLES_VISIVEIS_MS);
+  }
+  function esconderControles() {
+    clearTimeout(prazoControles);
+    destaque.classList.remove("mostrando-controles");
+  }
+  destaque.addEventListener("click", mostrarControles);
+  controles.addEventListener("input", mostrarControles);
 
   // O foco acompanha a ação: vai para o controle que a desfaz (T13 FR-016).
   botaoFechar.addEventListener("click", () => {
@@ -126,6 +145,7 @@ export function criarAreaTela({
 
   destaque.addEventListener("pointermove", (evento) => {
     ultimoPonteiro = { x: evento.clientX, y: evento.clientY };
+    if (evento.pointerType !== "touch") mostrarControles();
     seguirPonteiro();
   });
   destaque.addEventListener("pointerleave", () => (ultimoPonteiro = null));

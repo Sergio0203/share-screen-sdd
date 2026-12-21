@@ -120,8 +120,8 @@ Tipos de som: "transmissao", "voz"
 
 **Independent Test**: quickstart §2, passos 7 e 8; roteiro §1 (tela cheia, teclado, leitor de tela) e §2.
 
-- [ ] T022 [US4] Em `public/js/area-tela.js`, a classe `mostrando-controles` por 3000 ms, renovada por `pointermove` com `pointerType` diferente de `touch`, por `click` na imagem e por `input` ou `click` nos controles; limpar o prazo ao sair da tela cheia. O toque revela no `click`, nunca no `pointerdown` (research §7)
-- [ ] T023 [US4] Em `public/estilos.css`, em `div.destaque:fullscreen`, `.controles-tela` com opacidade 0 e `pointer-events: none`, visível com `mostrando-controles`, com `:has(:focus-visible)` e, em `@media (hover: hover)`, com `:hover`; só opacidade na transição
+- [X] T022 [US4] Em `public/js/area-tela.js`, a classe `mostrando-controles` por 3000 ms, renovada por `pointermove` com `pointerType` diferente de `touch`, por `click` na imagem e por `input` ou `click` nos controles; limpar o prazo ao sair da tela cheia. O toque revela no `click`, nunca no `pointerdown` (research §7)
+- [X] T023 [US4] Em `public/estilos.css`, em `div.destaque:fullscreen`, `.controles-tela` com opacidade 0 e `pointer-events: none`, visível com `mostrando-controles`, com `:has(:focus-visible)` e, em `@media (hover: hover)`, com `:hover`; só opacidade na transição
 
 **Checkpoint**: as quatro histórias completas.
 

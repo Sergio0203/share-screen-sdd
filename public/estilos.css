@@ -1050,6 +1050,28 @@ div.destaque:fullscreen {
   box-shadow: none;
 }
 
+/* Em tela cheia, os controles só aparecem quando a pessoa mexe (T13). Escondidos, não reagem: um
+   toque ali cai na imagem e só os revela. */
+div.destaque:fullscreen .controles-tela {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--rapido) var(--suave);
+}
+
+div.destaque:fullscreen.mostrando-controles .controles-tela,
+div.destaque:fullscreen .controles-tela:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* No toque, `:hover` fica preso e os controles nunca sumiriam. */
+@media (hover: hover) {
+  div.destaque:fullscreen .controles-tela:hover {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 /* Ninguém em destaque: o aviso e os botões para assistir (T13). */
 .aviso-transmissao {
   text-align: center;
