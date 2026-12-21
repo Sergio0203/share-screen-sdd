@@ -4,6 +4,8 @@ import { validarRecados } from "./recados.js";
 
 // O servidor renova a lista a cada segundo; passado este silêncio, a conexão ou o site caiu.
 const SILENCIO_MAXIMO_MS = 2500;
+// De quanto em quanto tempo se pergunta onde está a janela transmitida, só enquanto há recado (US3).
+const INTERVALO_JANELA_MS = 100;
 
 // criarJanela(area) → { pronta: Promise<boolean>, mostrar(recados), mover(area), destruir() }.
 // `pronta` só é verdadeira com a janela desenhada e, onde é exigida, com a proteção confirmada.
@@ -20,11 +22,15 @@ export function criarControleDosRecados({
   let janela = null;
   let areaDaJanela = null;
   let confirmada = false;
+  // Última lista enviada à janela atual.
+  let mostrados = null;
   let prazoDeSilencio = null;
+  let proximaConsulta = null;
 
   // Compara o que deveria estar na tela com o que está.
   function revisar() {
     const podeMostrar = recados.length > 0 && fonte !== null && aprovada && ligado();
+    acompanharJanela(podeMostrar && fonte.id.startsWith("window:"));
     const area = podeMostrar ? areaAtual(fonte) : null;
     if (area === null) {
       fecharJanela();
@@ -33,7 +39,25 @@ export function criarControleDosRecados({
     if (janela === null) abrirJanela(area);
     else if (!mesmaArea(area, areaDaJanela)) janela.mover(area);
     areaDaJanela = area;
-    if (confirmada) janela.mostrar(recados);
+    mostrarNovos();
+  }
+
+  function mostrarNovos() {
+    if (!confirmada || mostrados === recados) return;
+    mostrados = recados;
+    janela.mostrar(recados);
+  }
+
+  function acompanharJanela(precisa) {
+    if (!precisa) {
+      if (proximaConsulta !== null) cancelar(proximaConsulta);
+      proximaConsulta = null;
+    } else if (proximaConsulta === null) {
+      proximaConsulta = agendar(() => {
+        proximaConsulta = null;
+        revisar();
+      }, INTERVALO_JANELA_MS);
+    }
   }
 
   async function abrirJanela(area) {
@@ -47,7 +71,7 @@ export function criarControleDosRecados({
       return;
     }
     confirmada = true;
-    nova.mostrar(recados);
+    mostrarNovos();
   }
 
   function fecharJanela() {
@@ -55,6 +79,7 @@ export function criarControleDosRecados({
     janela = null;
     areaDaJanela = null;
     confirmada = false;
+    mostrados = null;
     antiga?.destruir();
   }
 
@@ -95,7 +120,7 @@ export function criarControleDosRecados({
       fonte = null;
       aprovada = false;
       guardarRecados([]);
-      fecharJanela();
+      revisar();
     },
   };
 }

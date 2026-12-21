@@ -3,9 +3,11 @@
 import { ipcMain, screen } from "electron";
 import os from "node:os";
 import { criarJanelaDosRecados, moverJanela } from "./janela-dos-recados.js";
-import { monitorDaTela } from "./logica/area-recados.js";
+import { carregarFuncoesDeJanela, estadoDaJanela } from "./janelas-windows.js";
+import { areaDaJanela, monitorDaTela } from "./logica/area-recados.js";
 import { criarControleDosRecados } from "./logica/controle-recados.js";
 import { suportaRecadosNaTela } from "./logica/recados.js";
+import { hwndDaFonte } from "./logica/som-windows.js";
 import { precisaDeTeste } from "./logica/teste-da-janela.js";
 import { testarJanela } from "./teste-da-janela.js";
 
@@ -54,13 +56,17 @@ export function configurarRecadosNaTela(janelaPrincipal, { ligado }) {
     // mesmo com a opção desligada, para ela poder ser ligada no meio da transmissão.
     async prepararFonte({ id, display_id: displayId }) {
       const fonte = { id, displayId };
-      const monitor = monitorDoTeste(fonte);
       const testavel = precisaDeTeste({
         suporta: TEM_RECADOS_NA_TELA,
         plataforma: process.platform,
         fonteId: id,
       });
-      if (!testavel || monitor === null) return;
+      if (!testavel) return;
+      if (!ehTela(fonte)) await carregarFuncoesDeJanela().catch(() => {});
+      const monitor = ehTela(fonte)
+        ? monitorTransmitido(fonte)
+        : monitorDaJanela(fonte, janelaPrincipal);
+      if (monitor === null) return;
       const { passou, motivo } = await testarJanela(monitor);
       if (!passou) console.error("Recados sobre a tela: não serão mostrados. Motivo:", motivo);
       controle.definirFonte(fonte, passou);
@@ -89,9 +95,23 @@ const ehTela = (fonte) => fonte.id.startsWith("screen:");
 const monitorTransmitido = ({ displayId }) =>
   monitorDaTela({ displayId, monitores: screen.getAllDisplays() });
 
-const monitorDoTeste = (fonte) => (ehTela(fonte) ? monitorTransmitido(fonte) : null);
+// Estado da janela transmitida, com os limites em DIP (só no Windows).
+function lerJanela(fonte) {
+  const estado = estadoDaJanela(hwndDaFonte(fonte.id));
+  if (estado.limites === null) return estado;
+  return { ...estado, limites: screen.screenToDipRect(null, estado.limites) };
+}
+
+// Onde testar com uma janela transmitida: no monitor dela ou, sem saber, no do Telão.
+function monitorDaJanela(fonte, janelaPrincipal) {
+  const { minimizada, limites } = lerJanela(fonte);
+  const conhecida = limites !== null && !minimizada;
+  return screen.getDisplayMatching(conhecida ? limites : janelaPrincipal.getBounds());
+}
 
 // Área em DIP, ou null quando não há onde mostrar.
 function areaAtual(fonte) {
-  return ehTela(fonte) ? (monitorTransmitido(fonte)?.bounds ?? null) : null;
+  return ehTela(fonte)
+    ? (monitorTransmitido(fonte)?.bounds ?? null)
+    : areaDaJanela(lerJanela(fonte));
 }

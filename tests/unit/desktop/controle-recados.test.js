@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { criarControleDosRecados } from "../../../desktop/src/logica/controle-recados.js";
 
 const TELA = { id: "screen:1:0", displayId: "1" };
+const JANELA = { id: "window:42:0", displayId: "" };
 const AREA = { x: 0, y: 0, width: 1920, height: 1080 };
 const recado = (dados = {}) => ({
   id: "r1",
@@ -25,6 +26,7 @@ function montar() {
     area: AREA,
     ligado: true,
     confirma: true,
+    consultas: 0,
   };
   let proximo = 1;
   const agendar = (funcao, ms) => {
@@ -56,7 +58,10 @@ function montar() {
       cena.janelas.push(janela);
       return janela;
     },
-    areaAtual: () => cena.area,
+    areaAtual() {
+      cena.consultas++;
+      return cena.area;
+    },
     ligado: () => cena.ligado,
     agendar,
     cancelar: (id) => cena.timers.delete(id),
@@ -260,4 +265,71 @@ test("sem recado, nenhum timer fica rodando", async () => {
   assert.equal(cena.timers.size, 0);
   cena.controle.receber(null);
   assert.equal(cena.timers.size, 0);
+});
+
+// ---------- Acompanhar a janela transmitida (US3) ----------
+
+async function comRecadoNaJanela() {
+  const cena = montar();
+  cena.controle.definirFonte(JANELA, true);
+  cena.controle.receber([recado()]);
+  await respirar();
+  return cena;
+}
+
+test("com uma janela transmitida, a área é consultada a cada 100 ms e o recado a segue", async () => {
+  const cena = await comRecadoNaJanela();
+  const antes = cena.consultas;
+  cena.passar(1000);
+  assert.equal(cena.consultas - antes, 10);
+
+  cena.area = { x: 300, y: 200, width: 640, height: 480 };
+  cena.passar(100);
+  assert.equal(cena.janelas.length, 1);
+  assert.deepEqual(cena.janelas[0].area, cena.area);
+  // Seguir a janela não redesenha os recados.
+  assert.equal(cena.janelas[0].mostrados.length, 1);
+});
+
+test("mensagens frequentes não atrasam a consulta nem a multiplicam", async () => {
+  const cena = await comRecadoNaJanela();
+  const antes = cena.consultas;
+  for (let vez = 0; vez < 20; vez++) {
+    cena.passar(50);
+    cena.controle.receber([recado({ x: vez / 20 })]);
+  }
+  // 20 mensagens e 10 consultas em 1 s.
+  assert.equal(cena.consultas - antes, 30);
+});
+
+test("fora de uso, o recado sai; se ela volta enquanto ele vale, aparece no lugar novo", async () => {
+  const cena = await comRecadoNaJanela();
+  cena.area = null;
+  cena.passar(100);
+  assert.equal(cena.abertas().length, 0);
+  cena.passar(500);
+  cena.area = { x: 5, y: 5, width: 100, height: 100 };
+  cena.passar(100);
+  await respirar();
+  assert.equal(cena.abertas().length, 1);
+  assert.deepEqual(cena.janelas[1].area, cena.area);
+  assert.deepEqual(cena.janelas[1].mostrados, [[recado()]]);
+});
+
+test("sem recado, desligada, reprovada, depois de limpar ou com a tela inteira, não consulta", async () => {
+  const paradas = {
+    "sem recado": (c) => c.controle.receber([]),
+    null: (c) => c.controle.receber(null),
+    desligada: (c) => ((c.ligado = false), c.controle.revisar()),
+    reprovada: (c) => c.controle.reprovar(),
+    limpar: (c) => c.controle.limpar(),
+    "tela inteira": (c) => c.controle.definirFonte(TELA, true),
+  };
+  for (const [nome, parar] of Object.entries(paradas)) {
+    const cena = await comRecadoNaJanela();
+    parar(cena);
+    const antes = cena.consultas;
+    cena.passar(1000);
+    assert.equal(cena.consultas, antes, nome);
+  }
 });

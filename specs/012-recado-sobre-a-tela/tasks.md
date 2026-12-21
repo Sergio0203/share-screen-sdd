@@ -115,11 +115,11 @@ monitor, cobrir e minimizar com um recado visível.
 **Linux com X11**: sem tarefa. Por decisão do Sergio, com uma janela os recados ficam só no Telão (spec,
 FR-008); a T031 garante que não há área nesse caso.
 
-- [ ] T027 [P] [US3] Testes em `tests/unit/desktop/area-recados.test.js` para `areaDaJanela({ existe, minimizada, emUso, limites })`: `limites` só com tudo favorável; não existe, minimizada, fora de uso, largura ou altura zero, ou `limites` `null` → `null`
-- [ ] T028 [P] [US3] Testes em `tests/unit/desktop/controle-recados.test.js` para a consulta periódica: com fonte `window:…` e recado, `revisar()` a cada 100 ms, mesmo com a área `null`; com `screen:…`, sem recado ou depois de `limpar()`, nenhuma consulta; a janela sai de uso → destruída; volta com o recado ainda valendo → mostrada na área nova
-- [ ] T029 [US3] Implementar `areaDaJanela` em `desktop/src/logica/area-recados.js` e a consulta periódica em `desktop/src/logica/controle-recados.js`
-- [ ] T030 [US3] Em `desktop/src/janelas-windows.js`, adicionar `estadoDaJanela(hwnd)` → `{ existe, minimizada, emUso, limites }` com `IsWindow`, `IsIconic`, `GetForegroundWindow` + `GetAncestor(GA_ROOTOWNER)` e `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)`; `limites` em pixels físicos; falha → `existe: false`
-- [ ] T031 [US3] Em `desktop/src/recados-na-tela.js`, usar `hwndDaFonte` (`logica/som-windows.js`, só importar), `estadoDaJanela` e `screen.screenToDipRect(null, …)` para a área de fontes `window:…` no Windows; no Linux, `null` (depende de T029 e T030)
+- [X] T027 [P] [US3] Testes em `tests/unit/desktop/area-recados.test.js` para `areaDaJanela({ existe, minimizada, emUso, limites })`: `limites` só com tudo favorável; não existe, minimizada, fora de uso, largura ou altura zero, ou `limites` `null` → `null`
+- [X] T028 [P] [US3] Testes em `tests/unit/desktop/controle-recados.test.js` para a consulta periódica: com fonte `window:…` e recado, `revisar()` a cada 100 ms, mesmo com a área `null`; com `screen:…`, sem recado ou depois de `limpar()`, nenhuma consulta; a janela sai de uso → destruída; volta com o recado ainda valendo → mostrada na área nova
+- [X] T029 [US3] Implementar `areaDaJanela` em `desktop/src/logica/area-recados.js` e a consulta periódica em `desktop/src/logica/controle-recados.js`
+- [X] T030 [US3] Em `desktop/src/janelas-windows.js`, adicionar `estadoDaJanela(hwnd)` → `{ existe, minimizada, emUso, limites }` com `IsWindow`, `IsIconic`, `GetForegroundWindow` + `GetAncestor(GA_ROOTOWNER)` e `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)`; `limites` em pixels físicos; falha → `existe: false`
+- [X] T031 [US3] Em `desktop/src/recados-na-tela.js`, usar `hwndDaFonte` (`logica/som-windows.js`, só importar), `estadoDaJanela` e `screen.screenToDipRect(null, …)` para a área de fontes `window:…` no Windows; no Linux, `null` (depende de T029 e T030)
 
 **Checkpoint**: US3 no Windows. A tela inteira continua igual nos dois sistemas.
 

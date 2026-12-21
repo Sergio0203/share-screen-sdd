@@ -7,3 +7,10 @@ export function monitorDaTela({ displayId, monitores }) {
   if (achado) return achado;
   return monitores.length === 1 ? monitores[0] : null;
 }
+
+// Janela transmitida (US3, só no Windows): os limites dela, só enquanto é a janela em uso. Recebe o
+// estado lido do sistema (janelas-windows.js), com os limites já em DIP.
+export function areaDaJanela({ existe, minimizada, emUso, limites }) {
+  if (!existe || minimizada || !emUso || limites === null) return null;
+  return limites.width > 0 && limites.height > 0 ? limites : null;
+}
