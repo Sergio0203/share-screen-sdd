@@ -54,3 +54,21 @@ test("no Linux, só o GNOME puro fica sem bandeja", () => {
     assert.equal(temBandeja({ plataforma: "linux", ambiente }), true, String(ambiente));
   }
 });
+
+test("com suporte, a opção dos recados sobre a tela vem antes de Sair, dentro e fora de sala", () => {
+  for (const estado of [
+    { naSala: false, microfone: false },
+    { naSala: true, microfone: true },
+  ]) {
+    const semOpcao = estadoDaBandeja({ ...estado, recados: null }).menu;
+    assert.deepEqual(semOpcao, estadoDaBandeja(estado).menu);
+    for (const recados of [true, false]) {
+      const { menu } = estadoDaBandeja({ ...estado, recados });
+      assert.deepEqual(menu, [
+        ...semOpcao.slice(0, -2),
+        { acao: "alternarRecados", texto: TEXTOS.recadosSobreATela, marcado: recados },
+        ...semOpcao.slice(-2),
+      ]);
+    }
+  }
+});

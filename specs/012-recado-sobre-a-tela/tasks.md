@@ -132,12 +132,12 @@ FR-008); a T031 garante que não há área nesse caso.
 **Independent Test**: desmarcar pela bandeja com um recado na tela; reabrir o app; marcar de novo durante a
 transmissão.
 
-- [ ] T032 [P] [US4] Testes em `tests/unit/desktop/avisos.test.js`: `lerPreferencias` devolve `recadosSobreATela: true` para arquivo ausente, inválido, campo ausente ou de outro tipo, e `false` só para `false`; `mudarRecados(preferencias, ligado)` devolve objeto novo sem mudar os avisos; `marcarAviso` preserva o campo
-- [ ] T033 [P] [US4] Testes em `tests/unit/desktop/bandeja.test.js`: com `recados: true` ou `false`, o menu tem o item `{ acao: "alternarRecados", texto, marcado }` antes do separador, dentro e fora de sala; com `recados: null` (sem suporte), o menu é igual ao de hoje
-- [ ] T034 [US4] Implementar em `desktop/src/logica/avisos.js` e `desktop/src/logica/bandeja.js`
-- [ ] T035 [US4] Em `desktop/src/preferencias.js`, adicionar `recadosLigados()`, `alternarRecados()` (grava) e `aoMudarRecados(ouvinte)`
-- [ ] T036 [US4] Item de marcar em `desktop/src/janela.js` (menu Telão, depois de Recarregar) e em `desktop/src/bandeja.js`, os dois atualizados por `aoMudarRecados`; sem suporte, não aparece (contracts/ui-recados.md)
-- [ ] T037 [US4] Em `desktop/src/principal.js`, passar `recadosLigados` como `ligado` e chamar `revisar()` em `aoMudarRecados`
+- [X] T032 [P] [US4] Testes em `tests/unit/desktop/avisos.test.js`: `lerPreferencias` devolve `recadosSobreATela: true` para arquivo ausente, inválido, campo ausente ou de outro tipo, e `false` só para `false`; `mudarRecados(preferencias, ligado)` devolve objeto novo sem mudar os avisos; `marcarAviso` preserva o campo
+- [X] T033 [P] [US4] Testes em `tests/unit/desktop/bandeja.test.js`: com `recados: true` ou `false`, o menu tem o item `{ acao: "alternarRecados", texto, marcado }` antes do separador, dentro e fora de sala; com `recados: null` (sem suporte), o menu é igual ao de hoje
+- [X] T034 [US4] Implementar em `desktop/src/logica/avisos.js` e `desktop/src/logica/bandeja.js`
+- [X] T035 [US4] Em `desktop/src/preferencias.js`, adicionar `recadosLigados()`, `alternarRecados()` (grava) e `aoMudarRecados(ouvinte)`
+- [X] T036 [US4] Item de marcar em `desktop/src/janela.js` (menu Telão, depois de Recarregar) e em `desktop/src/bandeja.js`, os dois atualizados por `aoMudarRecados`; sem suporte, não aparece (contracts/ui-recados.md)
+- [X] T037 [US4] Em `desktop/src/principal.js`, passar `recadosLigados` como `ligado` e chamar `revisar()` em `aoMudarRecados`
 
 **Checkpoint**: US4 completa; o app sem bandeja (GNOME puro) tem a opção no menu da janela.
 

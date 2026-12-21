@@ -32,14 +32,17 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     const preferencias = carregarPreferencias();
-    janelaPrincipal = criarJanelaPrincipal();
+    janelaPrincipal = criarJanelaPrincipal(preferencias);
     const somWindows = process.platform === "win32" ? configurarSomWindows(janelaPrincipal) : null;
-    const recados = configurarRecadosNaTela(janelaPrincipal, { ligado: () => true });
+    const recados = configurarRecadosNaTela(janelaPrincipal, {
+      ligado: preferencias.recadosLigados,
+    });
+    preferencias.aoMudarRecados(() => recados.revisar());
     configurarCaptura(janelaPrincipal, preferencias, { somWindows, recados });
     const estadoSala = criarEstadoSala();
     acompanharSala(janelaPrincipal, estadoSala);
     configurarAtalho(janelaPrincipal, estadoSala, preferencias);
-    const { temBandeja } = configurarBandeja(janelaPrincipal, estadoSala);
+    const { temBandeja } = configurarBandeja(janelaPrincipal, estadoSala, preferencias);
     controlarFechamento(janelaPrincipal, { estadoSala, temBandeja, preferencias });
     // Um aviso só por formato (FR-020): atualização automática no Windows e no .AppImage, aviso
     // com "Baixar" no .deb e em desenvolvimento (research §16).

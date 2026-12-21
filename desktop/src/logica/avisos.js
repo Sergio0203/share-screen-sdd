@@ -1,5 +1,5 @@
-// Avisos de "primeira vez" guardados em preferencias.json (specs/011-app-desktop/data-model.md
-// "Preferências"). Funções puras: quem lê e grava o arquivo é desktop/src/preferencias.js.
+// Avisos de "primeira vez" e a opção dos recados sobre a tela, guardados em preferencias.json
+// (specs/011-app-desktop/data-model.md "Preferências"; T12). Funções puras: quem lê e grava o arquivo é desktop/src/preferencias.js.
 
 const CAMPO_DO_AVISO = Object.freeze({
   bandeja: "avisoBandejaMostrado",
@@ -20,6 +20,8 @@ export function lerPreferencias(texto) {
   for (const campo of Object.values(CAMPO_DO_AVISO)) {
     preferencias[campo] = valido && dados[campo] === true;
   }
+  // T12: ligado por padrão; só um false guardado desliga.
+  preferencias.recadosSobreATela = !(valido && dados.recadosSobreATela === false);
   return preferencias;
 }
 
@@ -29,4 +31,8 @@ export function avisoPendente(preferencias, qual) {
 
 export function marcarAviso(preferencias, qual) {
   return { ...preferencias, [CAMPO_DO_AVISO[qual]]: true };
+}
+
+export function mudarRecados(preferencias, ligado) {
+  return { ...preferencias, recadosSobreATela: ligado };
 }
