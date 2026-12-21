@@ -1,6 +1,7 @@
 // Ponto de entrada do app desktop (specs/011-app-desktop/plan.md).
 import { app } from "electron";
 import { criarJanelaPrincipal } from "./janela.js";
+import { verificarVersaoNova } from "./versao.js";
 
 // Textos internos do Chromium em pt-BR e Wayland nativo quando houver (research §5, §13). O portal
 // de atalhos globais do Wayland (GlobalShortcutsPortal) já vem ligado no Electron 45: nada a
@@ -25,6 +26,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     janelaPrincipal = criarJanelaPrincipal();
+    verificarVersaoNova(janelaPrincipal);
   });
 
   app.on("window-all-closed", () => app.quit());
