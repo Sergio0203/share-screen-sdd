@@ -231,15 +231,46 @@ label {
   font-weight: 600;
 }
 
-.linha-nome {
+.linha-campo {
   width: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.linha-nome input {
+.linha-campo input {
   flex: 1 1 12rem;
+}
+
+/* Erro junto do campo (T14). Vazio, sai do fluxo para não abrir espaço, mas continua na página. */
+.erro-campo {
+  align-self: flex-start;
+  color: var(--vermelho-claro);
+  text-align: left;
+}
+
+.erro-campo:empty {
+  position: absolute;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--vermelho-claro);
+}
+
+/* "ou entre numa sala", entre duas linhas. */
+.divisoria {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--texto-suave);
+}
+
+.divisoria::before,
+.divisoria::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--borda);
 }
 
 /* "Baixar o app" (FR-022): secundário, abaixo de "Criar sala". */
@@ -323,7 +354,7 @@ button.carregando:disabled {
   cursor: wait;
 }
 
-/* Ação principal; `destaque` é o "Copiar link" quando a cópia automática falhou. */
+/* Ação principal; `destaque` é o "Copiar código" quando a cópia automática falhou. */
 button.principal,
 button.destaque {
   border-color: transparent;
@@ -473,6 +504,27 @@ main.sala:has(#area-tela[hidden]) .sala-palco {
 .anfitriao,
 .sem-suporte {
   color: var(--texto-suave);
+}
+
+/* Código da sala (T14): é o que se dita e se copia; o link vem abaixo, como segunda opção. */
+.linha-codigo-sala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.linha-codigo-sala p {
+  margin: 0;
+}
+
+.codigo-sala {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  user-select: all;
 }
 
 .linha-link {

@@ -53,10 +53,46 @@ function entrar(registro, id, nome, chave) {
 test("criar devolve id e chave distintos e a sala passa a existir", () => {
   const { registro } = novoRegistro();
   const { id, chave } = registro.criar();
-  assert.match(id, /^[A-Za-z0-9_-]{22}$/);
+  assert.match(id, /^[B-DF-HJKMNP-TV-Z2-9]{6}$/);
   assert.match(chave, /^[A-Za-z0-9_-]{22}$/);
   assert.notEqual(id, chave);
   assert.deepEqual(registro.listar(id), []);
+});
+
+// ---------- Código da sala (T14) ----------
+
+// Devolve os códigos na ordem dada, para repetir um código de propósito.
+const sortearNaOrdem =
+  (...codigos) =>
+  () =>
+    codigos.shift();
+
+test("código de sala viva é sorteado de novo", () => {
+  const { registro } = novoRegistro({
+    gerarCodigo: sortearNaOrdem("K7M4PQ", "K7M4PQ", "K7M4PQ", "BCDFGH"),
+  });
+  assert.equal(registro.criar().id, "K7M4PQ");
+  assert.equal(registro.criar().id, "BCDFGH");
+});
+
+test("código repetido: a chave de anfitrião da sala antiga não vale na nova", () => {
+  const { registro, relogio } = novoRegistro({ gerarCodigo: sortearNaOrdem("K7M4PQ", "K7M4PQ") });
+  const antiga = registro.criar();
+  relogio.disparar(60_000);
+  assert.equal(registro.consultar(antiga.id), null);
+
+  const nova = registro.criar();
+  assert.equal(nova.id, antiga.id);
+  assert.notEqual(nova.chave, antiga.chave);
+  entrar(registro, nova.id, "Ana antiga", antiga.chave);
+  entrar(registro, nova.id, "Bruno", nova.chave);
+  assert.deepEqual(
+    registro.listar(nova.id).map(({ nome, anfitriao }) => [nome, anfitriao]),
+    [
+      ["Ana antiga", false],
+      ["Bruno", true],
+    ],
+  );
 });
 
 test("sala criada sem ninguém expira após 60 s", () => {

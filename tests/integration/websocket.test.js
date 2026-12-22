@@ -144,16 +144,19 @@ test("entrar sem nome devolve nome-invalido e fecha", async () => {
 
 test("sala inexistente devolve erro e fecha a conexão", async () => {
   const cliente = await conectar();
-  cliente.enviar({ tipo: "entrar", idSala: "a".repeat(22), nome: "Ana" });
+  cliente.enviar({ tipo: "entrar", idSala: "BBBBBB", nome: "Ana" });
   assert.deepEqual(await cliente.proxima(), { tipo: "erro", codigo: "sala-inexistente" });
   await cliente.fechada;
 });
 
-test("id em formato inválido é tratado como sala inexistente", async () => {
-  const cliente = await conectar();
-  cliente.enviar({ tipo: "entrar", idSala: "../x", nome: "Ana" });
-  assert.equal((await cliente.proxima()).codigo, "sala-inexistente");
-  await cliente.fechada;
+test("código em formato inválido é tratado como sala inexistente", async () => {
+  // Inclui o código fora da forma canônica e o id de antes da T14.
+  for (const idSala of ["../x", "k7m-4pq", "a".repeat(22), 123456, undefined]) {
+    const cliente = await conectar();
+    cliente.enviar({ tipo: "entrar", idSala, nome: "Ana" });
+    assert.equal((await cliente.proxima()).codigo, "sala-inexistente");
+    await cliente.fechada;
+  }
 });
 
 for (const [descricao, mensagem] of [

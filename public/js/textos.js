@@ -1,8 +1,8 @@
 // Todos os textos visíveis da interface, em pt-BR (ver specs/002-entrar-sala-link/contracts/ui.md e
 // specs/003-conversar-por-voz/contracts/ui.md e specs/004-ativar-webcam/contracts/ui.md e
 // specs/005-compartilhar-tela/contracts/ui.md e specs/006-qualidade-compartilhamento/contracts/ui.md e
-// specs/007-recado-na-tela/contracts/ui.md, specs/009-melhorias-visuais/contracts/ui.md e
-// specs/013-controle-do-espectador/contracts/ui.md).
+// specs/007-recado-na-tela/contracts/ui.md, specs/009-melhorias-visuais/contracts/ui.md,
+// specs/013-controle-do-espectador/contracts/ui.md e specs/014-entrar-por-codigo/contracts/ui.md).
 // O nome do site ("Telão") fica no próprio index.html, no cabeçalho e no título da aba.
 export const TEXTOS = {
   // Página inicial e tela de nome
@@ -14,12 +14,30 @@ export const TEXTOS = {
   erroCriar: "Não foi possível criar a sala. Verifique sua conexão e tente novamente.",
   nomeVazio: "Digite seu nome para continuar.",
   nomeLongo: "O nome pode ter no máximo 30 caracteres.",
+  ouEntre: "ou entre numa sala",
+  codigoDaSala: "Código da sala",
+  exemploCodigo: "Ex.: K7M-4PQ",
+  entrar: "Entrar",
+  entrando: "Entrando…",
+  codigoVazio: "Digite o código da sala ou cole o link.",
+  codigoTamanho: "O código tem 6 letras e números, como K7M-4PQ. Confira o que você digitou.",
+  codigoCaracteres:
+    "O código não usa A, E, I, O, U, L, 0 nem 1, e só tem letras e números. Confira e tente de novo.",
+  linkDeOutroLugar: "Esse link não é de uma sala do Telão. Confira o link ou digite o código.",
+  codigoInexistente:
+    "Não encontramos essa sala. Confira o código ou peça um novo: a sala acaba depois que todos saem.",
+  erroEntrar: "Não foi possível entrar na sala. Verifique sua conexão e tente de novo.",
+  muitasTentativas: "Muitas tentativas erradas. Espere alguns minutos e tente de novo.",
   tituloEntrar: "Entrar na sala",
   entrarNaSala: "Entrar na sala",
 
   // Sala
   tituloSala: "Sua sala",
   voceEAnfitriao: "Você é o anfitrião desta sala",
+  copiarCodigo: "Copiar código",
+  codigoCopiado: "Código copiado!",
+  erroCopiarCodigo:
+    "Não foi possível copiar o código. Selecione o código acima e copie manualmente.",
   rotuloLink: "Link da sala",
   copiarLink: "Copiar link",
   linkCopiado: "Link copiado!",

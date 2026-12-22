@@ -1,5 +1,12 @@
 import { TEXTOS } from "./textos.js";
-import { copiarAoCriar, copiarLink } from "./copiar.js";
+import {
+  formatarCodigo,
+  interpretarEntrada,
+  lerCodigo,
+  motivoDaResposta,
+  soletrarCodigo,
+} from "./codigo-sala.js";
+import { copiarAoCriar, copiarTexto } from "./copiar.js";
 import { NOME_MAXIMO, motivoNomeInvalido, normalizarNome } from "./nome.js";
 import { rotularParticipantes, souAnfitriao } from "./participantes.js";
 import { quadrosDeVideo } from "./quadros.js";
@@ -116,6 +123,18 @@ const CAMERA = {
   },
 };
 
+// Por que não deu para entrar pela página inicial (T14 contracts/ui.md).
+const ERROS_AO_ENTRAR = {
+  vazio: TEXTOS.codigoVazio,
+  tamanho: TEXTOS.codigoTamanho,
+  caracteres: TEXTOS.codigoCaracteres,
+  link: TEXTOS.linkDeOutroLugar,
+  inexistente: TEXTOS.codigoInexistente,
+  cheia: TEXTOS.salaCheiaTexto,
+  muitas: TEXTOS.muitasTentativas,
+  falha: TEXTOS.erroEntrar,
+};
+
 // ---------- Utilidades ----------
 
 function criarElemento(tag, propriedades = {}, filhos = []) {
@@ -168,6 +187,15 @@ function salvarArmazenado(chave, valor) {
   }
 }
 
+// A sala acabou, e o código dela pode voltar a ser sorteado: a chave antiga só confundiria (T14).
+function esquecerSala(idSala) {
+  try {
+    localStorage.removeItem(chaveDaSala(idSala));
+  } catch {
+    // Ver comentário em lerArmazenado.
+  }
+}
+
 function chaveDaSala(idSala) {
   return `sala:${idSala}`;
 }
@@ -192,7 +220,36 @@ function mostrarNaSala(...elementos) {
   reiniciarAnimacao(telaSala);
 }
 
-// ---------- Campo de nome (página inicial e tela de nome) ----------
+// ---------- Campos da página inicial e da tela de nome ----------
+
+// Mensagem de erro logo abaixo do campo (T14 contracts/ui.md "Mensagens junto do campo"). O elemento
+// fica sempre na página, vazio, para o leitor de tela anunciar quando o texto chega.
+function criarErroDoCampo(campo) {
+  const elemento = criarElemento("p", { id: `erro-${campo.id}`, className: "erro-campo" });
+  elemento.setAttribute("role", "alert");
+  campo.setAttribute("aria-describedby", elemento.id);
+  function limpar() {
+    elemento.textContent = "";
+    campo.removeAttribute("aria-invalid");
+  }
+  campo.addEventListener("input", limpar);
+  return {
+    elemento,
+    limpar,
+    mostrar(texto) {
+      elemento.textContent = texto;
+      campo.setAttribute("aria-invalid", "true");
+      campo.focus();
+    },
+  };
+}
+
+// Segurar o Enter não repete a ação.
+function aoApertarEnter(campo, acao) {
+  campo.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" && !evento.repeat) acao();
+  });
+}
 
 function criarCampoNome(aoConfirmar) {
   const campo = criarElemento("input", {
@@ -201,19 +258,17 @@ function criarCampoNome(aoConfirmar) {
     autocomplete: "nickname",
     value: lerArmazenado(CHAVE_NOME) ?? "",
   });
-  campo.addEventListener("keydown", (evento) => {
-    if (evento.key === "Enter") aoConfirmar();
-  });
+  aoApertarEnter(campo, aoConfirmar);
   const rotulo = criarElemento("label", { htmlFor: "campo-nome", textContent: TEXTOS.seuNome });
-  return { campo, rotulo };
+  return { campo, rotulo, erro: criarErroDoCampo(campo) };
 }
 
 // Valida o campo; se o nome for inválido, avisa e devolve null. Se for válido, lembra o nome.
-function lerNomeDoCampo(campo) {
+function lerNomeDoCampo({ campo, erro }) {
+  erro.limpar();
   const motivo = motivoNomeInvalido(campo.value);
   if (motivo !== null) {
-    mostrarMensagem(motivo === "longo" ? TEXTOS.nomeLongo : TEXTOS.nomeVazio);
-    campo.focus();
+    erro.mostrar(motivo === "longo" ? TEXTOS.nomeLongo : TEXTOS.nomeVazio);
     return null;
   }
   const nome = normalizarNome(campo.value);
@@ -221,14 +276,42 @@ function lerNomeDoCampo(campo) {
   return nome;
 }
 
+// Aceita o código ou o link inteiro, por isso sem limite de tamanho (T14). O teclado do celular não
+// pode corrigir nem sugerir palavras.
+function criarCampoCodigo(aoConfirmar) {
+  const campo = criarElemento("input", {
+    id: "campo-codigo",
+    type: "text",
+    placeholder: TEXTOS.exemploCodigo,
+    autocomplete: "off",
+    spellcheck: false,
+    enterKeyHint: "go",
+  });
+  campo.setAttribute("autocapitalize", "characters");
+  campo.setAttribute("autocorrect", "off");
+  aoApertarEnter(campo, aoConfirmar);
+  const rotulo = criarElemento("label", {
+    htmlFor: "campo-codigo",
+    textContent: TEXTOS.codigoDaSala,
+  });
+  return { campo, rotulo, erro: criarErroDoCampo(campo) };
+}
+
 // ---------- Roteamento ----------
 
 function renderizar() {
   encerrarConexao();
   limparMensagem();
+  usarEnderecoCanonico();
   const idSala = idDaSalaNoCaminho();
   if (idSala) abrirSala(idSala);
   else mostrarTelaInicio();
+}
+
+// "/sala/k7m-4pq", digitado à mão, é a mesma sala de "/sala/K7M4PQ" (T14).
+function usarEnderecoCanonico() {
+  const codigo = lerCodigo(idDaSalaNoCaminho());
+  if (codigo !== null) history.replaceState(null, "", `/sala/${codigo}`);
 }
 
 function abrirSala(idSala) {
@@ -240,23 +323,14 @@ function abrirSala(idSala) {
 
 // Antes de pedir o nome, confere se a sala existe (contracts/http.md).
 async function verificarSala(idSala) {
-  let resposta;
-  try {
-    resposta = await fetch(`/api/salas/${encodeURIComponent(idSala)}`);
-  } catch {
-    resposta = null;
-  }
+  const motivo = motivoDaResposta(await consultarSala(idSala));
   if (idDaSalaNoCaminho() !== idSala) return; // a pessoa já navegou para outra tela
 
-  if (resposta?.status === 404) {
-    mostrarSalaInexistente();
-  } else if (resposta?.ok) {
-    const { cheia } = await resposta.json();
-    if (cheia) mostrarSalaCheia(idSala);
-    else mostrarTelaNome(idSala);
-  } else {
-    mostrarErroComNovaTentativa(TEXTOS.erroVerificarSala, () => verificarSala(idSala));
-  }
+  if (motivo === null) mostrarTelaNome(idSala);
+  else if (motivo === "inexistente") mostrarSalaInexistente(idSala);
+  else if (motivo === "cheia") mostrarSalaCheia(idSala);
+  else if (motivo === "muitas") mostrarMuitasTentativas(idSala);
+  else mostrarErroComNovaTentativa(TEXTOS.erroVerificarSala, () => verificarSala(idSala));
 }
 
 // ---------- Página inicial ----------
@@ -282,60 +356,129 @@ function mostrarTelaInicio() {
   telaSala.hidden = true;
   telaSala.replaceChildren();
 
-  const botao = criarBotaoComTexto(TEXTOS.criarSala, "seta-direita", {
+  const botaoCriar = criarBotaoComTexto(TEXTOS.criarSala, "seta-direita", {
     classe: "principal",
     iconeDepois: true,
   });
-  const { campo, rotulo } = criarCampoNome(() => botao.click());
-  botao.addEventListener("click", () => criarSala(botao, campo));
+  const botaoEntrar = criarBotaoComTexto(TEXTOS.entrar, "seta-direita", { iconeDepois: true });
+  // Quem já pôs um código quer entrar, mesmo apertando Enter no nome (T14 FR-008).
+  const nome = criarCampoNome(() =>
+    (codigo.campo.value.trim() === "" ? botaoCriar : botaoEntrar).click(),
+  );
+  const codigo = criarCampoCodigo(() => botaoEntrar.click());
+
+  // Uma ação por vez: com os dois botões desabilitados, nem clique nem Enter repetem.
+  function marcarOcupado(botao, ocupado, texto) {
+    botaoCriar.disabled = ocupado;
+    botaoEntrar.disabled = ocupado;
+    trocarTextoBotao(botao, texto);
+    marcarCarregando(botao, ocupado);
+  }
+  const inicio = {
+    nome,
+    codigo,
+    marcarCriando: (ocupado) =>
+      marcarOcupado(botaoCriar, ocupado, ocupado ? TEXTOS.criandoSala : TEXTOS.criarSala),
+    marcarEntrando: (ocupado) =>
+      marcarOcupado(botaoEntrar, ocupado, ocupado ? TEXTOS.entrando : TEXTOS.entrar),
+    // A pessoa pode ter usado "voltar" ou "avançar" enquanto o servidor respondia. O endereço muda na
+    // hora; esta tela só sai da página quando a próxima aparece.
+    aindaAberta: () => nome.campo.isConnected && idDaSalaNoCaminho() === null,
+  };
+  botaoCriar.addEventListener("click", () => criarSala(inicio));
+  botaoEntrar.addEventListener("click", () => entrarPorCodigo(inicio));
 
   const frase = criarElemento("p", {
     className: "frase-apresentacao",
     textContent: TEXTOS.fraseApresentacao,
   });
-  const linha = criarElemento("div", { className: "linha-nome" }, [campo, botao]);
-  telaInicio.replaceChildren(frase, rotulo, linha);
+  telaInicio.replaceChildren(
+    frase,
+    nome.rotulo,
+    criarElemento("div", { className: "linha-campo" }, [nome.campo, botaoCriar]),
+    nome.erro.elemento,
+    criarElemento("p", { className: "divisoria", textContent: TEXTOS.ouEntre }),
+    codigo.rotulo,
+    criarElemento("div", { className: "linha-campo" }, [codigo.campo, botaoEntrar]),
+    codigo.erro.elemento,
+  );
   if (mostrarBaixarApp()) telaInicio.append(criarLinkBaixarApp());
   telaInicio.hidden = false;
   reiniciarAnimacao(telaInicio);
 }
 
-function criarSala(botao, campo) {
-  if (botao.disabled) return;
+// Entra direto, sem a tela de nome (T14 research §6). A sala é consultada antes: em qualquer erro a
+// pessoa continua na página inicial, com o que digitou.
+async function entrarPorCodigo(inicio) {
+  const { campo, erro } = inicio.codigo;
+  erro.limpar();
+  const nome = lerNomeDoCampo(inicio.nome);
+  if (nome === null) return;
+  const entrada = interpretarEntrada(campo.value, location.origin);
+  if (entrada.erro) {
+    erro.mostrar(ERROS_AO_ENTRAR[entrada.erro]);
+    return;
+  }
+
+  inicio.marcarEntrando(true);
+  limparMensagem();
+  const motivo = motivoDaResposta(await consultarSala(entrada.codigo));
+  if (!inicio.aindaAberta()) return;
+  if (motivo === null) {
+    history.pushState(null, "", `/sala/${entrada.codigo}`);
+    mostrarTelaSala(entrada.codigo, nome);
+    return;
+  }
+  inicio.marcarEntrando(false);
+  if (motivo === "inexistente") esquecerSala(entrada.codigo);
+  erro.mostrar(ERROS_AO_ENTRAR[motivo]);
+}
+
+// Devolve { status, cheia }; status 0 se não houve resposta que dê para ler.
+async function consultarSala(idSala) {
+  try {
+    const resposta = await fetch(`/api/salas/${encodeURIComponent(idSala)}`);
+    const { cheia } = resposta.ok ? await resposta.json() : {};
+    return { status: resposta.status, cheia };
+  } catch {
+    return { status: 0 };
+  }
+}
+
+function criarSala(inicio) {
   // Validação síncrona: a cópia automática precisa começar ainda dentro do gesto do clique.
-  const nome = lerNomeDoCampo(campo);
+  inicio.codigo.erro.limpar();
+  const nome = lerNomeDoCampo(inicio.nome);
   if (nome === null) return;
 
   // Desabilitar já no clique impede que cliques repetidos criem várias salas.
-  botao.disabled = true;
-  trocarTextoBotao(botao, TEXTOS.criandoSala);
-  marcarCarregando(botao, true);
+  inicio.marcarCriando(true);
   limparMensagem();
 
   const promessaSala = fetch("/api/salas", { method: "POST" }).then((resposta) => {
     if (resposta.status !== 201) throw new Error(`Status inesperado: ${resposta.status}`);
     return resposta.json();
   });
-  const promessaLink = promessaSala.then((sala) => sala.link);
-  promessaLink.catch(() => {}); // a falha é tratada abaixo, em promessaSala
+  const promessaCodigo = promessaSala.then((sala) => formatarCodigo(sala.id));
+  promessaCodigo.catch(() => {}); // a falha é tratada abaixo, em promessaSala
 
   // Precisa ser chamada ainda dentro do gesto do clique (ver copiar.js).
-  const promessaCopia = copiarAoCriar(promessaLink);
+  const promessaCopia = copiarAoCriar(promessaCodigo);
 
   promessaSala.then(
     (sala) => {
+      if (!inicio.aindaAberta()) return;
       salvarArmazenado(chaveDaSala(sala.id), sala.chave);
       history.pushState(null, "", `/sala/${sala.id}`);
       const tela = mostrarTelaSala(sala.id, nome);
       promessaCopia.then((copiou) => {
-        if (copiou) mostrarMensagem(TEXTOS.linkCopiado, { temporaria: true });
+        if (copiou) mostrarMensagem(TEXTOS.codigoCopiado, { temporaria: true });
         else tela.destacarBotaoCopiar();
       });
     },
     () => {
-      botao.disabled = false;
-      trocarTextoBotao(botao, TEXTOS.criarSala);
-      marcarCarregando(botao, false);
+      if (!inicio.aindaAberta()) return;
+      inicio.marcarCriando(false);
       mostrarMensagem(TEXTOS.erroCriar);
     },
   );
@@ -348,18 +491,18 @@ function mostrarTelaNome(idSala) {
     classe: "principal",
     iconeDepois: true,
   });
-  const { campo, rotulo } = criarCampoNome(() => botao.click());
+  const campoNome = criarCampoNome(() => botao.click());
   botao.addEventListener("click", () => {
-    const nome = lerNomeDoCampo(campo);
+    const nome = lerNomeDoCampo(campoNome);
     if (nome === null) return;
     limparMensagem();
     mostrarTelaSala(idSala, nome);
   });
 
   const titulo = criarElemento("h1", { textContent: TEXTOS.tituloEntrar });
-  const linha = criarElemento("div", { className: "linha-nome" }, [campo, botao]);
-  mostrarNaSala(titulo, rotulo, linha);
-  campo.focus();
+  const linha = criarElemento("div", { className: "linha-campo" }, [campoNome.campo, botao]);
+  mostrarNaSala(titulo, campoNome.rotulo, linha, campoNome.erro.elemento);
+  campoNome.campo.focus();
 }
 
 // ---------- Tela da sala ----------
@@ -374,13 +517,14 @@ function mostrarTelaSala(idSala, nome) {
     textContent: TEXTOS.voceEAnfitriao,
     hidden: true,
   });
+  const { linha: linhaCodigo, botao: botaoCopiarCodigo } = criarLinhaCodigo(idSala);
   const campoLink = criarElemento("input", { value: link, readOnly: true });
   campoLink.setAttribute("aria-label", TEXTOS.rotuloLink);
   campoLink.addEventListener("focus", () => campoLink.select());
 
   const botaoCopiar = criarBotaoComTexto(TEXTOS.copiarLink, "copiar");
   botaoCopiar.addEventListener("click", async () => {
-    if (await copiarLink(link)) {
+    if (await copiarTexto(link)) {
       mostrarMensagem(TEXTOS.linkCopiado, { temporaria: true });
     } else {
       mostrarMensagem(TEXTOS.erroCopiar);
@@ -652,6 +796,7 @@ function mostrarTelaSala(idSala, nome) {
   const topo = criarElemento("div", { className: "sala-topo" }, [
     titulo,
     avisoAnfitriao,
+    linhaCodigo,
     linhaLink,
     avisoSemSuporte,
   ]);
@@ -783,8 +928,34 @@ function mostrarTelaSala(idSala, nome) {
   });
 
   return {
-    destacarBotaoCopiar: () => botaoCopiar.classList.add("destaque"),
+    destacarBotaoCopiar: () => botaoCopiarCodigo.classList.add("destaque"),
   };
+}
+
+// Código da sala em destaque, com "Copiar código" (T14 contracts/ui.md "Sala: topo"). O leitor de
+// tela ouve o código letra por letra.
+function criarLinhaCodigo(idSala) {
+  const codigo = formatarCodigo(idSala);
+  const visivel = criarElemento("span", { className: "codigo-sala", textContent: codigo });
+  visivel.setAttribute("aria-hidden", "true");
+  const falado = criarElemento("span", {
+    className: "so-leitor-de-tela",
+    textContent: `${TEXTOS.codigoDaSala}: ${soletrarCodigo(idSala)}`,
+  });
+  const botao = criarBotaoComTexto(TEXTOS.copiarCodigo, "copiar");
+  botao.addEventListener("click", async () => {
+    if (await copiarTexto(codigo)) {
+      mostrarMensagem(TEXTOS.codigoCopiado, { temporaria: true });
+    } else {
+      mostrarMensagem(TEXTOS.erroCopiarCodigo);
+      getSelection().selectAllChildren(visivel);
+    }
+  });
+  const linha = criarElemento("div", { className: "linha-codigo-sala" }, [
+    criarElemento("p", {}, [visivel, falado]),
+    botao,
+  ]);
+  return { linha, botao };
 }
 
 // Escolha da qualidade do compartilhamento (T06). Começa na última qualidade usada neste
@@ -908,7 +1079,8 @@ function criarMarca(icone, classe) {
 
 // ---------- Telas de erro ----------
 
-function mostrarSalaInexistente() {
+function mostrarSalaInexistente(idSala) {
+  esquecerSala(idSala);
   const aviso = criarElemento("p", { textContent: TEXTOS.salaInexistente });
   const botao = criarBotaoComTexto(TEXTOS.criarNovaSala, "recarregar", { classe: "principal" });
   botao.addEventListener("click", () => irPara("/"));
@@ -924,6 +1096,11 @@ function mostrarSalaCheia(idSala) {
     abrirSala(idSala);
   });
   mostrarNaSala(titulo, texto, botao);
+}
+
+// Muitas salas inexistentes procuradas deste endereço de internet (T14).
+function mostrarMuitasTentativas(idSala) {
+  mostrarErroComNovaTentativa(TEXTOS.muitasTentativas, () => abrirSala(idSala));
 }
 
 function mostrarErroComNovaTentativa(texto, tentarDeNovo) {
@@ -989,9 +1166,11 @@ function conectar(idSala, nome, { aoReceberLista, aoReceberMidia, aoReceberRecad
 
 function tratarErro(idSala, codigo) {
   if (codigo === "sala-inexistente") {
-    mostrarSalaInexistente();
+    mostrarSalaInexistente(idSala);
   } else if (codigo === "sala-cheia") {
     mostrarSalaCheia(idSala);
+  } else if (codigo === "muitas-tentativas") {
+    mostrarMuitasTentativas(idSala);
   } else if (codigo === "nome-invalido") {
     mostrarTelaNome(idSala);
     mostrarMensagem(TEXTOS.nomeVazio);
