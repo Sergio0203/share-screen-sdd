@@ -1,22 +1,3 @@
-<!--
-Sync Impact Report
-==================
-Version change: (template, sem versão) → 1.0.0
-Princípios definidos (primeira ratificação):
-  - [PRINCIPLE_1_NAME] → I. Simplicidade Primeiro
-  - [PRINCIPLE_2_NAME] → II. Código Legível
-  - [PRINCIPLE_3_NAME] → III. Testes para a Lógica Principal
-  - [PRINCIPLE_4_NAME] → IV. Mensagens de Erro Claras em pt-BR
-  - [PRINCIPLE_5_NAME] → V. Interface em pt-BR
-Seções adicionadas:
-  - Restrições do Projeto (SECTION_2)
-  - Fluxo de Desenvolvimento (SECTION_3)
-  - Governança (preenchida)
-Seções removidas: nenhuma
-Templates dependentes: não modificados por este comando (leem a constituição em tempo de execução).
-TODOs pendentes: nenhum.
--->
-
 # Share Screen Constitution
 
 ## Core Principles
@@ -56,10 +37,13 @@ A lógica principal da aplicação MUST ter testes automatizados.
   gerenciamento de conexões, controle de participantes e tratamento de erros dessas operações.
 - Todo critério de aceite ligado à lógica principal MUST ser coberto por ao menos um teste.
 - Todos os testes MUST passar antes de uma mudança ser integrada à branch principal.
+- Os testes e a verificação de formatação MUST rodar no GitHub Actions antes de gerar a imagem do
+  site ou um instalador do app; se algum falhar, nada MAY ser gerado nem publicado.
 - Código puramente de apresentação (estilos, layout) MAY dispensar testes automatizados.
 
 **Racional**: concentrar testes onde as falhas mais prejudicam o uso mantém a confiança sem
-sacrificar a simplicidade.
+sacrificar a simplicidade. Uma regra que só depende de alguém lembrar acaba falhando; por isso é o
+GitHub que barra a publicação.
 
 ### IV. Mensagens de Erro Claras em pt-BR
 
@@ -87,10 +71,38 @@ Todo texto visível na interface MUST estar em português do Brasil.
 
 **Racional**: o público-alvo fala português; uma interface consistente no idioma reduz atrito.
 
+### VI. Suposições Comprovadas
+
+Uma afirmação sobre o comportamento de biblioteca, navegador ou sistema operacional que sustenta uma
+decisão MUST ter prova ou ser marcada como "não confirmado".
+
+- A prova MUST ser citada no `research.md`: documentação ou código da versão usada no projeto,
+  ou o resultado de um teste feito.
+- Para cada afirmação "não confirmado", o `tasks.md` MUST ter uma tarefa para testá-la.
+- Comentários no código MUST NOT apresentar como fato algo ainda não confirmado.
+
+**Racional**: uma suposição escrita como fato passa despercebida nas revisões e só aparece como
+defeito para quem usa.
+
+### VII. Todo Estado Tem Fim
+
+Tudo o que o aplicativo liga MUST ter um fim definido, e todo aviso de erro MUST sumir quando a causa
+passar.
+
+- A especificação ou o plano MUST dizer como termina cada captura, conexão, aviso e temporizador que
+  a funcionalidade cria.
+- Ao parar, sair da sala ou cancelar, inclusive antes de o início terminar, nenhuma captura MAY
+  continuar ligada.
+- Quando a funcionalidade depende de conexão ou captura, os testes MUST cobrir a queda, a volta e o
+  cancelamento no meio do início.
+
+**Racional**: microfone, tela e som são sensíveis; algo que fica ligado, ou um erro que não some, faz
+as pessoas perderem a confiança no aplicativo.
+
 ## Restrições do Projeto
 
-- O produto é uma aplicação web acessada pelo navegador; o usuário MUST NOT precisar instalar
-  software adicional para compartilhar ou assistir a uma tela.
+- O navegador MUST bastar para criar uma sala, entrar, compartilhar e assistir a uma tela. O app
+  desktop é opcional: ele MAY oferecer recursos extras, mas MUST NOT ser exigido para esses usos.
 - O escopo é o compartilhamento de tela entre amigos (grupos pequenos); requisitos de escala
   corporativa MUST NOT ser assumidos sem especificação explícita.
 - Escolhas de tecnologia MUST ser registradas e justificadas no plano de cada funcionalidade,
@@ -104,8 +116,20 @@ Todo texto visível na interface MUST estar em português do Brasil.
   Princípio I (simplicidade) e o Princípio III (testes).
 - O plano de cada funcionalidade MUST conter uma verificação explícita de conformidade com esta
   constituição antes da implementação.
-- Revisões de código MUST verificar: simplicidade, legibilidade, testes da lógica principal e
-  textos/mensagens em pt-BR.
+- Revisões de código MUST verificar: simplicidade, legibilidade, testes da lógica principal,
+  textos/mensagens em pt-BR, suposições comprovadas e o fim de cada estado criado.
+
+## Publicação
+
+- O que depende de aparelho, sistema operacional ou servidor real MUST ser testado neles antes do
+  lançamento ou aparecer como "não testado" nas notas da versão (na descrição do pull request, quando
+  a mudança for só do site).
+- Atualizar o site encerra todas as salas abertas. Cada atualização MUST ter o ok do responsável pelo
+  projeto, e quem publica MUST conferir antes se há alguém em sala. Se houver, MUST contar isso a ele
+  e só continuar se ele confirmar.
+
+**Racional**: os testes automatizados não alcançam aparelhos reais, e uma atualização na hora errada
+derruba a conversa de quem está usando.
 
 ## Governance
 
@@ -119,4 +143,4 @@ Todo texto visível na interface MUST estar em português do Brasil.
 - A conformidade MUST ser verificada no plano de cada funcionalidade e em cada revisão de código;
   qualquer violação MUST ser justificada explicitamente ou corrigida.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-11-16
+**Version**: 1.1.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-12-21
