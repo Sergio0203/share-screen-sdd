@@ -89,7 +89,7 @@ Marque cada item em Windows (W), Linux X11 (X) e Linux Wayland (L).
 6. L: na primeira vez, o aviso único do Wayland (escolha da tela e som) → "Entendi" → seletor do
    próprio sistema; escolher → compartilha só a imagem; da segunda vez, sem aviso. Cancelar o
    seletor do sistema → nada, sem erro. Anotar se o seletor do sistema oferece janelas além de
-   telas (o app pede só `screen`, research §5) e se abre uma vez só.
+   telas (o app pede os dois, research §5) e se abre uma vez só.
 
 ### US3 · Atalho (W, X, L)
 

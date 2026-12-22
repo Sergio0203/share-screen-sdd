@@ -19,16 +19,27 @@ export function respostaDaCaptura({ plataforma, somPermitido, escolha }) {
   };
 }
 
-// No Wayland um app não lista as janelas dos outros: a escolha é do seletor do sistema.
-export function usarSeletorDoSistema({ plataforma, tipoSessao }) {
-  return plataforma === "linux" && tipoSessao === "wayland";
+// No Wayland um app não lista as janelas dos outros: a escolha é do seletor do sistema (portal). As
+// duas variáveis são as que o Chromium confere para usar o portal; sem uma delas, ele captura pelo
+// X11 e não pergunta nada à pessoa (T15 research §3).
+export function usarSeletorDoSistema({ plataforma, ambiente }) {
+  return (
+    plataforma === "linux" &&
+    String(ambiente.XDG_SESSION_TYPE).startsWith("wayland") &&
+    ambiente.WAYLAND_DISPLAY !== undefined
+  );
 }
 
-// O que fazer com o que o seletor do sistema devolveu. Pelo portal (PipeWire) vem uma fonte só, a
-// escolhida. Mais de uma quer dizer que o app roda no XWayland e recebeu as telas do X11 sem
-// perguntar: aí quem escolhe é o seletor do Telão, nunca "a primeira".
+// O Chromium termina em ":s" o id de uma fonte escolhida no portal (T15 research §3).
+const escolhidaNoPortal = ({ id }) => id.endsWith(":s");
+
+// O que fazer com o que o seletor do sistema devolveu: só vale a fonte que a pessoa escolheu nele.
+// Qualquer outra lista veio sem perguntar, mesmo com uma tela só, e aí quem escolhe é o seletor do
+// Telão.
 export function respostaDoSeletorDoSistema(fontes) {
   if (fontes.length === 0) return { usar: "cancelar" };
-  if (fontes.length === 1) return { usar: "fonte", fonte: fontes[0] };
+  if (fontes.length === 1 && escolhidaNoPortal(fontes[0])) {
+    return { usar: "fonte", fonte: fontes[0] };
+  }
   return { usar: "seletorDoTelao" };
 }

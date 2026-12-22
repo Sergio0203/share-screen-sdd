@@ -12,16 +12,16 @@
 
 ## US2 - Som do Windows (research §2)
 
-- [ ] T004 [P] [US2] Testes em `tests/unit/desktop/controle-som.test.js`: queda, `stop()` que lança, aviso único, sem temporizador sobrando, parar durante o início, parar e iniciar de novo
-- [ ] T005 [US2] Criar `desktop/src/logica/controle-som.js` e usá-lo em `desktop/src/som-windows.js`
-- [ ] T006 [P] [US2] Testes em `tests/unit/som-desktop.test.js`: parar durante `somDaTela` e `addModule`, e reiniciar em cada caso
-- [ ] T007 [US2] Uma sessão por início em `public/js/som-desktop.js`
+- [X] T004 [P] [US2] Testes em `tests/unit/desktop/controle-som.test.js`: queda, `stop()` que lança, aviso único, sem temporizador sobrando, parar durante o início, parar e iniciar de novo
+- [X] T005 [US2] Criar `desktop/src/logica/controle-som.js` e usá-lo em `desktop/src/som-windows.js`
+- [X] T006 [P] [US2] Testes em `tests/unit/som-desktop.test.js`: parar durante `somDaTela` e `addModule`, e reiniciar em cada caso
+- [X] T007 [US2] Uma sessão por início em `public/js/som-desktop.js`
 
 ## US3 - Linux (research §3)
 
-- [ ] T008 [US3] Testes em `tests/unit/desktop/captura.test.js`: ambiente e id da fonte, com um e vários monitores
-- [ ] T009 [US3] Ajustar `desktop/src/logica/captura.js` e `desktop/src/captura.js` (tipos e comentários)
-- [ ] T010 [US3] Corrigir `specs/011-app-desktop/research.md` §5 e o roteiro manual da T11 (seção 4)
+- [X] T008 [US3] Testes em `tests/unit/desktop/captura.test.js`: ambiente e id da fonte, com um e vários monitores
+- [X] T009 [US3] Ajustar `desktop/src/logica/captura.js` e `desktop/src/captura.js` (tipos e comentários)
+- [X] T010 [US3] Corrigir `specs/011-app-desktop/research.md` §5 e o roteiro manual da T11 (seção 4)
 
 ## US4 - Recado no limite (research §4)
 

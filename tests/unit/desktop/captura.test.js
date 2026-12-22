@@ -84,24 +84,45 @@ test("com som só no Windows, quando permitido e marcado", () => {
   );
 });
 
-test("o seletor do sistema é usado só no Linux com Wayland", () => {
-  assert.equal(usarSeletorDoSistema({ plataforma: "linux", tipoSessao: "wayland" }), true);
-  assert.equal(usarSeletorDoSistema({ plataforma: "linux", tipoSessao: "x11" }), false);
-  assert.equal(usarSeletorDoSistema({ plataforma: "linux", tipoSessao: undefined }), false);
-  assert.equal(usarSeletorDoSistema({ plataforma: "win32", tipoSessao: "wayland" }), false);
+// ---------- Linux: portal do Wayland ou X11 (T15 research §3) ----------
+
+const usarSistema = (ambiente, plataforma = "linux") =>
+  usarSeletorDoSistema({ plataforma, ambiente });
+
+test("o seletor do sistema é usado só onde o Chromium usa o portal do Wayland", () => {
+  const wayland = { XDG_SESSION_TYPE: "wayland", WAYLAND_DISPLAY: "wayland-0" };
+  assert.equal(usarSistema(wayland), true);
+  // No XWayland também há DISPLAY, e o portal continua valendo.
+  assert.equal(usarSistema({ ...wayland, DISPLAY: ":0" }), true);
+  assert.equal(usarSistema(wayland, "win32"), false);
+  assert.equal(usarSistema({ XDG_SESSION_TYPE: "x11", DISPLAY: ":0" }), false);
+  assert.equal(usarSistema({}), false);
 });
 
-test("o seletor do sistema compartilha a fonte única que o portal devolveu", () => {
-  const tela = { id: "screen:1:0" };
-  assert.deepEqual(respostaDoSeletorDoSistema([tela]), { usar: "fonte", fonte: tela });
+test("sessão Wayland sem WAYLAND_DISPLAY captura pelo X11: a escolha é no seletor do Telão", () => {
+  assert.equal(usarSistema({ XDG_SESSION_TYPE: "wayland", DISPLAY: ":0" }), false);
+});
+
+test("a fonte que o portal devolveu é compartilhada, seja tela ou janela", () => {
+  // Pedindo telas e janelas, o Electron devolve as duas como "window"; o ":s" é a marca do portal.
+  for (const id of ["window:1:0:s", "screen:1:0:s"]) {
+    assert.deepEqual(respostaDoSeletorDoSistema([{ id }]), { usar: "fonte", fonte: { id } });
+  }
 });
 
 test("seletor do sistema sem fonte não compartilha nada", () => {
   assert.deepEqual(respostaDoSeletorDoSistema([]), { usar: "cancelar" });
 });
 
-test("várias fontes sem o portal (XWayland) abrem o seletor do Telão", () => {
-  assert.deepEqual(respostaDoSeletorDoSistema([{ id: "screen:0:0" }, { id: "screen:1:0" }]), {
-    usar: "seletorDoTelao",
-  });
+test("fonte que ninguém escolheu abre o seletor do Telão, mesmo com um monitor só", () => {
+  const casos = [
+    ["screen:65:0"],
+    ["window:44040195:0"],
+    ["screen:65:0", "screen:66:0"],
+    ["screen:65:0", "window:44040195:0"],
+  ];
+  for (const ids of casos) {
+    const fontes = ids.map((id) => ({ id }));
+    assert.deepEqual(respostaDoSeletorDoSistema(fontes), { usar: "seletorDoTelao" }, String(ids));
+  }
 });
