@@ -167,7 +167,7 @@ export function criarAreaTela({
 
   // `estado`: resultado de escolherDestaque + se a própria pessoa está compartilhando e, nesse caso,
   // o texto da qualidade ativa (T06).
-  // `telaDe(id)` devolve o <video> recebido; `idsComFalha`: pessoas cuja conexão falhou;
+  // `telaDe(id)` devolve o <video> recebido; `idsComFalha`: pessoas cuja tela não chegou;
   // `som`: { volume, mudo, ajustavel } da transmissão em destaque.
   function atualizar({ destaque: item, miniaturas: outros, compartilhando, qualidade }, opcoes) {
     // O destaque mudou ou acabou: sair da tela cheia em vez de mostrar outra tela nela (FR-008).
@@ -454,7 +454,9 @@ export function criarAreaTela({
     entrada.focus();
   }
 
-  // O limite de 100 vale antes de o texto entrar: o 101º caractere nem aparece (research §6).
+  // O limite de 100 vale antes de o texto entrar: o 101º caractere nem aparece (research §6). A tecla
+  // barrada também conta como escrever: sem o `input` dela, reenviar o mesmo texto é o que recomeça os
+  // 8 s no servidor (T08 "Limite de 100 caracteres"; T15 research §4).
   function bloquearAcimaDoLimite(evento) {
     // Composição (acentos, IME) nem sempre pode ser cancelada: o corte no `input` cuida dela.
     if (evento.isComposing) return;
@@ -468,15 +470,17 @@ export function criarAreaTela({
     if (INSERCOES_COLADAS.has(evento.inputType)) {
       evento.preventDefault();
       const colado = evento.dataTransfer?.getData("text/plain") ?? evento.data ?? "";
+      if (colado === "") return;
       const parte = caberNoLimite(entrada.value, inicio, fim, colado);
-      if (parte === "") return;
-      entrada.setRangeText(parte, inicio, fim, "end");
+      if (parte !== "") entrada.setRangeText(parte, inicio, fim, "end");
       aoMudarTexto();
       return;
     }
     if (!INSERCOES_DIGITADAS.has(evento.inputType)) return;
     const depois = textoDepoisDaInsercao(entrada.value, inicio, fim, evento.data ?? "");
-    if (contarCaracteres(normalizarTextoRecado(depois)) > RECADO_MAXIMO) evento.preventDefault();
+    if (contarCaracteres(normalizarTextoRecado(depois)) <= RECADO_MAXIMO) return;
+    evento.preventDefault();
+    aoMudarTexto();
   }
 
   function aoMudarTexto() {

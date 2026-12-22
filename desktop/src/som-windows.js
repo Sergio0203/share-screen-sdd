@@ -3,6 +3,7 @@
 // GetWindowThreadProcessId (koffi). O PCM vai para a página, que o publica como o som da tela
 // (public/js/som-desktop.js). Só é carregado no Windows.
 import { app, ipcMain, Notification } from "electron";
+import { criarControleDoSom } from "./logica/controle-som.js";
 import { alvoDoSom, criarSomPendente, hwndDaFonte } from "./logica/som-windows.js";
 import { TEXTOS } from "./textos.js";
 
@@ -40,53 +41,41 @@ function avisarSemSom(erro) {
 export function configurarSomWindows(janelaPrincipal) {
   // Alvo escolhido no seletor, à espera de a página pedir o som (telao:som-iniciar).
   const pendente = criarSomPendente();
-  let captura = null;
+  const controle = criarControleDoSom({
+    async criarCaptura() {
+      const { LoopbackCapture } = await carregarNativos();
+      return new LoopbackCapture();
+    },
+    enviar(pcm) {
+      if (!janelaPrincipal.isDestroyed()) janelaPrincipal.webContents.send("telao:som-pcm", pcm);
+    },
+    avisarQueda: avisarSemSom,
+  });
 
   function parar() {
     pendente.descartar();
-    if (!captura) return;
-    try {
-      captura.stop();
-    } catch (erro) {
-      console.error("Erro ao parar a captura do som:", erro);
-    }
-    captura = null;
+    return controle.parar();
   }
 
   const daJanela = (evento) => evento.senderFrame === janelaPrincipal.webContents.mainFrame;
 
-  function enviar(pcm) {
-    if (!janelaPrincipal.isDestroyed()) janelaPrincipal.webContents.send("telao:som-pcm", pcm);
-  }
-
-  ipcMain.handle("telao:som-iniciar", async (evento) => {
-    if (!daJanela(evento)) return false;
-    const alvo = pendente.retirar();
-    if (!alvo) return false;
-    try {
-      const { LoopbackCapture } = await carregarNativos();
-      captura = new LoopbackCapture();
-      if (alvo.modo === "incluir") captura.start(alvo.pid, enviar);
-      else captura.startSystemAudio(enviar, alvo.pid);
-      return true;
-    } catch (erro) {
-      captura = null;
-      avisarSemSom(erro);
-      return false;
-    }
-  });
+  ipcMain.handle("telao:som-iniciar", (evento) =>
+    daJanela(evento) ? controle.iniciar(pendente.retirar()) : false,
+  );
   ipcMain.on("telao:som-parar", (evento) => {
     if (daJanela(evento)) parar();
   });
-  // A página não conseguiu montar a faixa de som: para a captura e avisa (FR-007a).
+  // A página não conseguiu montar a faixa de som: para a captura e avisa (FR-007a). Se a captura já
+  // tinha caído, a pessoa já foi avisada.
   ipcMain.on("telao:som-falhou", (evento) => {
-    if (!daJanela(evento)) return;
-    parar();
-    avisarSemSom(new Error("A página não montou a faixa de som"));
+    if (daJanela(evento) && parar()) {
+      avisarSemSom(new Error("A página não montou a faixa de som"));
+    }
   });
 
-  // Outra página, janela fechada ou app saindo: nada de captura sobrando.
+  // Outra página, página que caiu, janela fechada ou app saindo: nada de captura sobrando.
   janelaPrincipal.webContents.on("did-navigate", parar);
+  janelaPrincipal.webContents.on("render-process-gone", parar);
   janelaPrincipal.on("closed", parar);
   app.on("will-quit", parar);
 

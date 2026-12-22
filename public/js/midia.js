@@ -1,3 +1,4 @@
+import { criarFalhasDeMidia } from "./falhas-midia.js";
 import {
   FONTES,
   assinaturasDesejadas,
@@ -58,6 +59,7 @@ const EVENTOS = {
   reconectou: "reconnected",
   desconectou: "disconnected",
   trilhaPublicada: "trackPublished",
+  trilhaRetirada: "trackUnpublished",
   trilhaAssinada: "trackSubscribed",
   trilhaDesassinada: "trackUnsubscribed",
   falhaAoAssinar: "trackSubscriptionFailed",
@@ -67,7 +69,8 @@ const EVENTOS = {
 export function criarMidia({
   criarSala,
   aoMudarSomBloqueado = () => {},
-  aoFalharRecepcao = () => {},
+  // Uma mídia de alguém deixou de chegar, ou a falha passou: ver `idsComFalha`.
+  aoMudarFalhas = () => {},
   aoMicrofoneEncerrado = () => {},
   aoCameraEncerrada = () => {},
   aoChegarVideo = () => {},
@@ -95,6 +98,9 @@ export function criarMidia({
   // Elementos de som e imagem recebidos, por identidade (= id público na lista de participantes):
   // { audio, video, tela: { video, audio } }. Reaproveitados para não piscar nem reiniciar.
   const recebidos = new Map();
+  const falhas = criarFalhasDeMidia(() => {
+    if (!encerrada()) aoMudarFalhas();
+  });
   let meuId = null;
   // Compartilhamento que esta pessoa tem em destaque: só a tela dele é recebida.
   let assistindo = null;
@@ -123,6 +129,7 @@ export function criarMidia({
       return;
     }
     mudarEstado("conectou");
+    falhas.limpar();
     for (const { fonte, trilha } of trilhasParaPublicar(trilhas)) publicar(fonte, trilha);
     reaplicarAssinaturas();
   }
@@ -154,17 +161,29 @@ export function criarMidia({
     const nova = criarSala(OPCOES_SALA);
     nova.on(EVENTOS.reconectando, () => mudarEstado("reconectando"));
     nova.on(EVENTOS.sinalReconectando, () => mudarEstado("reconectando"));
-    nova.on(EVENTOS.reconectou, () => mudarEstado("reconectou"));
+    nova.on(EVENTOS.reconectou, () => {
+      mudarEstado("reconectou");
+      pedirDeNovoAsQueFalharam();
+    });
     nova.on(EVENTOS.desconectou, () => mudarEstado("desconectou"));
     nova.on(EVENTOS.trilhaPublicada, () => reaplicarAssinaturas());
-    nova.on(EVENTOS.trilhaAssinada, (trilha, publicacao, pessoa) =>
-      receber(pessoa.identity, publicacao.source, trilha.mediaStreamTrack),
-    );
+    nova.on(EVENTOS.trilhaRetirada, (publicacao) => falhas.resolver(publicacao.trackSid));
+    nova.on(EVENTOS.trilhaAssinada, (trilha, publicacao, pessoa) => {
+      falhas.chegou(pessoa.identity, publicacao.source);
+      receber(pessoa.identity, publicacao.source, trilha.mediaStreamTrack);
+    });
     nova.on(EVENTOS.trilhaDesassinada, (_trilha, publicacao, pessoa) =>
       soltar(pessoa.identity, publicacao.source),
     );
-    nova.on(EVENTOS.falhaAoAssinar, (_idTrilha, pessoa) => aoFalharRecepcao(pessoa.identity));
-    nova.on(EVENTOS.pessoaSaiu, (pessoa) => descartarRecebidos(pessoa.identity));
+    nova.on(EVENTOS.falhaAoAssinar, (idTrilha, pessoa) => {
+      // Sem publicação, a mídia foi retirada enquanto chegava: não há o que mostrar (T15 research §1).
+      const publicacao = pessoa.trackPublications.get(idTrilha);
+      if (publicacao) falhas.registrar(idTrilha, pessoa.identity, publicacao.source);
+    });
+    nova.on(EVENTOS.pessoaSaiu, (pessoa) => {
+      falhas.saiu(pessoa.identity);
+      descartarRecebidos(pessoa.identity);
+    });
     return nova;
   }
 
@@ -360,17 +379,36 @@ export function criarMidia({
     reaplicarAssinaturas();
   }
 
-  // Assina vozes e câmeras de todos e só a tela em destaque (research §6).
-  function reaplicarAssinaturas() {
-    if (!conectada()) return;
+  function publicacoesDosOutros() {
     const publicacoes = [];
     for (const pessoa of sala.remoteParticipants.values()) {
       for (const publicacao of pessoa.trackPublications.values()) {
         publicacoes.push({ identidade: pessoa.identity, fonte: publicacao.source, publicacao });
       }
     }
-    for (const { publicacao, assinar } of assinaturasDesejadas(publicacoes, assistindo)) {
-      if (publicacao.isDesired !== assinar) publicacao.setSubscribed(assinar);
+    return publicacoes;
+  }
+
+  // Assina vozes e câmeras de todos e só a tela em destaque (research §6).
+  function reaplicarAssinaturas() {
+    if (!conectada()) return;
+    for (const { publicacao, assinar } of assinaturasDesejadas(
+      publicacoesDosOutros(),
+      assistindo,
+    )) {
+      if (publicacao.isDesired === assinar) continue;
+      publicacao.setSubscribed(assinar);
+      // Dispensada ou pedida de novo: a falha da tentativa anterior não vale mais.
+      falhas.resolver(publicacao.trackSid);
+    }
+  }
+
+  // Numa queda curta as publicações continuam as mesmas: só apagar a falha esconderia uma mídia que
+  // segue sem chegar (T15 research §1).
+  function pedirDeNovoAsQueFalharam() {
+    const idsDasTrilhas = falhas.limpar();
+    for (const { publicacao } of publicacoesDosOutros()) {
+      if (idsDasTrilhas.has(publicacao.trackSid)) publicacao.setSubscribed(true);
     }
   }
 
@@ -477,6 +515,7 @@ export function criarMidia({
     desligarCamera();
     pararCompartilhamento();
     mudarEstado("sair");
+    falhas.limpar();
     sala?.disconnect();
     for (const identidade of [...recebidos.keys()]) descartarRecebidos(identidade);
   }
@@ -493,6 +532,8 @@ export function criarMidia({
     previa,
     videoDe,
     telaDe,
+    // Pessoas cuja mídia dessa fonte (midia-estado.js, FONTES) não chegou.
+    idsComFalha: falhas.idsDe,
     compartilharTela,
     pararCompartilhamento,
     mudarQualidade,

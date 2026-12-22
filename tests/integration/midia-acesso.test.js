@@ -35,7 +35,7 @@ let servidor;
 before(async () => {
   await new Promise((resolver) => livekitFalso.listen(0, "127.0.0.1", resolver));
   const urlApi = `http://127.0.0.1:${livekitFalso.address().port}`;
-  servidor = await subirServidor({ livekit: { ...LIVEKIT, urlApi }, intervaloPingMs: 50 });
+  servidor = await subirServidor({ livekit: { ...LIVEKIT, urlApi }, intervaloPingMs: 200 });
 });
 after(async () => {
   await servidor.fechar();

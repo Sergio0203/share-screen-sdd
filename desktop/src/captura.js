@@ -37,7 +37,7 @@ export function configurarCaptura(janelaPrincipal, preferencias, { somWindows, r
     try {
       const sistema = usarSeletorDoSistema({
         plataforma: process.platform,
-        tipoSessao: process.env.XDG_SESSION_TYPE,
+        ambiente: process.env,
       });
       callback(
         sistema
@@ -66,12 +66,13 @@ async function capturarPeloSeletorDoSistema(janelaPrincipal, pedido, preferencia
     });
     preferencias.marcarAviso("wayland");
   }
-  // Só "screen": o portal do PipeWire oferece telas e janelas no mesmo seletor e devolve uma fonte.
+  // Os dois tipos juntos: só assim o seletor do sistema oferece telas e janelas. Ele abre uma vez e
+  // devolve uma fonte só, sempre com id de janela, mesmo que seja uma tela (T15 research §3).
   const resposta = respostaDoSeletorDoSistema(
-    await desktopCapturer.getSources({ types: ["screen"] }),
+    await desktopCapturer.getSources({ types: ["screen", "window"] }),
   );
   if (resposta.usar === "fonte") return { video: resposta.fonte };
-  // Várias telas sem o portal (XWayland): a pessoa escolhe no seletor do Telão.
+  // Fontes que não vieram do portal: ninguém escolheu ainda.
   if (resposta.usar === "seletorDoTelao")
     return capturarPeloSeletorDoTelao(janelaPrincipal, pedido, { somWindows: null, recados });
   return null;

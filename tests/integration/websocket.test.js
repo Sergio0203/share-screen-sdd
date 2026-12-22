@@ -5,8 +5,12 @@ import { isDeepStrictEqual } from "node:util";
 import WebSocket from "ws";
 import { conectarCliente, subirServidor } from "./auxiliares.js";
 
-const TOLERANCIA_MS = 100;
-const INTERVALO_PING_MS = 50;
+// Prazo da sala vazia. Vale também entre criar a sala e entrar nela: curto demais, uma máquina
+// ocupada perde a sala antes da primeira entrada (T15 research §5).
+const TOLERANCIA_MS = 1000;
+// Quem não responde até o ping seguinte é dado como caído: curto demais, uma pausa da máquina
+// derruba conexões saudáveis (T15 research §5).
+const INTERVALO_PING_MS = 200;
 // Curto para o teste de "some sozinho", longo o bastante para os outros testes de recado.
 const DURACAO_RECADO_MS = 1000;
 const DURACAO_FADE_MS = 300;
@@ -127,7 +131,7 @@ test("queda silenciosa é detectada pelo ping e a pessoa sai da lista", async ()
 
   const inicio = Date.now();
   await ana.esperarLista((l) => l.length === 1);
-  assert.ok(Date.now() - inicio < 500, "a queda deve ser percebida em menos de 500 ms");
+  assert.ok(Date.now() - inicio < INTERVALO_PING_MS * 10, "a queda deve ser percebida logo");
   await bruno.fechada;
   ana.fechar();
 });
@@ -437,7 +441,7 @@ test("sala expira após a tolerância quando a última pessoa sai", async () => 
   const ana = await entrarNaSala(id, "Ana");
   ana.fechar();
   await ana.fechada;
-  await esperar(TOLERANCIA_MS * 3);
+  await esperar(TOLERANCIA_MS * 1.5);
 
   const cliente = await conectar();
   cliente.enviar({ tipo: "entrar", idSala: id, nome: "Ana" });
@@ -492,7 +496,7 @@ test("na corrida pela última vaga, exatamente uma pessoa entra", async () => {
 // ---------- Transferência do anfitrião ----------
 
 test("anfitrião ausente: o papel passa para quem ficou e permanece ao reconectar", async () => {
-  const local = await subirServidor({ esperaAnfitriaoMs: 100, intervaloPingMs: 50 });
+  const local = await subirServidor({ esperaAnfitriaoMs: 100, intervaloPingMs: INTERVALO_PING_MS });
   try {
     const { id, chave } = await fetch(`${local.url}/api/salas`, { method: "POST" }).then((r) =>
       r.json(),

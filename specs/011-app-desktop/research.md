@@ -113,12 +113,15 @@ bandeja. Esta pesquisa fixa cada escolha técnica; os números `§` são citados
   o seletor do Telão: na primeira vez mostra o aviso único "No seu sistema, a escolha da tela é
   feita pela janela do próprio Linux, e o som do computador não vai junto com a tela." (caixa de
   mensagem com "Entendi"; o aviso de som do seletor do Telão não aparece no Wayland, então os dois
-  vão juntos) e então chama `getSources({ types: ["screen"] })`, que abre o seletor do sistema e
-  devolve a fonte escolhida (com `"window"` junto, o Chromium pode abrir o portal duas vezes; se o
-  portal com `"screen"` não oferecer janelas, isso é anotado no quickstart, passo L). Cancelar no
-  seletor do sistema faz o `getSources` falhar (documentação do Electron 45: no PipeWire ele devolve
-  uma fonte só e rejeita quando a pessoa cancela); lista vazia ou falha → `callback(null)` (edge
-  case "permissão negada").
+  vão juntos) e então chama `getSources({ types: ["screen", "window"] })`, que abre o seletor do
+  sistema e devolve a fonte escolhida. Cancelar no seletor do sistema faz o `getSources` falhar
+  (documentação do Electron 45: no PipeWire ele devolve uma fonte só e rejeita quando a pessoa
+  cancela); lista vazia ou falha → `callback(null)` (edge case "permissão negada").
+- **Correção (T15, 2026-12-21)**: esta seção dizia para pedir só `"screen"`, supondo que o portal
+  ofereceria telas e janelas. É o contrário: no Electron 45.8.2 o capturador que serve as duas só é
+  usado com os dois tipos juntos, abre o portal uma vez, e a fonte volta com id de janela. O portal
+  depende também de `WAYLAND_DISPLAY`, e a escolha feita nele é reconhecida pelo id terminado em `:s`.
+  Provas em [T15 research §3](../015-correcoes-da-auditoria/research.md).
 - **X11**: seletor do Telão normal, com o aviso de som do Linux.
 
 ## 6. Ícone na bandeja (US4)
@@ -212,7 +215,7 @@ Módulos em `desktop/src/logica/`, sem `electron`, testados com `node --test`:
 | `fontes.js` | `agruparFontes(fontes, idPropria)` | FR-006, edge cases (sem janelas, minimizada, própria janela) |
 | `captura.js` | `respostaDaCaptura({ plataforma, somPermitido, escolha })` | FR-007/FR-008: com som só no Windows, onde permitido, e se marcado |
 | `captura.js` | `podeCompartilharSom({ plataforma, versaoSistema })` | FR-007/D1: regra definida pela verificação do §4 |
-| `captura.js` | `usarSeletorDoSistema({ plataforma, tipoSessao })` | FR-009: Linux + Wayland |
+| `captura.js` | `usarSeletorDoSistema({ plataforma, ambiente })` | FR-009: Linux + Wayland com o portal (T15) |
 | `estado-sala.js` | `criarEstadoSala()` | espelho do estado informado pela ponte (data-model "Estado na sala"); testado em `estado-sala.test.js` |
 | `atalho.js` | `acaoDoAtalho({ naSala })` | FR-010 (fora de sala → nada) |
 | `atalho.js` | `avisosDoAtalho({ registrado, wayland, preferencias })` | FR-011, FR-011a |
@@ -306,8 +309,8 @@ Registrados durante o `/speckit-implement`. O que depende dos sistemas reais est
 - **Revisão de código**: o estado da sala volta a "fora" só no `did-navigate` (o
   `did-start-navigation` dispara também em navegação que o `will-navigate` cancela); resposta 5xx
   do site mostra a página de erro (`erroHttpDoSite`), porque não gera `did-fail-load`; no caminho
-  do seletor do sistema, mais de uma fonte (XWayland, sem portal) abre o seletor do Telão
-  (`respostaDoSeletorDoSistema`).
+  do seletor do sistema, qualquer fonte que não veio do portal abre o seletor do Telão, mesmo que
+  seja uma só (`respostaDoSeletorDoSistema`; corrigido na T15).
 
 ## 15. Som do Windows "como o Discord" (FR-007, FR-007a, SC-005; 2026-12-21)
 
