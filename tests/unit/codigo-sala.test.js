@@ -5,6 +5,7 @@ import {
   formatarCodigo,
   interpretarEntrada,
   lerCodigo,
+  motivoDaResposta,
   soletrarCodigo,
 } from "../../public/js/codigo-sala.js";
 
@@ -115,5 +116,16 @@ test("interpretarEntrada diz o que há de errado no código", () => {
   // Caractere proibido vem antes do tamanho: é a pista mais útil.
   for (const texto of ["K7M-4P0", "K7M-4PO", "OLA", "K7M4PQ!", "K7M4PÇ"]) {
     assert.deepEqual(interpretarEntrada(texto, SITE), { erro: "caracteres" }, texto);
+  }
+});
+
+test("motivoDaResposta diz por que não dá para entrar", () => {
+  assert.equal(motivoDaResposta({ status: 200, cheia: false }), null);
+  assert.equal(motivoDaResposta({ status: 200, cheia: true }), "cheia");
+  assert.equal(motivoDaResposta({ status: 404 }), "inexistente");
+  assert.equal(motivoDaResposta({ status: 429 }), "muitas");
+  // 0: sem resposta (sem internet, por exemplo).
+  for (const status of [0, 500, 502, 503]) {
+    assert.equal(motivoDaResposta({ status }), "falha", String(status));
   }
 });

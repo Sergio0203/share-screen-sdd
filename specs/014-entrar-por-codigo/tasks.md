@@ -114,8 +114,8 @@ MAXIMO_TENTATIVAS = 20                             PRAZO_TENTATIVAS_MS = 600_000
 
 **Independent Test**: quickstart §2, passo 4; todas as linhas da tabela da US3.
 
-- [ ] T025 [US3] Em `tests/unit/codigo-sala.test.js`, testar `motivoDaResposta({ status, cheia })`: 200 com vaga → `null`; 200 cheia → `"cheia"`; 404 → `"inexistente"`; 429 → `"muitas"`; sem resposta, 500 e 502 → `"falha"`. Implementar em `public/js/codigo-sala.js`
-- [ ] T026 [US3] Em `public/js/app.js`, mapa único de motivo para texto (os de `interpretarEntrada` e os de `motivoDaResposta`) conforme a tabela de contracts/ui.md, usado por `entrarPorCodigo`; 404 também apaga `sala:<código>` (depende de T023 e T025)
+- [X] T025 [US3] Em `tests/unit/codigo-sala.test.js`, testar `motivoDaResposta({ status, cheia })`: 200 com vaga → `null`; 200 cheia → `"cheia"`; 404 → `"inexistente"`; 429 → `"muitas"`; sem resposta, 500 e 502 → `"falha"`. Implementar em `public/js/codigo-sala.js`
+- [X] T026 [US3] Em `public/js/app.js`, mapa único de motivo para texto (os de `interpretarEntrada` e os de `motivoDaResposta`) conforme a tabela de contracts/ui.md, usado por `entrarPorCodigo`; 404 também apaga `sala:<código>` (depende de T023 e T025)
 
 **Checkpoint**: site pronto para revisão.
 

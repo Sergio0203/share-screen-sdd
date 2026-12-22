@@ -43,6 +43,15 @@ export function interpretarEntrada(texto, enderecoSite) {
   return { codigo };
 }
 
+// Resposta da consulta à sala (contracts/http.md): null se dá para entrar, senão o motivo.
+// `status` 0 é não ter tido resposta.
+export function motivoDaResposta({ status, cheia }) {
+  if (status === 200) return cheia ? "cheia" : null;
+  if (status === 404) return "inexistente";
+  if (status === 429) return "muitas";
+  return "falha";
+}
+
 function interpretarLink(texto, enderecoSite) {
   const url = lerUrl(/^https?:\/\//i.test(texto) ? texto : `https://${texto}`);
   // Compara o `host`, e não a origem: o link pode vir com http:// ou sem protocolo.

@@ -1,5 +1,11 @@
 import { TEXTOS } from "./textos.js";
-import { formatarCodigo, interpretarEntrada, lerCodigo, soletrarCodigo } from "./codigo-sala.js";
+import {
+  formatarCodigo,
+  interpretarEntrada,
+  lerCodigo,
+  motivoDaResposta,
+  soletrarCodigo,
+} from "./codigo-sala.js";
 import { copiarAoCriar, copiarTexto } from "./copiar.js";
 import { NOME_MAXIMO, motivoNomeInvalido, normalizarNome } from "./nome.js";
 import { rotularParticipantes, souAnfitriao } from "./participantes.js";
@@ -124,6 +130,9 @@ const ERROS_AO_ENTRAR = {
   caracteres: TEXTOS.codigoCaracteres,
   link: TEXTOS.linkDeOutroLugar,
   inexistente: TEXTOS.codigoInexistente,
+  cheia: TEXTOS.salaCheiaTexto,
+  muitas: TEXTOS.muitasTentativas,
+  falha: TEXTOS.erroEntrar,
 };
 
 // ---------- Utilidades ----------
@@ -314,25 +323,14 @@ function abrirSala(idSala) {
 
 // Antes de pedir o nome, confere se a sala existe (contracts/http.md).
 async function verificarSala(idSala) {
-  let resposta;
-  try {
-    resposta = await fetch(`/api/salas/${encodeURIComponent(idSala)}`);
-  } catch {
-    resposta = null;
-  }
+  const motivo = motivoDaResposta(await consultarSala(idSala));
   if (idDaSalaNoCaminho() !== idSala) return; // a pessoa já navegou para outra tela
 
-  if (resposta?.status === 404) {
-    mostrarSalaInexistente(idSala);
-  } else if (resposta?.status === 429) {
-    mostrarMuitasTentativas(idSala);
-  } else if (resposta?.ok) {
-    const { cheia } = await resposta.json();
-    if (cheia) mostrarSalaCheia(idSala);
-    else mostrarTelaNome(idSala);
-  } else {
-    mostrarErroComNovaTentativa(TEXTOS.erroVerificarSala, () => verificarSala(idSala));
-  }
+  if (motivo === null) mostrarTelaNome(idSala);
+  else if (motivo === "inexistente") mostrarSalaInexistente(idSala);
+  else if (motivo === "cheia") mostrarSalaCheia(idSala);
+  else if (motivo === "muitas") mostrarMuitasTentativas(idSala);
+  else mostrarErroComNovaTentativa(TEXTOS.erroVerificarSala, () => verificarSala(idSala));
 }
 
 // ---------- Página inicial ----------
@@ -423,15 +421,16 @@ async function entrarPorCodigo(inicio) {
 
   inicio.marcarEntrando(true);
   limparMensagem();
-  const situacao = await consultarSala(entrada.codigo);
+  const motivo = motivoDaResposta(await consultarSala(entrada.codigo));
   if (!inicio.aindaAberta()) return;
-  if (situacao.status === 200 && !situacao.cheia) {
+  if (motivo === null) {
     history.pushState(null, "", `/sala/${entrada.codigo}`);
     mostrarTelaSala(entrada.codigo, nome);
     return;
   }
   inicio.marcarEntrando(false);
-  erro.mostrar(TEXTOS.erroEntrar);
+  if (motivo === "inexistente") esquecerSala(entrada.codigo);
+  erro.mostrar(ERROS_AO_ENTRAR[motivo]);
 }
 
 // Devolve { status, cheia }; status 0 se não houve resposta que dê para ler.
