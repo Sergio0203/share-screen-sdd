@@ -1,7 +1,11 @@
 # Compartilhar tela
 
-App web para compartilhar a tela entre amigos. Informe seu nome, crie uma sala sem cadastro e mande
-o link: quem recebe digita o nome e entra, e todos veem quem está na sala (até 6 pessoas).
+App web para compartilhar a tela entre amigos. Informe seu nome, crie uma sala sem cadastro e passe
+o código dela (como `K7M-4PQ`, já copiado): na tela inicial, o amigo digita o nome e o código e entra.
+Quem preferir manda o link, que também pode ser colado no campo do código. Todos veem quem está na
+sala (até 6 pessoas).
+O código tem 6 letras e números, sem vogais nem L, 0 e 1. Para ninguém entrar chutando, o servidor
+para de responder por alguns minutos a quem procura 20 salas inexistentes em 10 minutos.
 Na sala, cada pessoa liga e desliga o próprio microfone e a própria câmera: todos ouvem quem está
 com o microfone ligado, veem o vídeo de quem está com a câmera ligada e veem na lista o estado de
 cada um.
@@ -66,6 +70,12 @@ Num servidor Linux com Docker e um domínio próprio:
 O Caddy obtém o certificado HTTPS sozinho e divide a porta 443 entre o site e o servidor de mídia,
 para a voz e o vídeo funcionarem também em redes que só liberam navegação (empresa, faculdade). Cada
 sala cheia (6 pessoas, tela em 1080p e 6 câmeras) usa cerca de 60 Mbit/s de saída no servidor.
+
+O limite de tentativas de código é por endereço de internet, lido do último item de
+`X-Forwarded-For`, e só quando quem se liga ao app está numa rede privada (o proxy). Atrás de outro
+proxy, confira que ele escreve ali o endereço de quem acessa. Com o `docker-compose.yml` daqui, o
+Caddy recebe tudo por `127.0.0.1`, então todos dividem o mesmo limite: se alguém o esgota, ninguém
+entra em salas por até 10 minutos (quem já está numa sala continua).
 
 ## App desktop (Windows e Linux)
 

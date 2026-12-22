@@ -127,14 +127,14 @@ MAXIMO_TENTATIVAS = 20                             PRAZO_TENTATIVAS_MS = 600_000
 
 **Independent Test**: roteiro §1 (teclado, leitor de tela, 320 px) e §2.
 
-- [ ] T027 [US5] No navegador, com largura de 320 px e só com o teclado, conferir ordem do Tab, foco nos erros, leitura do código na árvore de acessibilidade e ausência de rolagem lateral na tela inicial (com erro) e na sala; corrigir em `public/js/app.js` e `public/estilos.css`
+- [X] T027 [US5] No navegador, com largura de 320 px e só com o teclado, conferir ordem do Tab, foco nos erros, leitura do código na árvore de acessibilidade e ausência de rolagem lateral na tela inicial (com erro) e na sala; corrigir em `public/js/app.js` e `public/estilos.css`
 
 ---
 
 ## Phase 7: Polish & publicação do site
 
-- [ ] T028 [P] Atualizar o `README.md`: entrar com o código ou com o link; limite de tentativas; na "Implantação", o endereço de quem acessa vem do último item de `X-Forwarded-For`, e no `docker-compose.yml` com Caddy todos dividem o mesmo limite (research §4)
-- [ ] T029 Rodar `npm test` e `npm run format:check`; fazer o quickstart §2 inteiro com dois perfis e anotar o resultado no `roteiro-teste-manual.md`
+- [X] T028 [P] Atualizar o `README.md`: entrar com o código ou com o link; limite de tentativas; na "Implantação", o endereço de quem acessa vem do último item de `X-Forwarded-For`, e no `docker-compose.yml` com Caddy todos dividem o mesmo limite (research §4)
+- [X] T029 Rodar `npm test` e `npm run format:check`; fazer o quickstart §2 inteiro com dois perfis e anotar o resultado no `roteiro-teste-manual.md`
 - [ ] T030 Itens **[decide]** do `roteiro-teste-manual.md` em aparelhos reais, com o Sergio, antes de publicar
 - [ ] T031 Depois de publicar, com o ok do Sergio: roteiro §3 (limite na produção) e §4 com o app 1.2.0
 

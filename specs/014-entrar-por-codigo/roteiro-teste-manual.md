@@ -44,3 +44,28 @@ for i in $(seq 22); do curl -s -o /dev/null -w '%{http_code}\n' -H "X-Forwarded-
 | App 1.2.0: entrar pela tela inicial, com código e com link. | Entra, sem instalar nada. | — |
 | App 1.2.0: menu "Entrar pelo link…" com um link novo. | Recusa: limitação conhecida. | — |
 | App 1.3.0: menu "Entrar numa sala…" com código, link e texto qualquer. | Entra; entra; avisa e mantém o texto. | `desktop/src/logica/link-sala.js` |
+
+## 5. O que já foi visto no navegador (2026-12-21)
+
+Feito com o LiveKit local (`v1.13.11`, `--dev`) e o Chromium sem janela, com um script que clicava, digitava e lia o
+estado da página. Cada pessoa era um perfil separado.
+
+| Situação | Visto |
+|---|---|
+| Criar com clique duplo | ✅ Uma sala, uma conexão; `XXX-XXX` na área de transferência e "Código copiado!" |
+| "Copiar código" e "Copiar link" | ✅ |
+| Cópia bloqueada (forçada pelo script) | ✅ "Copiar código" em destaque; ao clicar, aviso e código selecionado |
+| Entrar com minúsculas, espaço, traço, espaços nas pontas e link | ✅ Direto na sala, sem ser anfitrião |
+| Enter no nome: código vazio e preenchido | ✅ Cria; entra |
+| Rede lenta: Enter repetido, Enter segurado e clique duplo | ✅ Uma consulta e uma conexão |
+| "Voltar", e "voltar" e "avançar", antes da resposta, ao entrar e ao criar | ✅ Depois de corrigir: antes, a pessoa era levada para a sala que tinha abandonado |
+| Todos os erros da US3, mais nome vazio | ✅ Texto junto do campo, nome e código intactos, foco no campo, botões liberados |
+| Limite: 22 consultas erradas e depois o código certo | ✅ Recusa na tela inicial e no link; quem estava na sala seguiu nela |
+| `/sala/k7m-4pq`; link de 22 caracteres; sala que acabou | ✅ Abre a sala; avisa; avisa e esquece a chave velha |
+| 320 px: início, erro e sala | ✅ Sem rolagem lateral |
+| Tela inicial com "Baixar o app" (Windows simulado), 1280×720 e 320×640 | ✅ Tudo sem rolar |
+| Só com o teclado | ✅ Nome, "Criar sala", código, "Entrar"; criar e entrar funcionam |
+| Árvore de acessibilidade | ✅ Rótulo, erro ligado ao campo e código soletrado, uma vez só |
+
+**Falta** (T030 e T031): os itens **[decide]** com o Sergio; iPhone e Android reais (teclado, colar); Firefox, Safari e
+Edge; ouvir com um leitor de tela; o limite na produção; e o app desktop.
