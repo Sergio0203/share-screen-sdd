@@ -99,10 +99,10 @@ MAXIMO_TENTATIVAS = 20                             PRAZO_TENTATIVAS_MS = 600_000
 
 **Independent Test**: quickstart §2, passos 2 e 3.
 
-- [ ] T021 [US1] Em `public/js/app.js`, função que cria o aviso de um campo (contracts/ui.md "Mensagens junto do campo"): `<p role="alert">` sempre na página, `aria-describedby`, `aria-invalid`, foco no campo e limpeza no `input`. Usá-la em `criarCampoNome` e `lerNomeDoCampo`, no lugar do aviso no topo, na tela inicial e na de nome
-- [ ] T022 [US1] Em `public/js/app.js`, `mostrarTelaInicio`: divisória `ouEntre`, campo de código com os atributos de contracts/ui.md e botão "Entrar", na ordem do contrato; Enter no código → "Entrar"; Enter no nome → "Criar sala" com o código vazio (só espaços conta como vazio) e "Entrar" com ele preenchido (depende de T021)
-- [ ] T023 [US1] Em `public/js/app.js`, `entrarPorCodigo`: conferir o nome e depois `interpretarEntrada(campo.value, location.origin)`; desabilitar os dois botões com "Entrando…"; `GET /api/salas/<código>`; com vaga, `pushState` e `mostrarTelaSala`; em qualquer erro, reabilitar os botões e avisar no campo do código. Ignorar a resposta se a tela inicial já não estiver aberta. Não apagar os campos em nenhum caso (depende de T019 e T022)
-- [ ] T024 [US1] Em `public/estilos.css`, divisória com linha dos dois lados, `.linha-codigo` no padrão de `.linha-nome`, mensagem e borda de erro do campo com contraste suficiente, letra do campo de pelo menos 16 px
+- [X] T021 [US1] Em `public/js/app.js`, função que cria o aviso de um campo (contracts/ui.md "Mensagens junto do campo"): `<p role="alert">` sempre na página, `aria-describedby`, `aria-invalid`, foco no campo e limpeza no `input`. Usá-la em `criarCampoNome` e `lerNomeDoCampo`, no lugar do aviso no topo, na tela inicial e na de nome
+- [X] T022 [US1] Em `public/js/app.js`, `mostrarTelaInicio`: divisória `ouEntre`, campo de código com os atributos de contracts/ui.md e botão "Entrar", na ordem do contrato; Enter no código → "Entrar"; Enter no nome → "Criar sala" com o código vazio (só espaços conta como vazio) e "Entrar" com ele preenchido (depende de T021)
+- [X] T023 [US1] Em `public/js/app.js`, `entrarPorCodigo`: conferir o nome e depois `interpretarEntrada(campo.value, location.origin)`; desabilitar os dois botões com "Entrando…"; `GET /api/salas/<código>`; com vaga, `pushState` e `mostrarTelaSala`; em qualquer erro, reabilitar os botões e avisar no campo do código. Ignorar a resposta se a tela inicial já não estiver aberta. Não apagar os campos em nenhum caso (depende de T019 e T022)
+- [X] T024 [US1] Em `public/estilos.css`, divisória com linha dos dois lados, `.linha-codigo` no padrão de `.linha-nome`, mensagem e borda de erro do campo com contraste suficiente, letra do campo de pelo menos 16 px
 
 **Checkpoint**: o pedido original funciona de ponta a ponta.
 
