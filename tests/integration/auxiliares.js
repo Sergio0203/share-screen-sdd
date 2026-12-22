@@ -10,16 +10,23 @@ const LIVEKIT_DE_TESTE = {
   segredo: "segredo-de-teste-com-mais-de-32-caracteres",
 };
 
+// Conexões abertas pelos testes: um teste que falha não chega a fechar as dele, e uma só que sobrasse
+// impediria o processo de terminar.
+const abertas = new Set();
+
 export async function subirServidor(opcoes) {
   const servidor = criarServidor({ livekit: LIVEKIT_DE_TESTE, ...opcoes });
   await new Promise((resolver) => servidor.listen(0, "127.0.0.1", resolver));
   const { port } = servidor.address();
 
+  const urlWs = `ws://127.0.0.1:${port}/ws`;
+
   return {
     url: `http://127.0.0.1:${port}`,
-    urlWs: `ws://127.0.0.1:${port}/ws`,
+    urlWs,
     fechar: () =>
       new Promise((resolver) => {
+        for (const ws of abertas) if (ws.url === urlWs) ws.terminate();
         servidor.closeAllConnections();
         servidor.close(resolver);
       }),
@@ -30,6 +37,8 @@ export async function subirServidor(opcoes) {
 // T10) ficam à parte em `midias`: chegam junto com outras mensagens e não mudam os testes de T02–T08.
 export async function conectarCliente(urlWs, opcoesWs = {}) {
   const ws = new WebSocket(urlWs, opcoesWs);
+  abertas.add(ws);
+  ws.on("close", () => abertas.delete(ws));
   const midias = [];
   const aoChegarMidia = [];
   const fila = [];

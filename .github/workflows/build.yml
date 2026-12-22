@@ -10,7 +10,26 @@ env:
   IMAGE: ghcr.io/sergio0203/share-screen-sdd
 
 jobs:
+  # Nada é gerado sem passar por aqui (constituição, princípio III).
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run format:check
+
   build:
+    needs: testes
     runs-on: ubuntu-latest
     permissions:
       contents: read

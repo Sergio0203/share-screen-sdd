@@ -30,8 +30,8 @@
 
 ## US5 - Publicação (research §5)
 
-- [ ] T013 [P] [US5] Job `testes` em `.github/workflows/build.yml` e `.github/workflows/desktop.yml`
-- [ ] T014 [P] [US5] Tolerância e fechamento em `tests/integration/websocket.test.js` e `auxiliares.js`; repetir a carga que falhava
+- [X] T013 [P] [US5] Job `testes` em `.github/workflows/build.yml` e `.github/workflows/desktop.yml`
+- [X] T014 [P] [US5] Tolerância, ping e fechamento em `tests/integration/websocket.test.js` e `auxiliares.js`; repetir a carga que falhava
 
 ## Verificação
 

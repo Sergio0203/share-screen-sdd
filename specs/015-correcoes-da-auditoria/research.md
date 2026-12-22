@@ -97,5 +97,13 @@ dependem de `construir`. Os testes da raiz cobrem também `desktop/src/logica/`.
 carga inicial do `fetch` e do WebSocket. **Decision**: tolerância de 1 s nos testes; o teste da expiração continua
 esperando mais do que ela. Nada é repetido.
 
+**Segunda causa**: com a tolerância corrigida, 1 de 96 execuções sob a mesma carga ainda falhou, com o primeiro teste
+parado até o limite de 10 s. O ping de teste era de 50 ms, e quem não responde até o ping seguinte é derrubado. Medido
+à parte, com pausas de 60 ms no processo: a 50 ms caem 10 de 10 conexões saudáveis; a 300 ms, nenhuma. O registro
+daquela execução não mostra a queda, então a ligação com ela é a explicação mais provável, não um fato observado.
+**Decision**: ping de 200 ms nos testes, abaixo dos 300 medidos para o recado de teste (1 s) ainda ser reenviado várias
+vezes; a queda silenciosa deve ser percebida em até 10 pings, a mesma proporção de antes. Com as duas
+correções, 0 falhas em 288 execuções sob a mesma carga.
+
 **Falha que trava**: quando um teste falhava, as conexões dele ficavam abertas e o processo não terminava. O auxiliar
 passa a derrubá-las ao fechar o servidor, e o job tem limite de 10 minutos.
