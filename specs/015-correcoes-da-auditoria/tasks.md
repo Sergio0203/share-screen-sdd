@@ -35,9 +35,9 @@
 
 ## Verificação
 
-- [ ] T015 `npm test` e `npm run format:check`
-- [ ] T016 Conferir o recado no limite num navegador de verdade
-- [ ] T017 Criar `roteiro-teste-manual.md` para Windows e Linux Wayland
+- [X] T015 `npm test` e `npm run format:check`
+- [X] T016 Conferir o recado no limite num navegador de verdade (Chromium, teclado; a colagem fica só no teste automático)
+- [X] T017 Criar `roteiro-teste-manual.md` para Windows e Linux Wayland
 
 ## Pendentes: afirmações não confirmadas e testes em aparelho
 
