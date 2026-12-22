@@ -25,8 +25,8 @@
 
 ## US4 - Recado no limite (research §4)
 
-- [ ] T011 [US4] Teste em `tests/unit/area-tela.test.js`, com página falsa: digitar e colar no limite, colar sem texto, Enter
-- [ ] T012 [US4] Renovar o prazo em `public/js/area-tela.js`
+- [X] T011 [US4] Teste em `tests/unit/area-tela.test.js`, com página falsa: digitar e colar no limite, colar sem texto, Enter
+- [X] T012 [US4] Renovar o prazo em `public/js/area-tela.js`
 
 ## US5 - Publicação (research §5)
 
