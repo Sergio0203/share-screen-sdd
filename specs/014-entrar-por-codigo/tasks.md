@@ -36,9 +36,9 @@ MAXIMO_TENTATIVAS = 20                             PRAZO_TENTATIVAS_MS = 600_000
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Criar `tests/unit/codigo-sala.test.js` com as tabelas do data-model "`public/js/codigo-sala.js`": `codigoValido` (canônico sim; minúscula, traço, 5 e 7 caracteres, `0`, `O`, vogal, `undefined` e número não); `lerCodigo` com `K7M4PQ`, `k7m-4pq`, `K7M 4PQ`, `  k7m4pq  `, travessão e marca invisível → `K7M4PQ`; `formatarCodigo`; `soletrarCodigo`; `interpretarEntrada` linha por linha, com link em `https`, `http`, sem protocolo, com barra final, `?` e `#`, código do link em minúsculas e com traço, `localhost:3000`, outro site, site certo sem sala, link antigo de 22 caracteres; e caractere proibido com tamanho errado → `caracteres`
-- [ ] T002 Implementar `public/js/codigo-sala.js`, sem DOM (depende de T001)
-- [ ] T003 [P] Adicionar a `public/js/textos.js` os textos de contracts/ui.md "Textos"
+- [X] T001 [P] Criar `tests/unit/codigo-sala.test.js` com as tabelas do data-model "`public/js/codigo-sala.js`": `codigoValido` (canônico sim; minúscula, traço, 5 e 7 caracteres, `0`, `O`, vogal, `undefined` e número não); `lerCodigo` com `K7M4PQ`, `k7m-4pq`, `K7M 4PQ`, `  k7m4pq  `, travessão e marca invisível → `K7M4PQ`; `formatarCodigo`; `soletrarCodigo`; `interpretarEntrada` linha por linha, com link em `https`, `http`, sem protocolo, com barra final, `?` e `#`, código do link em minúsculas e com traço, `localhost:3000`, outro site, site certo sem sala, link antigo de 22 caracteres; e caractere proibido com tamanho errado → `caracteres`
+- [X] T002 Implementar `public/js/codigo-sala.js`, sem DOM (depende de T001)
+- [X] T003 [P] Adicionar a `public/js/textos.js` os textos de contracts/ui.md "Textos"
 
 ---
 
