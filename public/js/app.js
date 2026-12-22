@@ -250,6 +250,8 @@ async function verificarSala(idSala) {
 
   if (resposta?.status === 404) {
     mostrarSalaInexistente();
+  } else if (resposta?.status === 429) {
+    mostrarMuitasTentativas(idSala);
   } else if (resposta?.ok) {
     const { cheia } = await resposta.json();
     if (cheia) mostrarSalaCheia(idSala);
@@ -926,6 +928,11 @@ function mostrarSalaCheia(idSala) {
   mostrarNaSala(titulo, texto, botao);
 }
 
+// Muitas salas inexistentes procuradas deste endereço de internet (T14).
+function mostrarMuitasTentativas(idSala) {
+  mostrarErroComNovaTentativa(TEXTOS.muitasTentativas, () => abrirSala(idSala));
+}
+
 function mostrarErroComNovaTentativa(texto, tentarDeNovo) {
   const aviso = criarElemento("p", { textContent: texto });
   const botao = criarBotaoComTexto(TEXTOS.tentarDeNovo, "recarregar", { classe: "principal" });
@@ -992,6 +999,8 @@ function tratarErro(idSala, codigo) {
     mostrarSalaInexistente();
   } else if (codigo === "sala-cheia") {
     mostrarSalaCheia(idSala);
+  } else if (codigo === "muitas-tentativas") {
+    mostrarMuitasTentativas(idSala);
   } else if (codigo === "nome-invalido") {
     mostrarTelaNome(idSala);
     mostrarMensagem(TEXTOS.nomeVazio);

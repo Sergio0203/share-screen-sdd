@@ -381,7 +381,7 @@ function publico({ id, chave }) {
 }
 
 // Uma expiração pendente não deve impedir o processo de encerrar (ex.: ao fim dos testes).
-function agendarSemSegurarProcesso(callback, ms) {
+export function agendarSemSegurarProcesso(callback, ms) {
   const temporizador = setTimeout(callback, ms);
   temporizador.unref();
   return temporizador;

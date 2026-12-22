@@ -3,7 +3,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
+import { enderecoDoCliente } from "./endereco.js";
 import { idValido } from "./ids.js";
+import { criarLimiteTentativas } from "./limite-tentativas.js";
 import { lerConfiguracaoLivekit, removerDaMidia } from "./livekit.js";
 import { criarPermissaoMidia, verificarAvisoLivekit } from "./permissao-midia.js";
 import { criarRegistroSalas } from "./salas.js";
@@ -30,9 +32,12 @@ const TIPOS_DE_CONTEUDO = {
 // `opcoes` é repassado ao registro de salas (ex.: `toleranciaMs` menor nos testes).
 // `intervaloPingMs`: de quanto em quanto tempo verificar se cada conexão continua viva.
 // `livekit`: endereço e chaves do servidor de mídia (T10); os testes injetam valores próprios.
+// `maximoTentativas` e `prazoTentativasMs`: limite de salas inexistentes procuradas (T14).
 export function criarServidor({
   intervaloPingMs = 1000,
   livekit = lerConfiguracaoLivekit(),
+  maximoTentativas,
+  prazoTentativasMs,
   ...opcoesRegistro
 } = {}) {
   const registro = criarRegistroSalas({
@@ -43,6 +48,8 @@ export function criarServidor({
     // Quem deixa a sala também deixa o servidor de mídia (T10 FR-006).
     aoSair: (idSala, idPublico) => removerDaMidia(livekit, idSala, idPublico),
   });
+
+  const limite = criarLimiteTentativas({ maximo: maximoTentativas, prazoMs: prazoTentativasMs });
 
   const servidor = http.createServer(async (requisicao, resposta) => {
     const { pathname } = new URL(requisicao.url, "http://localhost");
@@ -58,7 +65,8 @@ export function criarServidor({
     }
 
     if (pathname.startsWith("/api/salas/")) {
-      consultarSalaPorHttp(registro, pathname.slice("/api/salas/".length), requisicao, resposta);
+      const idSala = pathname.slice("/api/salas/".length);
+      consultarSalaPorHttp(registro, limite, idSala, requisicao, resposta);
       return;
     }
 
@@ -77,7 +85,9 @@ export function criarServidor({
 
   // Mensagens da sala têm poucos KB; o limite protege o servidor de mensagens enormes.
   const servidorWs = new WebSocketServer({ noServer: true, maxPayload: TAMANHO_MAXIMO_MENSAGEM });
-  servidorWs.on("connection", (conexao) => atenderConexao(registro, livekit, conexao));
+  servidorWs.on("connection", (conexao, requisicao) =>
+    atenderConexao(registro, limite, livekit, conexao, enderecoDoCliente(requisicao)),
+  );
 
   servidor.on("upgrade", (requisicao, socket, cabecalho) => {
     const { pathname } = new URL(requisicao.url, "http://localhost");
@@ -177,25 +187,42 @@ function lerCorpo(requisicao, limite) {
   });
 }
 
-// Consulta antes da tela de nome: a sala existe? tem vaga? (contracts/http.md)
-function consultarSalaPorHttp(registro, idSala, requisicao, resposta) {
+// Motivo para nem entrar numa sala, ou null se ela existe. Os dois caminhos que revelam se uma sala
+// existe (HTTP e `entrar`) passam por aqui, para somar os erros. A ordem importa: no limite, a
+// recusa vem antes de olhar a sala, e um id mal escrito não conta, porque não acertaria nada
+// (specs/014-entrar-por-codigo/data-model.md "Procurar uma sala").
+function recusaAoProcurarSala(registro, limite, endereco, idSala) {
+  if (!idValido(idSala)) return "sala-inexistente";
+  if (limite.bloqueado(endereco)) return "muitas-tentativas";
+  if (registro.consultar(idSala) !== null) return null;
+  limite.contarErro(endereco);
+  return "sala-inexistente";
+}
+
+// Consulta antes de entrar: a sala existe? tem vaga? (specs/014-entrar-por-codigo/contracts/http.md)
+function consultarSalaPorHttp(registro, limite, idSala, requisicao, resposta) {
   if (requisicao.method !== "GET") {
     responderJson(resposta, 405, { erro: "Método não permitido." });
     return;
   }
-  const situacao = idValido(idSala) ? registro.consultar(idSala) : null;
-  if (situacao === null) {
+  const recusa = recusaAoProcurarSala(registro, limite, enderecoDoCliente(requisicao), idSala);
+  if (recusa === "muitas-tentativas") {
+    responderJson(resposta, 429, {
+      erro: "Muitas tentativas. Espere alguns minutos e tente de novo.",
+    });
+  } else if (recusa !== null) {
     responderJson(resposta, 404, { erro: "Sala não encontrada." });
-    return;
+  } else {
+    responderJson(resposta, 200, registro.consultar(idSala));
   }
-  responderJson(resposta, 200, situacao);
 }
 
 // Contratos: specs/002-entrar-sala-link/contracts/websocket.md e
 // specs/003-conversar-por-voz/contracts/websocket.md (e as extensões até
-// specs/007-recado-na-tela/contracts/websocket.md, specs/008-recado-segue-cursor/contracts/websocket.md
-// e specs/010-midia-por-servidor/contracts/websocket.md)
-function atenderConexao(registro, livekit, conexao) {
+// specs/007-recado-na-tela/contracts/websocket.md, specs/008-recado-segue-cursor/contracts/websocket.md,
+// specs/010-midia-por-servidor/contracts/websocket.md e
+// specs/014-entrar-por-codigo/contracts/websocket.md)
+function atenderConexao(registro, limite, livekit, conexao, endereco) {
   // Sala em que esta conexão entrou; nula até um `entrar` bem-sucedido.
   let idSalaAtual = null;
   conexao.vivo = true;
@@ -209,7 +236,7 @@ function atenderConexao(registro, livekit, conexao) {
     const jaEntrou = idSalaAtual !== null;
 
     if (mensagem?.tipo === "entrar" && !jaEntrou) {
-      if (tratarEntrar(registro, conexao, mensagem)) {
+      if (tratarEntrar(registro, limite, endereco, conexao, mensagem)) {
         idSalaAtual = mensagem.idSala;
         enviarPermissaoMidia(registro, livekit, idSalaAtual, conexao);
       }
@@ -248,10 +275,9 @@ function atenderConexao(registro, livekit, conexao) {
 }
 
 // Devolve true se a pessoa entrou na sala.
-function tratarEntrar(registro, conexao, { idSala, nome, chave }) {
-  const resultado = idValido(idSala)
-    ? registro.entrar(idSala, { chave, nome, conexao })
-    : { erro: "sala-inexistente" };
+function tratarEntrar(registro, limite, endereco, conexao, { idSala, nome, chave }) {
+  const recusa = recusaAoProcurarSala(registro, limite, endereco, idSala);
+  const resultado = recusa ? { erro: recusa } : registro.entrar(idSala, { chave, nome, conexao });
   if (resultado.erro) {
     recusar(conexao, resultado.erro);
     return false;

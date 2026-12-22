@@ -52,16 +52,16 @@ MAXIMO_TENTATIVAS = 20                             PRAZO_TENTATIVAS_MS = 600_000
 
 > Escrever primeiro e ver falhar.
 
-- [ ] T004 [P] [US4] Criar `tests/unit/limite-tentativas.test.js`, com relógio falso como o de `salas.test.js`: 19 erros não bloqueiam e o 20º bloqueia; endereços independentes; um só agendamento por prazo, não renovado por novos erros; no fim do prazo a entrada some e o endereço volta a poder; `bloqueado` nunca cria entrada
-- [ ] T005 [P] [US4] Criar `tests/unit/endereco.test.js` para `enderecoDoCliente` (research §4): conexão privada com um item; com `"1.2.3.4, 5.6.7.8"` → `5.6.7.8`; conexão **pública** com cabeçalho → o da conexão; sem cabeçalho, vazio ou com último item inválido → o da conexão; `::ffff:10.0.1.2` conta como privada e `::ffff:` sai do resultado; IPv6 válido no cabeçalho é aceito; cada faixa privada do data-model
-- [ ] T006 [US4] Criar `tests/integration/limite.test.js`, com `maximoTentativas` pequeno e um `X-Forwarded-For` por "pessoa": HTTP até o limite → 429 com o corpo do contrato; WebSocket → `muitas-tentativas` e fecha; erros de HTTP e WebSocket se somam; no limite, sala que existe também é recusada; outro endereço entra normalmente; mudar os itens **anteriores** do cabeçalho não contorna; 100 consultas a sala existente, inclusive cheia, não contam; formato inválido não conta e recebe 404 mesmo no limite; quem já está na sala continua recebendo a lista; depois de `prazoTentativasMs` curto, volta a entrar; nada é escrito no console
+- [X] T004 [P] [US4] Criar `tests/unit/limite-tentativas.test.js`, com relógio falso como o de `salas.test.js`: 19 erros não bloqueiam e o 20º bloqueia; endereços independentes; um só agendamento por prazo, não renovado por novos erros; no fim do prazo a entrada some e o endereço volta a poder; `bloqueado` nunca cria entrada
+- [X] T005 [P] [US4] Criar `tests/unit/endereco.test.js` para `enderecoDoCliente` (research §4): conexão privada com um item; com `"1.2.3.4, 5.6.7.8"` → `5.6.7.8`; conexão **pública** com cabeçalho → o da conexão; sem cabeçalho, vazio ou com último item inválido → o da conexão; `::ffff:10.0.1.2` conta como privada e `::ffff:` sai do resultado; IPv6 válido no cabeçalho é aceito; cada faixa privada do data-model
+- [X] T006 [US4] Criar `tests/integration/limite.test.js`, com `maximoTentativas` pequeno e um `X-Forwarded-For` por "pessoa": HTTP até o limite → 429 com o corpo do contrato; WebSocket → `muitas-tentativas` e fecha; erros de HTTP e WebSocket se somam; no limite, sala que existe também é recusada; outro endereço entra normalmente; mudar os itens **anteriores** do cabeçalho não contorna; 100 consultas a sala existente, inclusive cheia, não contam; formato inválido não conta e recebe 404 mesmo no limite; quem já está na sala continua recebendo a lista; depois de `prazoTentativasMs` curto, volta a entrar; nada é escrito no console
 
 ### Implementation for User Story 4
 
-- [ ] T007 [P] [US4] Implementar `src/limite-tentativas.js`, com `agendar` sem segurar o processo, como em `src/salas.js` (depende de T004)
-- [ ] T008 [P] [US4] Implementar `src/endereco.js` com `net.BlockList` e `net.isIP` (depende de T005)
-- [ ] T009 [US4] Em `src/servidor.js`: opções `maximoTentativas` e `prazoTentativasMs` em `criarServidor`; um limite por servidor; endereço lido do pedido HTTP e do pedido de `upgrade` (hoje já emitido em `connection` e ignorado); aplicar a ordem da tabela "Procurar uma sala" do data-model em `consultarSalaPorHttp` e `tratarEntrar`, com `idValido` como formato por enquanto (depende de T006, T007 e T008)
-- [ ] T010 [US4] Em `public/js/app.js`, 429 em `verificarSala` e `muitas-tentativas` em `tratarErro` → `mostrarErroComNovaTentativa(TEXTOS.muitasTentativas, …)`, tentando de novo por `abrirSala` (depende de T003 e T009)
+- [X] T007 [P] [US4] Implementar `src/limite-tentativas.js`, com `agendar` sem segurar o processo, como em `src/salas.js` (depende de T004)
+- [X] T008 [P] [US4] Implementar `src/endereco.js` com `net.BlockList` e `net.isIP` (depende de T005)
+- [X] T009 [US4] Em `src/servidor.js`: opções `maximoTentativas` e `prazoTentativasMs` em `criarServidor`; um limite por servidor; endereço lido do pedido HTTP e do pedido de `upgrade` (hoje já emitido em `connection` e ignorado); aplicar a ordem da tabela "Procurar uma sala" do data-model em `consultarSalaPorHttp` e `tratarEntrar`, com `idValido` como formato por enquanto (depende de T006, T007 e T008)
+- [X] T010 [US4] Em `public/js/app.js`, 429 em `verificarSala` e `muitas-tentativas` em `tratarErro` → `mostrarErroComNovaTentativa(TEXTOS.muitasTentativas, …)`, tentando de novo por `abrirSala` (depende de T003 e T009)
 
 **Checkpoint**: limite pronto; para quem usa, nada mudou.
 
