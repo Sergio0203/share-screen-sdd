@@ -37,51 +37,60 @@ function criarContextoReal() {
 }
 
 export function criarSomDoDesktop(ponte, { criarContexto = criarContextoReal } = {}) {
-  let contexto = null;
-  let processador = null;
-  let ativo = false;
+  // { contexto, processador } do início que vale agora, ou null. Parar ou começar de novo troca a
+  // sessão: um início antigo que ainda está esperando só mexe na dele (T15 research §2).
+  let atual = null;
 
-  function receber(pcm) {
-    if (!ativo || !processador) return;
+  function receber(sessao, pcm) {
+    if (atual !== sessao || !sessao.processador) return;
     const { esquerdo, direito } = pcm16ParaCanais(pcm);
-    processador.port.postMessage({ esquerdo, direito }, [esquerdo.buffer, direito.buffer]);
+    sessao.processador.port.postMessage({ esquerdo, direito }, [esquerdo.buffer, direito.buffer]);
   }
 
-  function desmontar() {
-    processador?.disconnect();
-    contexto?.close().catch(() => {});
-    processador = null;
-    contexto = null;
+  function encerrarSessao() {
+    atual?.processador?.disconnect();
+    atual?.contexto?.close().catch(() => {});
+    atual = null;
   }
 
   // Depois do getDisplayMedia sem som: devolve a faixa de som do app, ou null.
   async function iniciar() {
-    ativo = true;
-    const temSom = await ponte.somDaTela(receber).catch(() => false);
-    if (!temSom || !ativo) return null;
+    encerrarSessao();
+    const sessao = { contexto: null, processador: null };
+    atual = sessao;
+    const temSom = await ponte.somDaTela((pcm) => receber(sessao, pcm)).catch(() => false);
+    if (atual !== sessao) {
+      // A captura ligou depois de a pessoa parar. Com outro início em andamento, parar agora
+      // desligaria o som dele.
+      if (temSom && atual === null) ponte.pararSomDaTela();
+      return null;
+    }
+    if (!temSom) return null;
     try {
-      contexto = criarContexto();
+      const contexto = criarContexto();
+      sessao.contexto = contexto;
       await contexto.audioWorklet.addModule(ENDERECO_DO_PROCESSADOR);
+      if (atual !== sessao) return null;
       await contexto.resume();
-      if (!ativo) return null;
-      processador = contexto.criarProcessador();
+      if (atual !== sessao) return null;
+      sessao.processador = contexto.criarProcessador();
       // Só para a faixa: nada toca no computador de quem compartilha.
       const destino = contexto.criarDestino();
-      processador.connect(destino);
+      sessao.processador.connect(destino);
       return destino.stream.getAudioTracks()[0] ?? null;
     } catch {
+      // Fechar o áudio no meio também pode dar erro aqui; aí não é falha, foi a pessoa que parou.
+      if (atual !== sessao) return null;
       // A captura já começou no app: sem a faixa, o compartilhamento ficaria mudo sem aviso.
-      ativo = false;
+      encerrarSessao();
       ponte.somFalhou?.();
-      desmontar();
       return null;
     }
   }
 
   function parar() {
-    ativo = false;
+    encerrarSessao();
     ponte.pararSomDaTela();
-    desmontar();
   }
 
   return { iniciar, parar };
