@@ -13,7 +13,9 @@ import { quadrosDeVideo } from "./quadros.js";
 import { mostrarQuadros } from "./area-videos.js";
 import { escolherDestaque } from "./destaque.js";
 import { criarAreaTela } from "./area-tela.js";
+import { avisoDeSomSemChegar } from "./falhas-midia.js";
 import { criarMidia } from "./midia.js";
+import { FONTES } from "./midia-estado.js";
 import { criarControleDeSom, trocarIcone } from "./controle-de-som.js";
 import { criarVolumes, mudancaDeVolumePermitida, somPara } from "./volumes.js";
 import { Room } from "./livekit-client.js";
@@ -567,12 +569,10 @@ function mostrarTelaSala(idSala, nome) {
     return enviado;
   }
 
-  // Pessoas cuja voz ou vídeo não chegou (assinatura no servidor de mídia falhou), a última lista
-  // recebida e o próprio id.
-  const pessoasSemMidia = new Set();
+  // A última lista recebida, o próprio id e o aviso de som que não chega, se houver um.
   let ultimaLista = [];
   let idProprio = null;
-  let avisoSemVoz = null;
+  let avisoSemSom = null;
   // Transmissão que a pessoa escolheu ver (null = nenhuma de outra pessoa, T13 FR-001), a que está em
   // destaque agora (a escolhida ou a própria) e o último `assistindo` enviado ao servidor.
   let escolha = null;
@@ -592,20 +592,21 @@ function mostrarTelaSala(idSala, nome) {
     atualizarSonsDasVozes();
   });
 
-  // Avisa de quem não dá para ouvir; só importa enquanto essa pessoa está com o microfone ligado.
-  function atualizarAvisoSemVoz() {
-    const inaudivel = ultimaLista.find((p) => pessoasSemMidia.has(p.id) && p.microfone);
-    if (inaudivel) {
-      avisoSemVoz = TEXTOS.naoFoiPossivelOuvir(inaudivel.nome);
-      mostrarMensagem(avisoSemVoz);
-    } else {
-      limparMensagemSeFor(avisoSemVoz);
-      avisoSemVoz = null;
-    }
+  // Avisa de quem, ou de qual transmissão, não dá para ouvir; some quando a causa passa (T15).
+  function atualizarAvisoSemSom() {
+    const aviso = avisoDeSomSemChegar(ultimaLista, {
+      semVoz: midia.idsComFalha(FONTES.microfone),
+      semSomDaTela: midia.idsComFalha(FONTES.somTela),
+      idAberta: idEmDestaque,
+    });
+    if (aviso) mostrarMensagem(aviso);
+    else limparMensagemSeFor(avisoSemSom);
+    avisoSemSom = aviso;
   }
 
   function atualizarVideos() {
-    mostrarQuadros(areaVideos, quadrosDeVideo(ultimaLista, idProprio, pessoasSemMidia), midia);
+    const semCamera = midia.idsComFalha(FONTES.camera);
+    mostrarQuadros(areaVideos, quadrosDeVideo(ultimaLista, idProprio, semCamera), midia);
     atualizarTela();
   }
 
@@ -626,7 +627,7 @@ function mostrarTelaSala(idSala, nome) {
       { ...estado, compartilhando, qualidade },
       {
         telaDe: midia.telaDe,
-        idsComFalha: pessoasSemMidia,
+        idsComFalha: midia.idsComFalha(FONTES.tela),
         som: { ...volumes.de("transmissao", estado.destaque?.nome), ajustavel },
       },
     );
@@ -679,10 +680,9 @@ function mostrarTelaSala(idSala, nome) {
     somDe,
     aoMudarEstadoMidia: mostrarEstadoMidia,
     aoMudarSomBloqueado: (bloqueado) => (botaoSom.hidden = !bloqueado),
-    aoFalharRecepcao(id) {
-      pessoasSemMidia.add(id);
-      atualizarAvisoSemVoz();
+    aoMudarFalhas() {
       atualizarVideos();
+      atualizarAvisoSemSom();
     },
     aoMicrofoneEncerrado: () => microfone.marcarDesconectado(),
     aoCameraEncerrada: () => camera.marcarDesconectado(),
@@ -915,8 +915,8 @@ function mostrarTelaSala(idSala, nome) {
       idProprio = idVoce;
       atualizarSonsDasVozes();
       midia.atualizarParticipantes(participantes, idVoce);
-      atualizarAvisoSemVoz();
       atualizarVideos();
+      atualizarAvisoSemSom();
     },
     // Permissão para o servidor de mídia: chega ao entrar e a cada pedido (T10).
     aoReceberMidia: ({ url, token }) => midia.conectar(url, token).catch(() => {}),

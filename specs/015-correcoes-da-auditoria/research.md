@@ -38,8 +38,9 @@ ser lido antes de `stop()`, que pode lançar. Em `src/addon.rs`, sem sessão `la
   (tolerando o erro do `stop()`) e avisa uma vez.
 - A captura some do `som-windows.js` e vai para `logica/controle-som.js`, sem Electron, para ser testada. Cada início tem
   uma sessão: parar ou começar outra invalida a anterior, mesmo que ela ainda esteja carregando o módulo.
-- **Não confirmado**: que trocar ou desconectar o fone preencha `lastError` na captura por processo, que não fica presa
-  a um dispositivo do mesmo jeito que a do sistema (T019).
+- **Não confirmado**: que trocar ou desconectar o fone preencha `lastError` na captura por processo. Os dois modos que o
+  app usa ativam o dispositivo virtual `VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK` (`src/windows.rs`), e não a saída padrão,
+  que é a da qual o README fala. Ela pode continuar, cair ou ficar muda (T019).
 
 **Na página.** `iniciar()` guardava tudo em variáveis comuns a todos os inícios: `parar()` durante o `addModule` zerava
 `contexto` e a linha seguinte lançava erro, tratado como falha; `parar()` durante `somDaTela` saía sem avisar o app.

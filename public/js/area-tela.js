@@ -167,7 +167,7 @@ export function criarAreaTela({
 
   // `estado`: resultado de escolherDestaque + se a própria pessoa está compartilhando e, nesse caso,
   // o texto da qualidade ativa (T06).
-  // `telaDe(id)` devolve o <video> recebido; `idsComFalha`: pessoas cuja conexão falhou;
+  // `telaDe(id)` devolve o <video> recebido; `idsComFalha`: pessoas cuja tela não chegou;
   // `som`: { volume, mudo, ajustavel } da transmissão em destaque.
   function atualizar({ destaque: item, miniaturas: outros, compartilhando, qualidade }, opcoes) {
     // O destaque mudou ou acabou: sair da tela cheia em vez de mostrar outra tela nela (FR-008).

@@ -88,6 +88,8 @@ export const TEXTOS = {
   telaCheia: "Tela cheia",
   marcaSemSom: " · sem som",
   verTelaDe: (nome) => `Ver a tela de ${nome}`,
+  naoFoiPossivelOuvirTransmissao: (nome) =>
+    `Não foi possível ouvir o som da transmissão de ${nome}. Verifique sua conexão.`,
   naoFoiPossivelMostrarTela: (nome) =>
     `Não foi possível mostrar a tela de ${nome}. Verifique sua conexão.`,
   erroPermissaoTela:

@@ -6,9 +6,9 @@
 
 ## US1 - Aviso de mídia (research §1)
 
-- [ ] T001 [P] [US1] Testes em `tests/unit/falhas-midia.test.js` e `tests/unit/midia.test.js`: por fonte; chegada, fim da publicação, saída, nova tentativa, reconexão e encerramento; falha sem publicação
-- [ ] T002 [US1] Criar `public/js/falhas-midia.js` e usá-lo em `public/js/midia.js` (`idsComFalha(fonte)`, `aoMudarFalhas`)
-- [ ] T003 [US1] Trocar `pessoasSemMidia` em `public/js/app.js` pela falha de cada fonte; texto do som da transmissão em `public/js/textos.js`
+- [X] T001 [P] [US1] Testes em `tests/unit/falhas-midia.test.js` e `tests/unit/midia.test.js`: por fonte; chegada, fim da publicação, saída, nova tentativa, reconexão e encerramento; falha sem publicação
+- [X] T002 [US1] Criar `public/js/falhas-midia.js` e usá-lo em `public/js/midia.js` (`idsComFalha(fonte)`, `aoMudarFalhas`)
+- [X] T003 [US1] Trocar `pessoasSemMidia` em `public/js/app.js` pela falha de cada fonte; texto do som da transmissão em `public/js/textos.js`
 
 ## US2 - Som do Windows (research §2)
 

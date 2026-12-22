@@ -54,8 +54,9 @@ class EnvioFalso {
 }
 
 class PublicacaoRemotaFalsa {
-  constructor(source) {
+  constructor(source, trackSid) {
     this.source = source;
+    this.trackSid = trackSid;
     this.isDesired = false;
     this.pedidos = [];
   }
@@ -110,7 +111,7 @@ class SalaFalsa {
     for (const ouvinte of this.ouvintes[evento] ?? []) ouvinte(...argumentos);
   }
   // Uma pessoa remota publica uma mídia: a sala avisa e a publicação fica disponível.
-  publicarRemota(identidade, fonte) {
+  publicarRemota(identidade, fonte, trackSid = `${identidade}-${fonte}`) {
     if (!this.remoteParticipants.has(identidade)) {
       this.remoteParticipants.set(identidade, {
         identity: identidade,
@@ -118,10 +119,20 @@ class SalaFalsa {
       });
     }
     const pessoa = this.remoteParticipants.get(identidade);
-    const publicacao = new PublicacaoRemotaFalsa(fonte);
-    pessoa.trackPublications.set(`${identidade}-${fonte}`, publicacao);
+    const publicacao = new PublicacaoRemotaFalsa(fonte, trackSid);
+    pessoa.trackPublications.set(trackSid, publicacao);
     this.emitir("trackPublished", publicacao, pessoa);
     return publicacao;
+  }
+  // Como o LiveKit: a publicação já saiu do Map quando o evento chega.
+  despublicarRemota(identidade, trackSid) {
+    const pessoa = this.remoteParticipants.get(identidade);
+    const publicacao = pessoa.trackPublications.get(trackSid);
+    pessoa.trackPublications.delete(trackSid);
+    this.emitir("trackUnpublished", publicacao, pessoa);
+  }
+  falharAssinatura(identidade, trackSid) {
+    this.emitir("trackSubscriptionFailed", trackSid, this.remoteParticipants.get(identidade));
   }
   // O servidor entrega uma trilha assinada.
   entregar(
@@ -208,7 +219,7 @@ const pessoa = (id, { tela = null, assistindo = null } = {}) => ({
 
 function novaMidia() {
   const chegadas = [];
-  const falhas = [];
+  const mudancas = [];
   const salas = [];
   const midia = criarMidia({
     criarSala: (opcoes) => {
@@ -217,9 +228,9 @@ function novaMidia() {
       return sala;
     },
     aoChegarVideo: (id) => chegadas.push(id),
-    aoFalharRecepcao: (id) => falhas.push(id),
+    aoMudarFalhas: () => mudancas.push("mudou"),
   });
-  return { midia, chegadas, falhas, sala: () => salas[0], salas };
+  return { midia, chegadas, mudancas, sala: () => salas[0], salas };
 }
 
 // Mídia já conectada ao servidor falso.
@@ -581,10 +592,114 @@ test("quem sai e volta com a mesma identidade recebe o som atual, não o antigo"
   assert.deepEqual(elementos[1].tocadoCom, [{ volume: 1, mudo: true }]);
 });
 
-test("falha ao assinar a mídia de alguém é avisada com a identidade", async () => {
-  const { sala, falhas } = await conectada();
-  sala().emitir("trackSubscriptionFailed", "TR_x", { identity: "b" });
-  assert.deepEqual(falhas, ["b"]);
+// ---------- Falhas de recepção, por fonte (T15 research §1) ----------
+
+const FONTES_REMOTAS = ["microphone", "camera", "screen_share", "screen_share_audio"];
+const falhasPorFonte = (midia) =>
+  Object.fromEntries(FONTES_REMOTAS.map((fonte) => [fonte, midia.idsComFalha(fonte)]));
+const SEM_FALHAS = {
+  microphone: [],
+  camera: [],
+  screen_share: [],
+  screen_share_audio: [],
+};
+
+// "b" com as quatro mídias publicadas e a transmissão dele aberta por "a".
+async function comTudoDeB() {
+  const contexto = await conectada();
+  for (const fonte of FONTES_REMOTAS) contexto.sala().publicarRemota("b", fonte);
+  contexto.midia.atualizarParticipantes([pessoa("a", { assistindo: "b" }), pessoa("b")], "a");
+  return contexto;
+}
+
+test("a falha marca só a fonte que falhou", async () => {
+  for (const fonte of FONTES_REMOTAS) {
+    const { midia, mudancas, sala } = await comTudoDeB();
+    sala().falharAssinatura("b", `b-${fonte}`);
+    assert.deepEqual(falhasPorFonte(midia), { ...SEM_FALHAS, [fonte]: ["b"] });
+    assert.equal(mudancas.length, 1);
+  }
+});
+
+test("a falha some quando aquela fonte chega, e só ela", async () => {
+  const { midia, mudancas, sala } = await comTudoDeB();
+  sala().falharAssinatura("b", "b-camera");
+  sala().falharAssinatura("b", "b-screen_share");
+  sala().entregar("b", "microphone");
+  assert.equal(mudancas.length, 2, "a chegada de outra fonte não muda nada");
+  sala().entregar("b", "camera");
+  assert.deepEqual(falhasPorFonte(midia), { ...SEM_FALHAS, screen_share: ["b"] });
+  assert.equal(mudancas.length, 3);
+});
+
+test("a falha some quando a fonte deixa de ser publicada, sem apagar a da publicação nova", async () => {
+  const { midia, sala } = await comTudoDeB();
+  sala().falharAssinatura("b", "b-camera");
+  sala().publicarRemota("b", "camera", "camera-nova");
+  sala().falharAssinatura("b", "camera-nova");
+  sala().despublicarRemota("b", "b-camera");
+  assert.deepEqual(midia.idsComFalha("camera"), ["b"]);
+  sala().despublicarRemota("b", "camera-nova");
+  assert.deepEqual(midia.idsComFalha("camera"), []);
+});
+
+test("as falhas de quem sai somem; as dos outros ficam", async () => {
+  const { midia, sala } = await comTudoDeB();
+  sala().publicarRemota("c", "camera");
+  sala().falharAssinatura("b", "b-microphone");
+  sala().falharAssinatura("b", "b-camera");
+  sala().falharAssinatura("c", "c-camera");
+  sala().emitir("participantDisconnected", { identity: "b" });
+  assert.deepEqual(falhasPorFonte(midia), { ...SEM_FALHAS, camera: ["c"] });
+});
+
+test("fechar a transmissão que falhou apaga a falha; abrir de novo é uma tentativa nova", async () => {
+  const { midia, sala } = await comTudoDeB();
+  sala().falharAssinatura("b", "b-screen_share");
+  midia.atualizarParticipantes([pessoa("a"), pessoa("b")], "a");
+  assert.deepEqual(falhasPorFonte(midia), SEM_FALHAS);
+  midia.atualizarParticipantes([pessoa("a", { assistindo: "b" }), pessoa("b")], "a");
+  assert.deepEqual(falhasPorFonte(midia), SEM_FALHAS);
+});
+
+test("a mídia volta de uma queda curta: a falha some e a trilha é pedida de novo", async () => {
+  const { midia, sala } = await comTudoDeB();
+  const camera = sala().remoteParticipants.get("b").trackPublications.get("b-camera");
+  sala().falharAssinatura("b", "b-camera");
+  sala().emitir("reconnecting");
+  assert.deepEqual(midia.idsComFalha("camera"), ["b"], "na queda, nada voltou ainda");
+  sala().emitir("reconnected");
+  assert.deepEqual(falhasPorFonte(midia), SEM_FALHAS);
+  assert.deepEqual(camera.pedidos, [true, true]);
+  // Continua sem chegar: a falha volta a aparecer.
+  sala().falharAssinatura("b", "b-camera");
+  assert.deepEqual(midia.idsComFalha("camera"), ["b"]);
+});
+
+test("uma conexão nova com o servidor de mídia começa sem falhas", async () => {
+  const { midia, relogio, sala } = midiaComQuedas();
+  await midia.conectar("ws://midia.teste", "t1");
+  sala().publicarRemota("b", "camera");
+  sala().falharAssinatura("b", "b-camera");
+  sala().emitir("disconnected");
+  relogio.avancar(3000);
+  await midia.conectar("ws://midia.teste", "t2");
+  assert.deepEqual(falhasPorFonte(midia), SEM_FALHAS);
+});
+
+test("falha de uma mídia que já foi retirada não marca ninguém", async () => {
+  const { midia, mudancas, sala } = await comTudoDeB();
+  sala().falharAssinatura("b", "TR_que_nao_existe_mais");
+  assert.deepEqual(falhasPorFonte(midia), SEM_FALHAS);
+  assert.equal(mudancas.length, 0);
+});
+
+test("ao sair da sala as falhas acabam sem avisar a tela que já foi embora", async () => {
+  const { midia, mudancas, sala } = await comTudoDeB();
+  sala().falharAssinatura("b", "b-camera");
+  midia.encerrar();
+  assert.deepEqual(falhasPorFonte(midia), SEM_FALHAS);
+  assert.equal(mudancas.length, 1);
 });
 
 test("quem sai da sala deixa de ter vídeo", async () => {
