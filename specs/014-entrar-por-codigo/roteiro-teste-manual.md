@@ -66,6 +66,8 @@ estado da página. Cada pessoa era um perfil separado.
 | Tela inicial com "Baixar o app" (Windows simulado), 1280×720 e 320×640 | ✅ Tudo sem rolar |
 | Só com o teclado | ✅ Nome, "Criar sala", código, "Entrar"; criar e entrar funcionam |
 | Árvore de acessibilidade | ✅ Rótulo, erro ligado ao campo e código soletrado, uma vez só |
+| Janela "Entrar numa sala…" do app, só a página dela no Chromium, com respostas simuladas | ✅ Textos cabem, depois de aumentar a altura para 250; o texto digitado continua após o erro |
 
 **Falta** (T030 e T031): os itens **[decide]** com o Sergio; iPhone e Android reais (teclado, colar); Firefox, Safari e
-Edge; ouvir com um leitor de tela; o limite na produção; e o app desktop.
+Edge; ouvir com um leitor de tela; o limite na produção; e o app desktop de verdade (1.2.0 e
+1.3.0): o Electron não estava instalado neste computador.

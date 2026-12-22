@@ -135,7 +135,9 @@ O que publicar primeiro depende de quem precisa de quem:
   "Baixar o app" leva a `releases/latest`);
 - **o site e o servidor antes da release**, quando o app novo depende deles. É o caso da **1.2.0**: os
   recados sobre a tela vêm do site, e o servidor os renova a cada segundo. O app 1.1.0 ignora a
-  novidade, então o site pode ir ao ar antes sem problema.
+  novidade, então o site pode ir ao ar antes sem problema. É também o caso da **1.3.0**: "Entrar
+  numa sala…" (menu e bandeja) aceita o código e o link curto. Com o site novo no ar, o app 1.2.0
+  recusa os links em "Entrar pelo link…", mas entra normalmente pela tela inicial.
 
 ## Desenvolvimento
 

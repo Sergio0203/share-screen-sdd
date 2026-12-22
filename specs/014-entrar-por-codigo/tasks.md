@@ -146,10 +146,10 @@ MAXIMO_TENTATIVAS = 20                             PRAZO_TENTATIVAS_MS = 600_000
 
 **Independent Test**: roteiro §4, última linha, e `TELAO_ENDERECO=http://localhost:3000 npm start` em `desktop/`.
 
-- [ ] T032 [US6] Em `tests/unit/desktop/link-sala.test.js`: `caminhoDaSala` aceita o link novo e o código em todas as escritas da US1 e devolve `/sala/K7M4PQ`; recusa id de 22 caracteres, outra origem, código com caractere proibido e texto qualquer; e, para uma lista de textos, dá o mesmo resultado que `interpretarEntrada` do site
-- [ ] T033 [US6] Em `desktop/src/logica/link-sala.js`, cópia do formato do código e aceitação do código sozinho; `ehDoSite` não muda (depende de T032)
-- [ ] T034 [US6] Em `desktop/src/textos.js`, os textos de contracts/ui.md "App desktop 1.3.0"; valem no menu, na bandeja e na janela, sem mudar os nomes das chaves. Conferir se cabem em `desktop/src/entrar-link/entrar-link.html`
-- [ ] T035 [US6] Versão 1.3.0 em `desktop/package.json` e `desktop/package-lock.json`; no `README.md`, a 1.3.0 entre as que vão depois do site. Tag `desktop-v1.3.0` só com ok próprio do Sergio e o site novo no ar
+- [X] T032 [US6] Em `tests/unit/desktop/link-sala.test.js`: `caminhoDaSala` aceita o link novo e o código em todas as escritas da US1 e devolve `/sala/K7M4PQ`; recusa id de 22 caracteres, outra origem, código com caractere proibido e texto qualquer; e, para uma lista de textos, dá o mesmo resultado que `interpretarEntrada` do site
+- [X] T033 [US6] Em `desktop/src/logica/link-sala.js`, cópia do formato do código e aceitação do código sozinho; `ehDoSite` não muda (depende de T032)
+- [X] T034 [US6] Em `desktop/src/textos.js`, os textos de contracts/ui.md "App desktop 1.3.0"; valem no menu, na bandeja e na janela, sem mudar os nomes das chaves. Conferir se cabem em `desktop/src/entrar-link/entrar-link.html`
+- [X] T035 [US6] Versão 1.3.0 em `desktop/package.json` e `desktop/package-lock.json`; no `README.md`, a 1.3.0 entre as que vão depois do site. Tag `desktop-v1.3.0` só com ok próprio do Sergio e o site novo no ar
 
 ---
 
