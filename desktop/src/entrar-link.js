@@ -1,4 +1,4 @@
-// "Entrar pelo link…" no processo principal (FR-004; research §9).
+// "Entrar numa sala…" no processo principal: código ou link (T11 FR-004, research §9; T14).
 import { BrowserWindow, ipcMain } from "electron";
 import { caminhoEmSrc } from "./caminhos.js";
 import { ENDERECO_SITE } from "./config.js";
@@ -24,7 +24,7 @@ export function abrirEntrarPeloLink(janelaPrincipal) {
     parent: janelaPrincipal,
     modal: true,
     width: 520,
-    height: 230,
+    height: 250,
     resizable: false,
     minimizable: false,
     maximizable: false,

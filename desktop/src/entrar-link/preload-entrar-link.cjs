@@ -1,4 +1,4 @@
-// Preload da janela "Entrar pelo link…": textos (por argumento) e duas ações para o processo
+// Preload da janela "Entrar numa sala…": textos (por argumento) e duas ações para o processo
 // principal.
 const { contextBridge, ipcRenderer } = require("electron");
 

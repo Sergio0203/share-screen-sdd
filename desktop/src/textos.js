@@ -10,13 +10,13 @@ export const TEXTOS = Object.freeze({
   recarregar: "Recarregar",
   sair: "Sair",
 
-  // Entrar pelo link… (FR-004)
-  entrarPeloLink: "Entrar pelo link…",
-  tituloEntrarPeloLink: "Entrar pelo link…",
-  coleOLink: "Cole o link da sala",
+  // Entrar numa sala… (FR-004; T14: aceita também o código)
+  entrarPeloLink: "Entrar numa sala…",
+  tituloEntrarPeloLink: "Entrar numa sala…",
+  coleOLink: "Código ou link da sala",
   entrar: "Entrar",
   cancelar: "Cancelar",
-  linkInvalido: "Esse link não é de uma sala do Telão. Confira o link e tente de novo.",
+  linkInvalido: "Isso não é um código nem um link de sala do Telão. Confira e tente de novo.",
 
   // Seletor (FR-006 a FR-009)
   tituloSeletor: "Escolha o que compartilhar",

@@ -1,8 +1,16 @@
 // Links de sala e links externos (specs/011-app-desktop/data-model.md "Link de sala", FR-004,
-// FR-017).
+// FR-017) e código da sala (specs/014-entrar-por-codigo/data-model.md).
 
-// Mesmo formato dos ids de sala do servidor (src/ids.js): 22 caracteres base64url.
-const CAMINHO_DE_SALA = /^\/sala\/([A-Za-z0-9_-]{22})\/?$/;
+// Mesma regra do site (public/js/codigo-sala.js), que não vai no instalador; um teste compara as
+// duas. Sem vogais nem L, 0 e 1; espaços, traços e marcas invisíveis não importam.
+const CODIGO = /^[BCDFGHJKMNPQRSTVWXYZ23456789]{6}$/;
+const IGNORADOS = /[\s\p{Pd}\p{Cf}]/gu;
+const CAMINHO_DE_SALA = /^\/sala\/([^/]+)\/?$/;
+
+function lerCodigo(texto) {
+  const codigo = texto.replace(IGNORADOS, "").toUpperCase();
+  return CODIGO.test(codigo) ? codigo : null;
+}
 
 function lerUrl(texto) {
   if (typeof texto !== "string") return null;
@@ -13,12 +21,20 @@ function lerUrl(texto) {
   }
 }
 
-// Devolve "/sala/<id>" se o texto colado for o link de uma sala do próprio site; senão null.
+// Devolve "/sala/<código>" se o texto for o código ou o link de uma sala do próprio site; senão
+// null.
 export function caminhoDaSala(texto, enderecoSite) {
-  const url = lerUrl(texto);
-  if (!url || !ehDoSite(url.href, enderecoSite)) return null;
-  const encontrado = url.pathname.match(CAMINHO_DE_SALA);
-  return encontrado ? `/sala/${encontrado[1]}` : null;
+  if (typeof texto !== "string") return null;
+  const codigo = texto.includes("/") ? codigoDoLink(texto.trim(), enderecoSite) : lerCodigo(texto);
+  return codigo && `/sala/${codigo}`;
+}
+
+function codigoDoLink(texto, enderecoSite) {
+  const url = lerUrl(/^https?:\/\//i.test(texto) ? texto : `https://${texto}`);
+  // Compara o `host`, e não a origem: o link pode vir com http:// ou sem protocolo. Quem abre a sala
+  // usa sempre o endereço do próprio site.
+  if (url === null || url.host !== new URL(enderecoSite).host) return null;
+  return lerCodigo(url.pathname.match(CAMINHO_DE_SALA)?.[1] ?? "");
 }
 
 export function ehDoSite(endereco, enderecoSite) {

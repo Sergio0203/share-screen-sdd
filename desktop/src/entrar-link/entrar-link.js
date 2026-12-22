@@ -1,4 +1,4 @@
-// Janela "Entrar pelo link…" (FR-004). Quem valida o link é o processo principal
+// Janela "Entrar numa sala…" (FR-004). Quem valida o código ou o link é o processo principal
 // (desktop/src/entrar-link.js); aqui só o formulário.
 const { textos, entrar, cancelar } = window.telaoLink;
 const campo = document.getElementById("link");
