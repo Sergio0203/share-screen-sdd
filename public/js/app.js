@@ -381,8 +381,9 @@ function mostrarTelaInicio() {
       marcarOcupado(botaoCriar, ocupado, ocupado ? TEXTOS.criandoSala : TEXTOS.criarSala),
     marcarEntrando: (ocupado) =>
       marcarOcupado(botaoEntrar, ocupado, ocupado ? TEXTOS.entrando : TEXTOS.entrar),
-    // A pessoa pode ter usado "voltar" ou "avançar" enquanto o servidor respondia.
-    aindaAberta: () => nome.campo.isConnected,
+    // A pessoa pode ter usado "voltar" ou "avançar" enquanto o servidor respondia. O endereço muda na
+    // hora; esta tela só sai da página quando a próxima aparece.
+    aindaAberta: () => nome.campo.isConnected && idDaSalaNoCaminho() === null,
   };
   botaoCriar.addEventListener("click", () => criarSala(inicio));
   botaoEntrar.addEventListener("click", () => entrarPorCodigo(inicio));
@@ -409,10 +410,10 @@ function mostrarTelaInicio() {
 // Entra direto, sem a tela de nome (T14 research §6). A sala é consultada antes: em qualquer erro a
 // pessoa continua na página inicial, com o que digitou.
 async function entrarPorCodigo(inicio) {
-  const nome = lerNomeDoCampo(inicio.nome);
-  if (nome === null) return;
   const { campo, erro } = inicio.codigo;
   erro.limpar();
+  const nome = lerNomeDoCampo(inicio.nome);
+  if (nome === null) return;
   const entrada = interpretarEntrada(campo.value, location.origin);
   if (entrada.erro) {
     erro.mostrar(ERROS_AO_ENTRAR[entrada.erro]);
@@ -446,9 +447,9 @@ async function consultarSala(idSala) {
 
 function criarSala(inicio) {
   // Validação síncrona: a cópia automática precisa começar ainda dentro do gesto do clique.
+  inicio.codigo.erro.limpar();
   const nome = lerNomeDoCampo(inicio.nome);
   if (nome === null) return;
-  inicio.codigo.erro.limpar();
 
   // Desabilitar já no clique impede que cliques repetidos criem várias salas.
   inicio.marcarCriando(true);
