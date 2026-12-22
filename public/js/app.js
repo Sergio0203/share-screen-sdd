@@ -1,5 +1,6 @@
 import { TEXTOS } from "./textos.js";
-import { copiarAoCriar, copiarLink } from "./copiar.js";
+import { formatarCodigo, lerCodigo, soletrarCodigo } from "./codigo-sala.js";
+import { copiarAoCriar, copiarTexto } from "./copiar.js";
 import { NOME_MAXIMO, motivoNomeInvalido, normalizarNome } from "./nome.js";
 import { rotularParticipantes, souAnfitriao } from "./participantes.js";
 import { quadrosDeVideo } from "./quadros.js";
@@ -168,6 +169,15 @@ function salvarArmazenado(chave, valor) {
   }
 }
 
+// A sala acabou, e o código dela pode voltar a ser sorteado: a chave antiga só confundiria (T14).
+function esquecerSala(idSala) {
+  try {
+    localStorage.removeItem(chaveDaSala(idSala));
+  } catch {
+    // Ver comentário em lerArmazenado.
+  }
+}
+
 function chaveDaSala(idSala) {
   return `sala:${idSala}`;
 }
@@ -226,9 +236,16 @@ function lerNomeDoCampo(campo) {
 function renderizar() {
   encerrarConexao();
   limparMensagem();
+  usarEnderecoCanonico();
   const idSala = idDaSalaNoCaminho();
   if (idSala) abrirSala(idSala);
   else mostrarTelaInicio();
+}
+
+// "/sala/k7m-4pq", digitado à mão, é a mesma sala de "/sala/K7M4PQ" (T14).
+function usarEnderecoCanonico() {
+  const codigo = lerCodigo(idDaSalaNoCaminho());
+  if (codigo !== null) history.replaceState(null, "", `/sala/${codigo}`);
 }
 
 function abrirSala(idSala) {
@@ -249,7 +266,7 @@ async function verificarSala(idSala) {
   if (idDaSalaNoCaminho() !== idSala) return; // a pessoa já navegou para outra tela
 
   if (resposta?.status === 404) {
-    mostrarSalaInexistente();
+    mostrarSalaInexistente(idSala);
   } else if (resposta?.status === 429) {
     mostrarMuitasTentativas(idSala);
   } else if (resposta?.ok) {
@@ -318,11 +335,11 @@ function criarSala(botao, campo) {
     if (resposta.status !== 201) throw new Error(`Status inesperado: ${resposta.status}`);
     return resposta.json();
   });
-  const promessaLink = promessaSala.then((sala) => sala.link);
-  promessaLink.catch(() => {}); // a falha é tratada abaixo, em promessaSala
+  const promessaCodigo = promessaSala.then((sala) => formatarCodigo(sala.id));
+  promessaCodigo.catch(() => {}); // a falha é tratada abaixo, em promessaSala
 
   // Precisa ser chamada ainda dentro do gesto do clique (ver copiar.js).
-  const promessaCopia = copiarAoCriar(promessaLink);
+  const promessaCopia = copiarAoCriar(promessaCodigo);
 
   promessaSala.then(
     (sala) => {
@@ -330,7 +347,7 @@ function criarSala(botao, campo) {
       history.pushState(null, "", `/sala/${sala.id}`);
       const tela = mostrarTelaSala(sala.id, nome);
       promessaCopia.then((copiou) => {
-        if (copiou) mostrarMensagem(TEXTOS.linkCopiado, { temporaria: true });
+        if (copiou) mostrarMensagem(TEXTOS.codigoCopiado, { temporaria: true });
         else tela.destacarBotaoCopiar();
       });
     },
@@ -376,13 +393,14 @@ function mostrarTelaSala(idSala, nome) {
     textContent: TEXTOS.voceEAnfitriao,
     hidden: true,
   });
+  const { linha: linhaCodigo, botao: botaoCopiarCodigo } = criarLinhaCodigo(idSala);
   const campoLink = criarElemento("input", { value: link, readOnly: true });
   campoLink.setAttribute("aria-label", TEXTOS.rotuloLink);
   campoLink.addEventListener("focus", () => campoLink.select());
 
   const botaoCopiar = criarBotaoComTexto(TEXTOS.copiarLink, "copiar");
   botaoCopiar.addEventListener("click", async () => {
-    if (await copiarLink(link)) {
+    if (await copiarTexto(link)) {
       mostrarMensagem(TEXTOS.linkCopiado, { temporaria: true });
     } else {
       mostrarMensagem(TEXTOS.erroCopiar);
@@ -654,6 +672,7 @@ function mostrarTelaSala(idSala, nome) {
   const topo = criarElemento("div", { className: "sala-topo" }, [
     titulo,
     avisoAnfitriao,
+    linhaCodigo,
     linhaLink,
     avisoSemSuporte,
   ]);
@@ -785,8 +804,34 @@ function mostrarTelaSala(idSala, nome) {
   });
 
   return {
-    destacarBotaoCopiar: () => botaoCopiar.classList.add("destaque"),
+    destacarBotaoCopiar: () => botaoCopiarCodigo.classList.add("destaque"),
   };
+}
+
+// Código da sala em destaque, com "Copiar código" (T14 contracts/ui.md "Sala: topo"). O leitor de
+// tela ouve o código letra por letra.
+function criarLinhaCodigo(idSala) {
+  const codigo = formatarCodigo(idSala);
+  const visivel = criarElemento("span", { className: "codigo-sala", textContent: codigo });
+  visivel.setAttribute("aria-hidden", "true");
+  const falado = criarElemento("span", {
+    className: "so-leitor-de-tela",
+    textContent: `${TEXTOS.codigoDaSala}: ${soletrarCodigo(idSala)}`,
+  });
+  const botao = criarBotaoComTexto(TEXTOS.copiarCodigo, "copiar");
+  botao.addEventListener("click", async () => {
+    if (await copiarTexto(codigo)) {
+      mostrarMensagem(TEXTOS.codigoCopiado, { temporaria: true });
+    } else {
+      mostrarMensagem(TEXTOS.erroCopiarCodigo);
+      getSelection().selectAllChildren(visivel);
+    }
+  });
+  const linha = criarElemento("div", { className: "linha-codigo-sala" }, [
+    criarElemento("p", {}, [visivel, falado]),
+    botao,
+  ]);
+  return { linha, botao };
 }
 
 // Escolha da qualidade do compartilhamento (T06). Começa na última qualidade usada neste
@@ -910,7 +955,8 @@ function criarMarca(icone, classe) {
 
 // ---------- Telas de erro ----------
 
-function mostrarSalaInexistente() {
+function mostrarSalaInexistente(idSala) {
+  esquecerSala(idSala);
   const aviso = criarElemento("p", { textContent: TEXTOS.salaInexistente });
   const botao = criarBotaoComTexto(TEXTOS.criarNovaSala, "recarregar", { classe: "principal" });
   botao.addEventListener("click", () => irPara("/"));
@@ -996,7 +1042,7 @@ function conectar(idSala, nome, { aoReceberLista, aoReceberMidia, aoReceberRecad
 
 function tratarErro(idSala, codigo) {
   if (codigo === "sala-inexistente") {
-    mostrarSalaInexistente();
+    mostrarSalaInexistente(idSala);
   } else if (codigo === "sala-cheia") {
     mostrarSalaCheia(idSala);
   } else if (codigo === "muitas-tentativas") {

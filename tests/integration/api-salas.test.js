@@ -12,7 +12,7 @@ test("POST /api/salas cria uma sala e devolve id, link e chave", async () => {
   const resposta = await fetch(`${servidor.url}/api/salas`, { method: "POST" });
   assert.equal(resposta.status, 201);
   const corpo = await resposta.json();
-  assert.match(corpo.id, /^[A-Za-z0-9_-]{22}$/);
+  assert.match(corpo.id, /^[B-DF-HJKMNP-TV-Z2-9]{6}$/);
   assert.match(corpo.chave, /^[A-Za-z0-9_-]{22}$/);
   assert.equal(corpo.tokenAnfitriao, undefined);
   assert.equal(corpo.link, `${servidor.url}/sala/${corpo.id}`);
@@ -39,8 +39,8 @@ test("GET /api/salas/<id> devolve cheia: false para sala com vaga", async () => 
   assert.deepEqual(await resposta.json(), { cheia: false });
 });
 
-test("GET /api/salas/<id> devolve 404 para sala inexistente ou id inválido", async () => {
-  for (const id of ["A".repeat(22), "abc"]) {
+test("GET /api/salas/<id> devolve 404 para sala inexistente ou código inválido", async () => {
+  for (const id of ["BBBBBB", "k7m-4pq", "A".repeat(22), "abc"]) {
     const resposta = await fetch(`${servidor.url}/api/salas/${id}`);
     assert.equal(resposta.status, 404);
     assert.deepEqual(await resposta.json(), { erro: "Sala não encontrada." });

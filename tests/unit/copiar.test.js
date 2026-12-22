@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { copiarAoCriar, copiarLink } from "../../public/js/copiar.js";
+import { copiarAoCriar, copiarTexto } from "../../public/js/copiar.js";
 
 const LINK = "http://localhost:3000/sala/abc";
 
@@ -77,22 +77,22 @@ test("copiarAoCriar devolve false quando o link não chega", async () => {
   assert.equal(resultado, false);
 });
 
-test("copiarLink com writeText bem-sucedido devolve true e copia o link", async () => {
+test("copiarTexto com writeText bem-sucedido devolve true e copia o link", async () => {
   let escrito;
   const clipboard = {
     async writeText(texto) {
       escrito = texto;
     },
   };
-  assert.equal(await copiarLink(LINK, { clipboard }), true);
+  assert.equal(await copiarTexto(LINK, { clipboard }), true);
   assert.equal(escrito, LINK);
 });
 
-test("copiarLink devolve false quando writeText é bloqueado", async () => {
+test("copiarTexto devolve false quando writeText é bloqueado", async () => {
   const clipboard = { writeText: () => Promise.reject(new Error("NotAllowedError")) };
-  assert.equal(await copiarLink(LINK, { clipboard }), false);
+  assert.equal(await copiarTexto(LINK, { clipboard }), false);
 });
 
-test("copiarLink devolve false sem área de transferência", async () => {
-  assert.equal(await copiarLink(LINK, { clipboard: undefined }), false);
+test("copiarTexto devolve false sem área de transferência", async () => {
+  assert.equal(await copiarTexto(LINK, { clipboard: undefined }), false);
 });

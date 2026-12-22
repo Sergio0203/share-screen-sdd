@@ -75,19 +75,19 @@ MAXIMO_TENTATIVAS = 20                             PRAZO_TENTATIVAS_MS = 600_000
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T011 [P] [US2] Em `tests/unit/ids.test.js`, testar `gerarCodigoSala`: 10.000 códigos passam em `codigoValido` e nenhum tem sigla de `SIGLAS_EVITADAS`; todos os 28 caracteres aparecem; com `sortear` injetado, um código com sigla é descartado e o seguinte é usado; `sortear` é sempre chamado com 28. Os testes de `gerarSegredo` e `idValido` ficam como estão
-- [ ] T012 [P] [US2] Em `tests/unit/salas.test.js`, com `gerarCodigo` injetado: `id` no formato do código e `chave` com 22 caracteres; sorteio repetido de sala viva é refeito; código de sala expirada pode voltar; na sala nova de mesmo código, entrar com a chave de anfitrião da antiga **não** dá papel de anfitrião, e quem criou a nova o tem (FR-004, SC-006)
-- [ ] T013 [P] [US2] Em `tests/integration/api-salas.test.js` e `tests/integration/websocket.test.js`: `id` e `link` no formato novo; 404 e `sala-inexistente` para código válido sem sala, forma não canônica (`k7m-4pq`) e id antigo de 22 caracteres; os dois últimos não contam no limite (em `limite.test.js`). Trocar por códigos válidos os ids de 22 caracteres que representam sala inexistente nesses arquivos e em `limite.test.js`
-- [ ] T014 [P] [US2] Em `tests/unit/copiar.test.js`, trocar `copiarLink` por `copiarTexto`
+- [X] T011 [P] [US2] Em `tests/unit/ids.test.js`, testar `gerarCodigoSala`: 10.000 códigos passam em `codigoValido` e nenhum tem sigla de `SIGLAS_EVITADAS`; todos os 28 caracteres aparecem; com `sortear` injetado, um código com sigla é descartado e o seguinte é usado; `sortear` é sempre chamado com 28. Os testes de `gerarSegredo` e `idValido` ficam como estão
+- [X] T012 [P] [US2] Em `tests/unit/salas.test.js`, com `gerarCodigo` injetado: `id` no formato do código e `chave` com 22 caracteres; sorteio repetido de sala viva é refeito; código de sala expirada pode voltar; na sala nova de mesmo código, entrar com a chave de anfitrião da antiga **não** dá papel de anfitrião, e quem criou a nova o tem (FR-004, SC-006)
+- [X] T013 [P] [US2] Em `tests/integration/api-salas.test.js` e `tests/integration/websocket.test.js`: `id` e `link` no formato novo; 404 e `sala-inexistente` para código válido sem sala, forma não canônica (`k7m-4pq`) e id antigo de 22 caracteres; os dois últimos não contam no limite (em `limite.test.js`). Trocar por códigos válidos os ids de 22 caracteres que representam sala inexistente nesses arquivos e em `limite.test.js`
+- [X] T014 [P] [US2] Em `tests/unit/copiar.test.js`, trocar `copiarLink` por `copiarTexto`
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] Implementar `gerarCodigoSala({ sortear = crypto.randomInt })` em `src/ids.js`, com o alfabeto de `public/js/codigo-sala.js`; corrigir o comentário de `gerarSegredo`, que cita ids de sala (depende de T011)
-- [ ] T016 [US2] Em `src/salas.js`, opção `gerarCodigo` e seu uso em `criar()`; em `src/servidor.js`, `codigoValido` no lugar de `idValido` na consulta e no `entrar`. As demais validações de chave e id público não mudam (depende de T009, T012, T013 e T015)
-- [ ] T017 [US2] Renomear `copiarLink` para `copiarTexto` em `public/js/copiar.js` e nos usos de `public/js/app.js` (depende de T014)
-- [ ] T018 [US2] Em `public/js/app.js`, `mostrarTelaSala`: código em destaque (visível com `aria-hidden`, mais o texto soletrado em `so-leitor-de-tela`) e "Copiar código", antes da linha do link; `criarSala` copia `formatarCodigo(sala.id)`, mostra "Código copiado!" ou destaca "Copiar código" (depende de T002, T003, T016 e T017)
-- [ ] T019 [US2] Em `public/js/app.js`, `/sala/<x>`: com `lerCodigo(x)` válido e forma diferente, trocar o endereço pelo canônico com `history.replaceState` antes de abrir; sem código válido, seguir como hoje até "Esta sala não existe" (research §8). Em 404 e `sala-inexistente`, apagar `sala:<id>` do `localStorage`, tolerando armazenamento indisponível (research §7)
-- [ ] T020 [US2] Em `public/estilos.css`, linha do código (letra grande de largura fixa, `user-select: all`), link menor, e as duas linhas em 320 px; atualizar o comentário de `button.destaque`
+- [X] T015 [US2] Implementar `gerarCodigoSala({ sortear = crypto.randomInt })` em `src/ids.js`, com o alfabeto de `public/js/codigo-sala.js`; corrigir o comentário de `gerarSegredo`, que cita ids de sala (depende de T011)
+- [X] T016 [US2] Em `src/salas.js`, opção `gerarCodigo` e seu uso em `criar()`; em `src/servidor.js`, `codigoValido` no lugar de `idValido` na consulta e no `entrar`. As demais validações de chave e id público não mudam (depende de T009, T012, T013 e T015)
+- [X] T017 [US2] Renomear `copiarLink` para `copiarTexto` em `public/js/copiar.js` e nos usos de `public/js/app.js` (depende de T014)
+- [X] T018 [US2] Em `public/js/app.js`, `mostrarTelaSala`: código em destaque (visível com `aria-hidden`, mais o texto soletrado em `so-leitor-de-tela`) e "Copiar código", antes da linha do link; `criarSala` copia `formatarCodigo(sala.id)`, mostra "Código copiado!" ou destaca "Copiar código" (depende de T002, T003, T016 e T017)
+- [X] T019 [US2] Em `public/js/app.js`, `/sala/<x>`: com `lerCodigo(x)` válido e forma diferente, trocar o endereço pelo canônico com `history.replaceState` antes de abrir; sem código válido, seguir como hoje até "Esta sala não existe" (research §8). Em 404 e `sala-inexistente`, apagar `sala:<id>` do `localStorage`, tolerando armazenamento indisponível (research §7)
+- [X] T020 [US2] Em `public/estilos.css`, linha do código (letra grande de largura fixa, `user-select: all`), link menor, e as duas linhas em 320 px; atualizar o comentário de `button.destaque`
 
 **Checkpoint**: salas com código e link curto funcionando pelo link. **Ainda não publicar**: falta onde digitar o código.
 

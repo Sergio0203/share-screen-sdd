@@ -1,4 +1,4 @@
-import { gerarSegredo, idValido, segredosIguais } from "./ids.js";
+import { gerarCodigoSala, gerarSegredo, idValido, segredosIguais } from "./ids.js";
 import { normalizarNome } from "../public/js/nome.js";
 import { normalizarTextoRecado, textoRecadoValido } from "../public/js/recados.js";
 
@@ -22,6 +22,7 @@ export function criarRegistroSalas({
   duracaoFadeMs = 1000,
   aoMudarRecados = () => {},
   aoSair = () => {},
+  gerarCodigo = gerarCodigoSala,
 } = {}) {
   const salas = new Map();
 
@@ -60,8 +61,9 @@ export function criarRegistroSalas({
   }
 
   function criar() {
-    let id = gerarSegredo();
-    while (salas.has(id)) id = gerarSegredo();
+    // Um código pode voltar depois que a sala dele acaba, mas nunca repetir o de uma sala viva.
+    let id = gerarCodigo();
+    while (salas.has(id)) id = gerarCodigo();
 
     const sala = {
       id,

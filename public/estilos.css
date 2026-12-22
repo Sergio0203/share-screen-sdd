@@ -323,7 +323,7 @@ button.carregando:disabled {
   cursor: wait;
 }
 
-/* Ação principal; `destaque` é o "Copiar link" quando a cópia automática falhou. */
+/* Ação principal; `destaque` é o "Copiar código" quando a cópia automática falhou. */
 button.principal,
 button.destaque {
   border-color: transparent;
@@ -473,6 +473,27 @@ main.sala:has(#area-tela[hidden]) .sala-palco {
 .anfitriao,
 .sem-suporte {
   color: var(--texto-suave);
+}
+
+/* Código da sala (T14): é o que se dita e se copia; o link vem abaixo, como segunda opção. */
+.linha-codigo-sala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.linha-codigo-sala p {
+  margin: 0;
+}
+
+.codigo-sala {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  user-select: all;
 }
 
 .linha-link {

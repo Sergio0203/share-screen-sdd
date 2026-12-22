@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
+import { codigoValido } from "../public/js/codigo-sala.js";
 import { enderecoDoCliente } from "./endereco.js";
-import { idValido } from "./ids.js";
 import { criarLimiteTentativas } from "./limite-tentativas.js";
 import { lerConfiguracaoLivekit, removerDaMidia } from "./livekit.js";
 import { criarPermissaoMidia, verificarAvisoLivekit } from "./permissao-midia.js";
@@ -189,10 +189,10 @@ function lerCorpo(requisicao, limite) {
 
 // Motivo para nem entrar numa sala, ou null se ela existe. Os dois caminhos que revelam se uma sala
 // existe (HTTP e `entrar`) passam por aqui, para somar os erros. A ordem importa: no limite, a
-// recusa vem antes de olhar a sala, e um id mal escrito não conta, porque não acertaria nada
+// recusa vem antes de olhar a sala, e um código mal escrito não conta, porque não acertaria nada
 // (specs/014-entrar-por-codigo/data-model.md "Procurar uma sala").
 function recusaAoProcurarSala(registro, limite, endereco, idSala) {
-  if (!idValido(idSala)) return "sala-inexistente";
+  if (!codigoValido(idSala)) return "sala-inexistente";
   if (limite.bloqueado(endereco)) return "muitas-tentativas";
   if (registro.consultar(idSala) !== null) return null;
   limite.contarErro(endereco);

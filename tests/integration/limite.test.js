@@ -7,7 +7,7 @@ import { conectarCliente, subirServidor } from "./auxiliares.js";
 const MAXIMO = 3;
 const ANA = "203.0.113.1";
 const BRUNO = "203.0.113.2";
-const INEXISTENTE = "A".repeat(22);
+const INEXISTENTE = "BBBBBB";
 const AVISO = { erro: "Muitas tentativas. Espere alguns minutos e tente de novo." };
 
 async function comServidor(executar, opcoes = {}) {
@@ -128,8 +128,9 @@ test("nome inválido numa sala que existe não conta", () =>
 test("formato inválido não conta e recebe a mesma resposta no limite", () =>
   comServidor(async ({ criarSala, consultar, entrar, esgotar }) => {
     const { id } = await criarSala();
-    for (let i = 0; i < MAXIMO + 1; i++) {
-      assert.equal((await consultar("abc", ANA)).status, 404);
+    // "abc", o código fora da forma canônica e o link de antes da T14.
+    for (const malEscrito of ["abc", "bbb-bbb", "A".repeat(22), "A".repeat(22)]) {
+      assert.equal((await consultar(malEscrito, ANA)).status, 404);
       assert.equal((await entrar("../x", ANA)).resposta.codigo, "sala-inexistente");
     }
     assert.equal((await consultar(id, ANA)).status, 200);
